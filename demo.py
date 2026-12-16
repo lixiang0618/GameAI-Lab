@@ -3,7 +3,7 @@ import random
 import tkinter as tk
 from tkinter import ttk
 from collections import deque
-from arena import MAP, new_game, SimpleBot, RandomBot
+from arena import GameState, np, MAP, new_game, SimpleBot, RandomBot
 from reinforcetactics.game.bot import MediumBot, AdvancedBot, MasterBot
 
 BOTS = {b.__name__: b for b in (SimpleBot, RandomBot, MediumBot, AdvancedBot, MasterBot)}
@@ -16,9 +16,22 @@ SIDE = ["", "红方", "蓝方"]
 BG, PANEL, MINT = "#111d27", "#203341", "#a4edce"
 
 
+LARGE = [row.split() for row in (
+    "p p p p p p p p p",
+    "h_1 b_1 p f p p p p p",
+    "b_1 p p p p f p p p",
+    "p f p p t p p f p",
+    "p p p f p p p p b_2",
+    "p p p p p f p b_2 h_2",
+    "p p p p p p p p p",
+)]
+
+
 class Match:
-    def __init__(self, red: str, blue: str, seed: int):
-        self.game = new_game(seed)
+    def __init__(self, red: str, blue: str, seed: int, large=False):
+        self.terrain = LARGE if large else MAP
+        self.game = (GameState(np.array(LARGE, dtype=object), num_players=2,
+                               seed=seed, max_turns=40) if large else new_game(seed))
         self.names = ["", red, blue]
         self.bots = {}
         for i, name in enumerate(self.names[1:], 1):
@@ -93,14 +106,22 @@ class Viewer:
         self.speed.current(1)
         self.speed.pack(side="left")
         self.canvas = tk.Canvas(root, width=900, height=540, bg=BG, highlightthickness=0)
-        self.canvas.pack()
+        self.board = ttk.Combobox(bar, values=["9×7", "7×5"], width=5, state="readonly")
+        self.board.current(0)
+        self.board.pack(side="left", padx=4)
+        self.canvas.pack(fill="both", expand=True)
+        self.canvas.bind("<Configure>", lambda e: self.draw())
+        root.minsize(940, 560)
+        root.bind("<F11>", lambda e: root.attributes("-fullscreen", not root.attributes("-fullscreen")))
+        root.bind("<Escape>", lambda e: root.attributes("-fullscreen", False))
+        root.state("zoomed")
         self.canvas.bind("<Button-1>", self.click)
         self.menu = tk.Menu(root, tearoff=False, font=("Microsoft YaHei",11))
         self.timer = None
         self.reset()
 
     def reset(self):
-        self.match = Match(*(s.get() for s in self.selectors), int(self.seed.get()))
+        self.match = Match(*(s.get() for s in self.selectors), int(self.seed.get()), self.board.current()==0)
         self.selected = None
         self.paused = False
         self.toggle.configure(text="暂停")
@@ -130,10 +151,12 @@ class Viewer:
     def click(self, event):
         if not self.human:
             return
-        if 625 <= event.x <= 877 and 435 <= event.y <= 478:
+        x = (event.x-self.left)/self.scale
+        y = (event.y-self.top)/self.scale
+        if 625+self.extra <= x <= 877+self.extra and 435 <= y <= 478:
             self.execute("end_turn", {})
             return
-        pos = (event.x-36)//80, (event.y-78)//80
+        pos = int((x-36)//80), int((y-78)//80)
         choices = [a for a in self.options if a[2] == self.selected and a[3] == pos]
         if not choices:
             self.selected = pos
@@ -153,8 +176,14 @@ class Viewer:
             self.timer = None
         c, s = self.canvas, self.state
         c.delete("all")
+        terrain = self.match.terrain
+        self.extra = extra = 80*(len(terrain[0])-7)
+        width, height = 900+extra, 540+extra
+        self.scale = min(max(1,c.winfo_width())/width,max(1,c.winfo_height())/height)
+        self.left = (c.winfo_width()-width*self.scale)/2
+        self.top = (c.winfo_height()-height*self.scale)/2
         def text(x,y,value,color="white",size=11,anchor="center"):
-            c.create_text(x,y,text=value,fill=color,font=("Microsoft YaHei",size,"bold"),anchor=anchor)
+            c.create_text(x,y,text=value,fill=color,font=("Microsoft YaHei",max(1,round(size*self.scale)),"bold"),anchor=anchor)
         def box(x,y,w,h,color):
             c.create_rectangle(x,y,x+w,y+h,fill=color,outline="")
         p = s["current_player"]
@@ -165,10 +194,10 @@ class Viewer:
             status = SIDE[s["winner"]] + "获胜" if s["winner"] else "达到上限 · 平局"
         text(36,25,"GAME AI   /   LAB",MINT,15,"w")
         text(314,25,f"第 {min(40,s['turn_number']+1):02} / 40 轮","#b8cbd4")
-        text(594,25,status,COL[s["winner"] or p],16,"e")
-        for i in range(7):
+        text(594+extra,25,status,COL[s["winner"] or p],16,"e")
+        for i in range(len(terrain[0])):
             text(76+i*80,61,chr(65+i),"#94aab7",10)
-        for y,row in enumerate(MAP):
+        for y,row in enumerate(terrain):
             text(17,118+80*y,y+1,"#94aab7",10)
             for x,t in enumerate(row):
                 X,Y = 36+80*x,78+80*y
@@ -184,7 +213,7 @@ class Viewer:
             x,y=75+t["x"]*80,117+t["y"]*80
             color=COL[t["player"] or 0]
             box(x-35,y-34,70,68,"#29404a")
-            text(x,y-25,"总部" if t["type"]=="h" else "兵营",color,9)
+            text(x,y-25,"总部" if t["type"]=="h" else "塔楼" if t["type"]=="t" else "兵营",color,9)
             text(x,y+7,"♜",color,21)
         for u in s["units"]:
             x,y=75+80*u["x"],121+80*u["y"]
@@ -196,12 +225,12 @@ class Viewer:
             box(x-24,y+26,48*u["health"]/self.match.game.unit_data[u["type"]]["health"],4,color)
         for i in (1,2):
             y=18+91*(i-1)
-            box(625,y,252,80,PANEL)
-            box(625,y,4,80,COL[i])
-            text(642,y+22,SIDE[i]+"   "+self.match.names[i],COL[i],12,"w")
+            box(625+extra,y,252,80,PANEL)
+            box(625+extra,y,4,80,COL[i])
+            text(642+extra,y+22,SIDE[i]+"   "+self.match.names[i],COL[i],12,"w")
             units=[u for u in s["units"] if u["player"]==i]
-            text(642,y+54,f"{s['player_gold'][i]} 金币     {len(units)} 单位     {sum(u['health'] for u in units)} HP","white",10,"w")
-        text(625,222,"最近行动",MINT,11,"w")
+            text(642+extra,y+54,f"{s['player_gold'][i]} 金币     {len(units)} 单位     {sum(u['health'] for u in units)} HP","white",10,"w")
+        text(625+extra,222,"最近行动",MINT,11,"w")
         for j,a in enumerate(reversed(s["action_history"][-6:])):
             k=a["type"]
             desc=LABEL.get(k,k)
@@ -211,12 +240,15 @@ class Viewer:
                 desc+=f"  {NAMES[a['unit_type']]} → {chr(65+a['to_x'])}{a['to_y']+1}"
             elif k=="create_unit":
                 desc+="  "+NAMES[a["unit_type"]]
-            text(625,252+j*29,SIDE[a["player"]]+"   "+desc,COL[a["player"]],10,"w")
-        box(625,435,252,43,MINT if self.human else PANEL)
-        text(751,456,"结束回合" if self.human else status if s["game_over"] else "已暂停" if self.paused else "AI 对战中",BG if self.human else MINT)
+            text(625+extra,252+j*29,SIDE[a["player"]]+"   "+desc,COL[a["player"]],10,"w")
+        box(625+extra,435,252,43,MINT if self.human else PANEL)
+        text(751+extra,456,"结束回合" if self.human else status if s["game_over"] else "已暂停" if self.paused else "AI 对战中",BG if self.human else MINT)
         hint = ("点击兵营招募 · 选中带绿点的单位，再点金框目标 · 再点自身可占领" if self.human else
                 "选择双方控制方式，点击「新对局」生效。人类对战共用鼠标。")
-        text(36,508,hint,"#c2d7de",10,"w")
+        text(36,508+extra,hint,"#c2d7de",10,"w")
+        text(875+extra,508+extra,"F11 全屏  /  Esc 退出","#94aab7",10,"e")
+        c.scale("all",0,0,self.scale,self.scale)
+        c.move("all",self.left,self.top)
         if not self.paused and not self.human and not s["game_over"]:
             self.timer=self.root.after([1600,800,400,200][self.speed.current()], self.tick)
 
