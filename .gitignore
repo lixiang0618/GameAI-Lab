@@ -1,0 +1,13 @@
+.upstream/
+outputs/
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.env*
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.npz
+*.zip
+*.pem
