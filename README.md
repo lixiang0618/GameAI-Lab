@@ -17,6 +17,8 @@
 
 ## 阅读顺序
 
+先读 [游戏规则核对表与源码依据](docs/game_rules.md)，区分引擎、训练环境和演示设置。
+
 1. [环境核查](docs/environment.md) 了解规则与上游接口。
 2. [系统边界](docs/architecture.md) 对照 arena.py 阅读一次对局。
 3. [评估定义与实测](docs/evaluation.md) 解释胜率和超时。
