@@ -30,3 +30,9 @@
     git push -u origin main
 
 本项目使用 kuds 的 [Reinforce Tactics](https://github.com/kuds/reinforce-tactics)，上游源码由 bootstrap 单独获取，适用 [Apache 2.0](docs/LICENSE-Reinforce-Tactics)。
+
+## 本地对战 Demo
+
+在带 Tkinter 的桌面 Python 中运行 python -X utf8 demo.py。双方可选人类或五种原版机器人，选好后点击「新对局」。默认 SimpleBot 对 RandomBot，种子 7。换边保持同一种子的策略随机流。上游 AI 一次计算一整个玩家回合，界面逐动作显示，暂停和单步控制播放。
+
+点击带绿点的兵营选择招募，下一轮点击己方单位再点击金框目标，点自身可执行可用的占领动作。点击「结束回合」换手。双方均为人类时共用鼠标。调速只影响 AI。演示使用本地绘制的简化棋盘，不需要 Pygame。对局在内存中播放，生成基准 JSON 仍使用 arena.py。
