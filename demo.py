@@ -27,11 +27,26 @@ LARGE = [row.split() for row in (
 )]
 
 
+# Rotate the north half to give both seats equal access to roads and crossings.
+NORTH = [row.split() for row in (
+    "p p p f f p m p p p f f p o o",
+    "p h_1 b_1 r r r r r r p f p p p o",
+    "p b_1 p p f p m w r p m m p p p",
+    "f r p f p p p w r r r r t p f",
+    "f r p m m p f w w p f p r p f",
+    "p r r r r r p p w p p p r m p",
+    "m p f w w r p f p p m p r p p",
+)]
+VALLEY = NORTH + ["p p p w p r r t r r p w p p p".split()] + [row[::-1] for row in NORTH[::-1]]
+for row in VALLEY[8:]:
+    row[:] = [tile.replace("_1", "_2") for tile in row]
+
+
 class Match:
-    def __init__(self, red: str, blue: str, seed: int, large=False):
-        self.terrain = LARGE if large else MAP
-        self.game = (GameState(np.array(LARGE, dtype=object), num_players=2,
-                               seed=seed, max_turns=40) if large else new_game(seed))
+    def __init__(self, red: str, blue: str, seed: int, large=False, valley=False):
+        self.terrain = VALLEY if valley else LARGE if large else MAP
+        self.game = (GameState(np.array(self.terrain, dtype=object), num_players=2,
+                               seed=seed, max_turns=120 if valley else 40) if large or valley else new_game(seed))
         self.names = ["", red, blue]
         self.bots = {}
         for i, name in enumerate(self.names[1:], 1):
@@ -51,7 +66,9 @@ class Match:
             n = len(game.action_history)
             result = original(*args, **kwargs)
             if len(game.action_history) > n:
-                self.frames.append(game.to_dict())
+                frame = game.to_dict()
+                frame["action_history"] = frame["action_history"][-6:]
+                self.frames.append(frame)
             return result
         setattr(game, kind, call)
 
@@ -106,7 +123,7 @@ class Viewer:
         self.speed.current(1)
         self.speed.pack(side="left")
         self.canvas = tk.Canvas(root, width=900, height=540, bg=BG, highlightthickness=0)
-        self.board = ttk.Combobox(bar, values=["9×7", "7×5"], width=5, state="readonly")
+        self.board = ttk.Combobox(bar, values=["15×15", "9×7", "7×5"], width=7, state="readonly")
         self.board.current(0)
         self.board.pack(side="left", padx=4)
         self.canvas.pack(fill="both", expand=True)
@@ -121,7 +138,7 @@ class Viewer:
         self.reset()
 
     def reset(self):
-        self.match = Match(*(s.get() for s in self.selectors), int(self.seed.get()), self.board.current()==0)
+        self.match = Match(*(s.get() for s in self.selectors), int(self.seed.get()), self.board.current()==1, self.board.current()==0)
         self.selected = None
         self.paused = False
         self.toggle.configure(text="暂停")
@@ -153,6 +170,9 @@ class Viewer:
             return
         x = (event.x-self.left)/self.scale
         y = (event.y-self.top)/self.scale
+        if x >= 625+self.extra:
+            x = 625+self.extra + (x-625-self.extra)/self.panel
+            y /= self.panel
         if 625+self.extra <= x <= 877+self.extra and 435 <= y <= 478:
             self.execute("end_turn", {})
             return
@@ -178,13 +198,23 @@ class Viewer:
         c.delete("all")
         terrain = self.match.terrain
         self.extra = extra = 80*(len(terrain[0])-7)
-        width, height = 900+extra, 540+extra
+        bottom = 80*(len(terrain)-5)
+        self.panel = panel = 1.85 if terrain is VALLEY else 1
+        width, height = 900+extra+275*(panel-1), 540+bottom
         self.scale = min(max(1,c.winfo_width())/width,max(1,c.winfo_height())/height)
         self.left = (c.winfo_width()-width*self.scale)/2
         self.top = (c.winfo_height()-height*self.scale)/2
         def text(x,y,value,color="white",size=11,anchor="center"):
+            if terrain is VALLEY:
+                if x >= 625+extra:
+                    x,y = 625+extra+(x-625-extra)*panel, y*panel
+                    size *= panel
+                elif y < 50 or y > 78+80*len(terrain):
+                    size *= 1.55
             c.create_text(x,y,text=value,fill=color,font=("Microsoft YaHei",max(1,round(size*self.scale)),"bold"),anchor=anchor)
         def box(x,y,w,h,color):
+            if x >= 625+extra:
+                x,y,w,h = 625+extra+(x-625-extra)*panel,y*panel,w*panel,h*panel
             c.create_rectangle(x,y,x+w,y+h,fill=color,outline="")
         p = s["current_player"]
         self.human = not s["game_over"] and not self.match.frames and p not in self.match.bots
@@ -193,7 +223,8 @@ class Viewer:
         if s["game_over"]:
             status = SIDE[s["winner"]] + "获胜" if s["winner"] else "达到上限 · 平局"
         text(36,25,"GAME AI   /   LAB",MINT,15,"w")
-        text(314,25,f"第 {min(40,s['turn_number']+1):02} / 40 轮","#b8cbd4")
+        limit = self.match.game.max_turns
+        text(314+extra/2,25,f"第 {min(limit,s['turn_number']+1):02} / {limit} 轮","#b8cbd4")
         text(594+extra,25,status,COL[s["winner"] or p],16,"e")
         for i in range(len(terrain[0])):
             text(76+i*80,61,chr(65+i),"#94aab7",10)
@@ -202,7 +233,22 @@ class Viewer:
             for x,t in enumerate(row):
                 X,Y = 36+80*x,78+80*y
                 box(X,Y,78,78,("#446e60" if (x+y)%2 else "#4b7867") if t!="f" else "#28584e")
-                if t=="f":
+                if t in ("w","o"):
+                    box(X,Y,78,78,"#2f8fad" if t=="w" else "#21567d")
+                    for dy in (24,48):
+                        c.create_line(X+10,Y+dy,X+23,Y+dy-6,X+37,Y+dy,X+51,Y+dy-6,X+66,Y+dy,
+                                      fill="#9dd5df",width=2,smooth=True)
+                elif t=="r":
+                    box(X,Y,78,78,"#b99968")
+                    box(X+17,Y+17,44,44,"#e2c694")
+                    for dx,dy in ((1,0),(-1,0),(0,1),(0,-1)):
+                        if 0<=x+dx<len(row) and 0<=y+dy<len(terrain) and terrain[y+dy][x+dx][0] in "rhbt":
+                            box(X+17+dx*20,Y+17+dy*20,44,44,"#e2c694")
+                elif t=="m":
+                    box(X,Y,78,78,"#647579")
+                    c.create_polygon(X+4,Y+66,X+40,Y+9,X+74,Y+66,fill="#344650")
+                    c.create_polygon(X+25,Y+33,X+40,Y+9,X+55,Y+33,X+39,Y+26,fill="#e5eeee")
+                elif t=="f":
                     for dx,dy in [(23,42),(52,39),(39,61)]:
                         c.create_polygon(X+dx-14,Y+dy,X+dx,Y+dy-31,X+dx+14,Y+dy,fill="#76ab83")
                 if any(a[2]==(x,y) for a in self.options):
@@ -245,8 +291,15 @@ class Viewer:
         text(751+extra,456,"结束回合" if self.human else status if s["game_over"] else "已暂停" if self.paused else "AI 对战中",BG if self.human else MINT)
         hint = ("点击兵营招募 · 选中带绿点的单位，再点金框目标 · 再点自身可占领" if self.human else
                 "选择双方控制方式，点击「新对局」生效。人类对战共用鼠标。")
-        text(36,508+extra,hint,"#c2d7de",10,"w")
-        text(875+extra,508+extra,"F11 全屏  /  Esc 退出","#94aab7",10,"e")
+        text(36,508+bottom,hint,"#c2d7de",10,"w")
+        if terrain is VALLEY:
+            for i,(name,color) in enumerate([("草地","#4b7867"),("森林","#28584e"),("山地","#647579"),("道路","#e2c694"),("水域","#2f8fad"),("海洋","#21567d")]):
+                x,y=632+extra+(i%2)*120,510+36*(i//2)
+                box(x,y,18,18,color)
+                text(x+26,y+9,name,"white",10,"w")
+            text(632+extra,630,"水域和海洋不可通行",MINT,10,"w")
+            text(632+extra,656,"其余地形默认每格消耗 1 点","#c2d7de",10,"w")
+        text(875+extra,508+bottom if terrain is not VALLEY else 698,"F11 全屏  /  Esc 退出","#94aab7",10,"e")
         c.scale("all",0,0,self.scale,self.scale)
         c.move("all",self.left,self.top)
         if not self.paused and not self.human and not s["game_over"]:
