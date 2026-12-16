@@ -1,0 +1,380 @@
+# GameAI-Lab — Traditional Game AI Learning Notes
+
+## 1. 游戏 AI 的基本决策框架
+
+游戏 AI 的核心任务是在当前游戏状态下，选择合适的动作，以实现最终的获胜目标。
+
+整个决策过程可以分为三个部分：
+
+- Game State：当前游戏状态。
+- Legal Action Generation：生成当前状态下所有合法动作。
+- Decision Policy：决定应该执行哪个合法动作。
+
+游戏引擎负责回答「What can I do?」，而 AI 算法负责回答「What should I do?」。
+
+Reinforce Tactics 使用 Atomic Action（原子动作）作为基本动作单位。移动、攻击、施法、购买和占领分别是独立的动作元素，而不是提前枚举完整的行动序列。
+
+每执行一个动作，游戏状态都会发生变化，合法动作集合也需要随之更新。
+
+动作之间存在依赖关系。例如，移动后仍然可以攻击，但攻击后通常不能继续移动。因此，动作在表示上相互独立，在执行逻辑上却具有依赖关系。
+
+AI 的决策粒度可以分为：
+
+- Atomic Action：单次具体操作。
+- Unit-level Action：一个单位的组合行动。
+- Team-level Planning：多个单位之间的协同规划。
+- Strategic Planning：整个阵营的战略决策。
+
+## 2. RandomBot — Random Decision Making
+
+核心思想：从当前合法动作集合中均匀随机选择一个具体动作。
+
+RandomBot 不包含任何玩家经验，也不会评价动作的质量。
+
+每次执行动作后，重新获取合法动作集合，再进行随机采样。官方默认每回合最多尝试20次动作，不将 End Turn 纳入随机采样。
+
+需要注意，具体动作均匀采样不代表动作类型均匀采样。
+
+如果100个合法动作中有80个移动动作，那么选择移动的概率就是80%。
+
+RandomBot 的主要问题：
+
+- 不理解任何战略目标。
+- 不考虑动作之间的长期影响。
+- 容易受到不同类型动作数量的影响。
+- 固定行动预算无法很好地适应军队规模。
+
+它的主要价值是作为最基础的竞技参照，以及验证游戏环境和合法动作机制。
+
+## 3. BalancedRandomBot — Structured Random Decision Making
+
+核心思想：改变随机决策的组织方式，而不是增加玩家经验。
+
+相比 RandomBot，BalancedRandomBot 不再直接从整个阵营的合法动作集合中随机选择，而是：
+
+1. 如果条件允许，先随机购买一个单位。
+2. 将合法动作按照执行单位进行分组。
+3. 为每个单位随机选择至多一个仍然合法的动作。
+4. 结束回合。
+
+这种方式可以使行动数量随军队规模增长，并减少部分单位长期得不到行动机会的问题。
+
+但它仍然不理解动作质量，也不会完整规划一个单位的移动与攻击组合。
+
+Random 和 BalancedRandom 的区别主要在于 Sampling Strategy 和 Decision Granularity，而不是游戏理解能力。
+
+## 4. SimpleBot / Beginner — Individual-level Heuristic Strategy
+
+核心思想：引入人为设计的玩家经验，使 AI 从随机决策转向启发式决策。
+
+Beginner 将一个回合划分为购买单位、逐个处理单位行动、结束回合三个阶段。
+
+主要玩家经验包括：
+
+- 按照固定优先级购买兵种。
+- 优先购买便宜且适合占领建筑的战士。
+- 限制战士比例，避免阵容过于单一。
+- 正在占领建筑的单位优先继续占领。
+- 牧师优先治疗，法师优先考虑控制技能。
+- 优先选择距离最近的敌军或建筑。
+- 距离相同时优先考虑建筑。
+- 远程单位尽量保持最大有效攻击距离。
+- 低血量单位如果已经站在治疗建筑上，则倾向于留在原地。
+
+Beginner 的主要决策视角是 Individual Perspective，即针对单个单位寻找合理行动。
+
+它使用规则判断、优先级排序、曼哈顿距离和贪心算法，但没有统一的全局优化目标。
+
+主要局限：
+
+- 不会根据敌方阵容动态调整购买策略。
+- 多个单位可能选择相同的建筑目标。
+- 缺乏集火与任务协调。
+- 缺乏完整的战斗收益评估。
+- 不会显式预测未来多个回合。
+
+Beginner 回答的问题是：
+
+What should this individual unit do?
+
+## 5. MediumBot — Team-level Coordinated Heuristic Strategy
+
+核心思想：仍然使用人为设计的启发式算法，但将决策视角从单个单位扩展到整个团队。
+
+Medium 并没有改变算法范式，而是引入了更多全局信息与单位协调机制。
+
+### 5.1 Opponent Modeling
+
+统计敌方各兵种数量。
+
+如果某种敌方兵种数量最多，并且达到3个，就优先购买对应的克制兵种。
+
+例如：
+
+- 敌方战士较多，优先购买弓箭手。
+- 敌方弓箭手较多，优先购买骑士。
+- 敌方牧师较多，优先购买法师。
+
+这些克制关系由开发者人为定义，并非游戏引擎提供的额外伤害规则。
+
+### 5.2 Focus Fire
+
+不再让所有单位完全独立地攻击，而是计算多个己方单位能否在当前回合共同击杀一个敌人。
+
+首先估计每个己方单位对目标能够造成的伤害，然后按照伤害从大到小排序，选择足够击杀目标的最少单位。
+
+执行一次集火计划后，重新计算剩余单位的行动能力和可击杀目标。
+
+这是 Greedy Optimization 和 Replanning 的结合。
+
+### 5.3 Utility Function
+
+Medium 开始通过评分函数判断普通攻击是否值得执行。
+
+Attack Value = Damage Dealt - Counter Damage
+               + Enemy Cost / 100
+               - Counter Damage × Own Cost / 1000
+
+能够直接击杀敌人的攻击具有额外高评分；无法击杀敌人却导致自己死亡的攻击具有极低评分。
+
+本质上，这是一个由人工特征与人工权重构成的线性效用函数。
+
+### 5.4 Task Assignment
+
+为不同单位分配不同的建筑占领目标，避免多个单位重复前往同一建筑。
+
+建筑选择综合考虑：
+
+- 当前单位到建筑的距离。
+- 建筑到己方总部的距离。
+- 建筑的经济价值权重。
+- 建筑是否为中立建筑。
+
+但任务分配仍然是顺序贪心，而不是全局最优分配。
+
+### 5.5 Retreat and Defence
+
+低血量单位可以主动寻找当前回合能够到达的治疗建筑。
+
+同时，AI 会尝试打断敌方正在进行的建筑占领，并根据占领进度决定处理优先级。
+
+Medium 的核心问题是：
+
+How should our units cooperate to achieve a better outcome for the entire team?
+
+需要特别区分：
+
+Global Awareness 不等于 Global Optimality。
+
+Medium 虽然具有团队视角，但并没有联合求解整个军队的全局最优行动方案。
+
+## 6. AdvancedBot — Adaptive Strategic Heuristic Strategy
+
+核心思想：在团队协同的基础上，根据游戏阶段、敌方完整阵容和战场环境动态调整启发式策略。
+
+Advanced 仍然属于 Heuristic AI，没有引入机器学习。
+
+### 6.1 Dynamic Game Phase
+
+根据剩余中立建筑的比例，将游戏划分为三个阶段：
+
+EXPAND：中立建筑比例大于45%，优先发展经济与抢占资源。
+
+CONSOLIDATE：中立建筑比例介于10%至45%，平衡经济与军事发展。
+
+CONQUER：中立建筑比例小于10%，更加积极地进攻敌方阵营。
+
+不同阶段采用不同的购买倾向和部分攻击评分阈值。
+
+例如，同一次低收益攻击，在扩张期可能被拒绝，在征服期则可能被接受。
+
+为了避免战略频繁切换，新的阶段条件通常需要连续两个己方回合成立。
+
+这里体现了 Finite State Machine 和 Hysteresis 的思想。
+
+### 6.2 Full Composition Modeling
+
+Medium 只考虑敌方数量最多的兵种，而 Advanced 考虑敌方完整的兵种数量分布。
+
+首先人为定义一个基础兵种配置向量 p0：
+
+Warrior: 25%
+Archer: 20%
+Mage: 15%
+Knight: 10%
+Rogue: 10%
+Barbarian: 8%
+Cleric: 7%
+Sorcerer: 5%
+
+然后定义兵种克制矩阵 C。
+
+根据敌方兵种数量向量 n_enemy，计算调整后的目标阵容：
+
+z = p0 + C^T × n_enemy
+
+p = z / sum(z)
+
+矩阵中的权重仍然由开发者人为设定。
+
+因此，这并不是学习模型，而是通过矩阵形式综合不同敌方兵种带来的克制需求。
+
+### 6.3 Dynamic Recruitment
+
+得到目标兵种比例之后，计算每个兵种的购买评分：
+
+Score_i = TargetRatio_i - CurrentCount_i / (TotalUnits + 1)
+
+优先购买评分最高且满足合法购买条件的兵种。
+
+每次购买后更新当前阵容，再继续计算。
+
+这种方法具有反馈控制和贪心优化的思想，但没有联合优化整个购买预算。
+
+### 6.4 Tactical Combination
+
+Advanced 更主动地利用兵种特殊能力与组合动作。
+
+例如：
+
+- 骑士：提前评价移动位置与攻击目标的组合，寻找冲锋机会。
+- 刺客：寻找夹击机会，并尝试利用森林闪避优势。
+- 弓箭手：尝试利用山地增加射程。
+- 术士：根据其他单位的战术机会选择强化或加速目标。
+- 不同兵种采用不同的撤退血量阈值。
+
+虽然底层仍然执行原子动作，但上层策略开始提前评价部分组合行动。
+
+### 6.5 Risk Awareness
+
+选择治疗位置时，不仅考虑治疗量和距离，还考虑敌方攻击威胁。
+
+不过这种威胁评估仍然是近似计算，没有完整模拟敌方下一回合的所有可能行动。
+
+Advanced 回答的问题是：
+
+How should we adapt our strategy to the current game situation?
+
+## 7. MasterBot — Advanced Tactical Heuristic Strategy
+
+MasterBot 是更高级的传统启发式人机。
+
+其总体方向是在 Advanced 的基础上进一步改善威胁评估、战斗决策、单位保护和支援协作。
+
+Master 仍然属于 Scripted AI，而不是通过强化学习训练得到的模型。
+
+后续需要重点学习：
+
+- 如何构建更完整的战场威胁评价。
+- 如何选择更安全的攻击位置。
+- 如何安排集火攻击顺序。
+- 如何保护重要的支援单位。
+- 如何进一步提高不同兵种之间的协作效率。
+
+当前尚未逐一核对 MasterBot 的内部实现，因此上述内容仅作为后续学习方向，不作为已经确认的具体源码规则。
+
+## 8. MixedBot — Mixed Opponent Strategy
+
+MixedBot 并不是一种全新的战术决策算法，而是对已有 Bot 的组合。
+
+例如：
+
+50%概率选择 SimpleBot。
+50%概率选择 MediumBot。
+
+每场比赛开始时选择一个内部 Bot，并在整场比赛中使用该 Bot 的策略，而不是每个回合重新随机切换。
+
+主要用途是增加训练对手的多样性，以及在 Curriculum Learning 中逐步提高对手难度。
+
+MixedBot 不代表比 MasterBot 更强，它解决的是不同类型的问题。
+
+## 9. Traditional Game AI 的整体演进脉络
+
+Random：
+随机选择合法动作。
+
+BalancedRandom：
+按照单位组织随机决策。
+
+Beginner：
+引入人为经验，进行个体启发式决策。
+
+Medium：
+引入全局信息，进行团队协同启发式决策。
+
+Advanced：
+根据局势、敌方阵容和游戏阶段动态调整启发式策略。
+
+Master：
+进一步增强战术评估与协同机制，具体实现待学习。
+
+Mixed：
+组合已有策略，增加对手多样性。
+
+从 Beginner 到 Master，算法的本质并没有发生根本变化。
+
+它们都属于 Human-designed Heuristic AI，主要区别在于：
+
+- Decision Perspective：决策视角。
+- Decision Granularity：决策粒度。
+- Information Scope：考虑的信息范围。
+- Evaluation Function：动作评价函数。
+- Coordination Mechanism：团队协调机制。
+- Strategic Adaptation：战略适应能力。
+
+## 10. 从传统 Game AI 到 Learning-based Game AI
+
+传统启发式 AI 的共同局限是，策略、特征、权重、阈值和优先级主要由人类提前设定。
+
+即使算法能够根据局势动态调整策略，也不代表它具备自主学习能力。
+
+后续可以从三个方向继续发展：
+
+Search-based AI：
+通过 Minimax、Alpha-Beta Pruning、MCTS 等方法模拟未来局面，辅助当前决策。
+
+Optimization-based AI：
+通过整数规划、任务分配、遗传算法和进化策略等方法，优化人工规则中的决策过程或参数。
+
+Learning-based AI：
+通过监督学习、模仿学习或强化学习，从数据和游戏交互经验中学习策略与价值函数。
+
+传统 AI：Human-designed Decision Policy
+
+搜索 AI：Simulation-based Decision Making
+
+学习 AI：Experience-driven Decision Policy
+
+我们学习传统 Baseline 的目的，是理解一个完整的游戏决策系统由哪些部分构成，以及未来机器学习究竟能够替代或改进哪些部分。
+
+## 11. Bot 命名说明
+
+官方存在基础 Bot 类和玩家难度包装器两套命名。
+
+BeginnerDifficultyBot 完全继承 SimpleBot。
+MediumDifficultyBot 完全继承 MediumBot。
+AdvancedDifficultyBot 在 AdvancedBot 基础上增加策略。
+MasterDifficultyBot 结合 Master 战术与难度增强策略。
+
+NoopBot 仅结束回合，不执行其他动作。
+
+学习时统一使用底层 Bot 类名，避免混淆。
+
+## 12. Source
+
+Repository:
+https://github.com/kuds/reinforce-tactics
+
+Version: 0.3.3
+
+Commit:
+77e0a549bfaabc0b6c5803cbbadb8c935c454c71
+
+Main source files:
+
+reinforcetactics/core/legal_actions.py
+reinforcetactics/game/bot.py
+reinforcetactics/game/difficulty.py
+reinforcetactics/game/bot_registry.py
+
+说明：本文为个人学习笔记。Individual-level、Team-level 和 Adaptive Strategic 等分类是为了理解算法演进而进行的概括，并非官方算法名称。算法复杂度增加也不意味着实际竞技实力必然提高，最终仍需通过对抗实验验证。
