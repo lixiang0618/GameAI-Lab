@@ -48,3 +48,9 @@
 |SimpleBot 对 RandomBot|40（694），上限|120（3382），上限|
 |MediumBot 对 SimpleBot|17（226），全灭|81（1551），全灭|
 |AdvancedBot 对 MasterBot|14（168），全灭|68（1247），全灭|
+
+## 无回合上限基线对战
+
+[五个基线的决策原理](docs/baselines.md) · [60 场交叉对战矩阵](docs/crossplay/README.md) · [逐局数据](docs/crossplay/games.csv)
+
+在 15×15 山谷使用原版脚本，每对三个种子各换边一次。独立运行 python -X utf8 crossplay.py 可复现。此入口不设比赛时限，未改变交互 Demo 的默认轮数。回放只保留在本地 outputs/crossplay。
