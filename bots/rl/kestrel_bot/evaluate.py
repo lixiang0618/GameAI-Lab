@@ -39,7 +39,7 @@ def match(net,name,seed,seat,limit):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--checkpoint",default="latest.pt")
-    parser.add_argument("--mode",choices=["dev","gate","repeat"],default="dev")
+    parser.add_argument("--mode",choices=["dev","gate","repeat","report"],default="dev")
     parser.add_argument("--limit",type=int,default=512)
     parser.add_argument("--count-power",type=float,default=None)
     args=parser.parse_args()
@@ -55,8 +55,11 @@ def main():
     net.eval()
     dev=args.mode=="dev"
     names=["SimpleBot","MediumBot","AdvancedBot","K"] if dev else ["AdvancedBot","MasterBot","K","B"]
-    first={"dev":1001,"gate":2001,"repeat":3001}[args.mode]
+    first={"dev":1001,"gate":2001,"repeat":3001,"report":41001}[args.mode]
     pairs=2 if dev else 10
+    if args.mode=="report":
+        names=["RandomBot","SimpleBot","MediumBot","AdvancedBot","MasterBot","K","B"]
+        pairs=2
     rows=[]
     for name in names:
         for seed in range(first,first+pairs):

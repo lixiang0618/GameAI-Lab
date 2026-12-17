@@ -68,6 +68,21 @@ class KestrelTests(unittest.TestCase):
             self.assertEqual(c["cut"],1)
             self.assertEqual(c["outcomes"],{})
 
+    def test_practice_waits_for_active_game(self):
+        net=KestrelBot()
+        carry={}
+        with torch.no_grad():
+            collect(net,None,1,2,carry)
+            game=carry["game"][0]
+            _,row=collect(net,None,2,2,carry)
+            self.assertTrue(row["continued"] and row["practice_pending"])
+            self.assertIs(game,carry["game"][0])
+            self.assertEqual(row["age"],4)
+            carry.pop("game")
+            _,row=collect(net,None,3,1,carry)
+            self.assertFalse(row["practice_pending"])
+            self.assertIn("finish:MediumBot",row["opponents"])
+
     def test_candidate_count_correction(self):
         g,_=setup(19,1,"MediumBot")
         state,_=encode(g)

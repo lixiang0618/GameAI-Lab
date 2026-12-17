@@ -111,7 +111,9 @@ def collect(net,frozen,update,n,carry=None,lam=0.98):
     continued=False
     snapshot=frozen
     # Keep the frozen opponent for the lifetime of the match.
-    if carry and "game" in carry and update%4!=2:
+    # Defer a scheduled practice start until a match ends. Coalesce missed slots.
+    due=(carry is not None and carry.pop("due",False)) or update%4==2
+    if carry and "game" in carry:
         g,seat,name,enemy,snapshot,age=carry.pop("game")
         warm=False
         continued=True
@@ -126,7 +128,8 @@ def collect(net,frozen,update,n,carry=None,lam=0.98):
             seat=rng.choice((1,2))
             name=rng.choice(pool)
             seed=rng.randrange(100000,900000)
-            warm=update%4==2 and i==0
+            warm=due
+            due=False
             if warm:
                 name="MediumBot"
             g,enemy=(endgame if warm else setup)(seed,seat,name)
@@ -148,12 +151,14 @@ def collect(net,frozen,update,n,carry=None,lam=0.98):
     # GAE already bootstraps incomplete segments. Carry only engine state,
     # never stale policy samples. Leave the next curriculum start available.
     retained=carry is not None and "game" not in carry and not g.game_over and not warm and age<4096
+    if due and carry is not None:
+        carry["due"]=True
     if retained:
         carry["game"]=(g,seat,name,enemy,snapshot,age)
     states,acts,logp,vals=zip(*data)
     adv=gae(rewards,vals,ends,last,lam=lam)
     return (states,torch.tensor(acts),torch.tensor(logp),adv,adv+torch.tensor(vals)),dict(
-        completed=completed,gae_lambda=lam,outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not g.game_over),continued=continued,retained=retained,age=age)
+        practice_pending=due,completed=completed,gae_lambda=lam,outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not g.game_over),continued=continued,retained=retained,age=age)
 
 
 def optimize(net,opt,batch):
