@@ -97,7 +97,11 @@ def endgame(seed,seat,name):
     return g,enemy
 
 
-def collect(net,frozen,update,n,carry=None,lam=0.98):
+def continuation_limit(name,long_duels):
+    return 8192 if long_duels and name in ("K","AdvancedBot") else 4096
+
+
+def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False):
     data=[]
     rewards=[]
     ends=[]
@@ -150,7 +154,8 @@ def collect(net,frozen,update,n,carry=None,lam=0.98):
         last=0. if g.game_over else net([encode(g)[0]])[1].item()
     # GAE already bootstraps incomplete segments. Carry only engine state,
     # never stale policy samples. Leave the next curriculum start available.
-    retained=carry is not None and "game" not in carry and not g.game_over and not warm and age<4096
+    limit=continuation_limit(name,long_duels)
+    retained=carry is not None and "game" not in carry and not g.game_over and not warm and age<limit
     if due and carry is not None:
         carry["due"]=True
     if retained:
@@ -158,7 +163,7 @@ def collect(net,frozen,update,n,carry=None,lam=0.98):
     states,acts,logp,vals=zip(*data)
     adv=gae(rewards,vals,ends,last,lam=lam)
     return (states,torch.tensor(acts),torch.tensor(logp),adv,adv+torch.tensor(vals)),dict(
-        practice_pending=due,completed=completed,gae_lambda=lam,outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not g.game_over),continued=continued,retained=retained,age=age)
+        continuation_limit=limit,practice_pending=due,completed=completed,gae_lambda=lam,outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not g.game_over),continued=continued,retained=retained,age=age)
 
 
 def optimize(net,opt,batch):
@@ -178,7 +183,7 @@ def optimize(net,opt,batch):
     return loss.item()
 
 
-def run(updates,n,lam=0.98,lr=None):
+def run(updates,n,lam=0.98,lr=None,long_duels=False):
     if lr is not None and not 0 < lr < 1:
         raise ValueError("Invalid learning rate")
     if not 0 <= lam <= 1:
@@ -214,7 +219,7 @@ def run(updates,n,lam=0.98,lr=None):
         t=perf_counter()
         if u and u%20==0:
             frozen=deepcopy(net).eval()
-        batch,stats=collect(net,frozen,u,n,carry,lam)
+        batch,stats=collect(net,frozen,u,n,carry,lam,long_duels)
         sampled=perf_counter()
         loss=optimize(net,opt,batch)
         trained=perf_counter()
@@ -240,9 +245,10 @@ if __name__=="__main__":
     p.add_argument("--gae-lambda",type=float,default=0.98)
     p.add_argument("--lr",type=float)
     p.add_argument("--branch",choices=["slow"])
+    p.add_argument("--long-duels",action="store_true")
     args=p.parse_args()
     if args.branch:
         OUT=OUT/args.branch
         if not (OUT/"latest.pt").is_file():
             p.error("Seed branch/latest.pt with a frozen checkpoint first")
-    run(args.updates,args.steps,args.gae_lambda,args.lr)
+    run(args.updates,args.steps,args.gae_lambda,args.lr,args.long_duels)

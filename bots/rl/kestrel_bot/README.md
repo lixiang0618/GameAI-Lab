@@ -21,3 +21,4 @@
 
 - 阶段汇报专用 python -m bots.rl.kestrel_bot.evaluate --checkpoint best.pt --mode report --limit 4096，种子 41001–41002 换手，对五个内置对手及 K、B 共 28 局。独立于开发及验收，仅一次性评测。
 - 当前实验在 outputs/kestrel/slow。续训用 python -m bots.rl.kestrel_bot.train --branch slow --updates 20 --gae-lambda 0.995，默认恢复该分支 Adam 学习率。评测用 --checkpoint slow/冻结文件名.pt，结果写在权重同目录。
+- 20:55 实验续训追加 --long-duels，仅 K 和 Advanced 的训练续局阈值增至 8192，仍在批末检查。评测保持 4096。最佳冻结文件 slow/step1536512.pt，详见 [阶段报告](report-20261217.md)。

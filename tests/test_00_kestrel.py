@@ -103,6 +103,22 @@ class KestrelTests(unittest.TestCase):
         self.assertEqual(captured_tile(g,2,224-63),tile.type)
         self.assertIsNone(captured_tile(g,1,63))
 
+    def test_selective_continuation(self):
+        from bots.rl.kestrel_bot.train import continuation_limit
+        self.assertEqual(continuation_limit("K",False),4096)
+        self.assertEqual(continuation_limit("self",True),4096)
+        self.assertEqual(continuation_limit("AdvancedBot",True),8192)
+        net=KestrelBot()
+        with torch.no_grad():
+            game,enemy=setup(27,1,"K")
+            carry={"game":(game,1,"K",enemy,None,4095)}
+            _,row=collect(net,None,1,1,carry,long_duels=True)
+            self.assertTrue(row["retained"])
+            carry["game"]=(*carry["game"][:-1],8191)
+            _,row=collect(net,None,3,1,carry,long_duels=True)
+            self.assertFalse(row["retained"])
+            self.assertFalse(row["outcomes"])
+
     def test_candidate_count_correction(self):
         g,_=setup(19,1,"MediumBot")
         state,_=encode(g)
