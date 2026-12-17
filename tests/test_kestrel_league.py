@@ -1,0 +1,41 @@
+from collections import Counter
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+import torch
+from arena import REV
+from bots.rl.kestrel_bot import KestrelBot
+from bots.rl.kestrel_bot.league import League, category
+from bots.rl.kestrel_bot.train import collect
+
+
+class LeagueTests(unittest.TestCase):
+    def test_pool(self):
+        self.assertEqual(Counter(map(category,range(10))),
+                         dict(recent=4,history=3,champion=2,baseline=1))
+
+    def test_archive_and_carry(self):
+        torch.set_num_threads(1)
+        with TemporaryDirectory() as d:
+            root=Path(d)
+            net=KestrelBot()
+            for i in (1,2,3):
+                torch.save(dict(model=net.state_dict(),steps=i,rev=REV),root/f"step{i}.pt")
+            league=League(root,net,"step1.pt")
+            league.recent=league.load(root/"step3.pt")
+            path=root/league.save(net,4,4)
+            with self.assertRaises(FileExistsError):
+                league.save(net,4,4)
+            self.assertIsNotNone(league.load(path))
+            self.assertNotEqual(League(root,net,"step1.pt").run,league.run)
+            carry={}
+            with patch("bots.rl.kestrel_bot.train.check"),patch.object(
+                    league,"choose",return_value=("self",league.recent,"recent")) as choose:
+                collect(net,None,2,1,carry,league=league)
+                league.recent=league.champion
+                _,stats=collect(net,None,3,1,carry,league=league)
+                self.assertEqual(choose.call_count,1)
+                self.assertEqual(stats["version"],"step3.pt")
+                self.assertTrue(stats["continued"])
+                self.assertFalse(stats["practice_pending"])

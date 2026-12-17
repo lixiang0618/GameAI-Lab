@@ -104,7 +104,7 @@ def continuation_limit(name,long_duels):
     return 8192 if long_duels and name in ("K","AdvancedBot") else 4096
 
 
-def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=False):
+def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=False,league=None):
     data=[]
     rewards=[]
     ends=[]
@@ -120,9 +120,11 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
     snapshot=frozen
     # Keep the frozen opponent for the lifetime of the match.
     # Defer a scheduled practice start until a match ends. Coalesce missed slots.
-    due=(carry is not None and carry.pop("due",False)) or update%4==2
+    group="standard"
+    due=league is None and ((carry is not None and carry.pop("due",False)) or update%4==2)
     if carry and "game" in carry:
         g,seat,name,enemy,snapshot,age=carry.pop("game")
+        group=carry.pop("group","standard")
         board=carry.pop("board","valley")
         warm=False
         continued=True
@@ -135,7 +137,10 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
             age=0
             snapshot=frozen
             seat=rng.choice((1,2))
-            name=rng.choice(pool)
+            if league is None:
+                name=rng.choice(pool)
+            else:
+                name,snapshot,group=league.choose(rng)
             seed=rng.randrange(100000,900000)
             warm=due
             due=False
@@ -157,7 +162,7 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
         ends.append(g.game_over)
         rewards.append(PAYOFF.get(status,0.))
         if g.game_over:
-            completed.append(dict(board=board,opponent=name,seat=seat,age=age,finish=warm,result=status))
+            completed.append(dict(group=group,version=getattr(snapshot,"version",name),board=board,opponent=name,seat=seat,age=age,finish=warm,result=status))
             results[status]+=1
             split[("finish:" if warm else "full:")+status]+=1
     with torch.no_grad():
@@ -169,12 +174,13 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
     if due and carry is not None:
         carry["due"]=True
     if retained:
+        carry["group"]=group
         carry["board"]=board
         carry["game"]=(g,seat,name,enemy,snapshot,age)
     states,acts,logp,vals=zip(*data)
     adv=gae(rewards,vals,ends,last,lam=lam)
     return (states,torch.tensor(acts),torch.tensor(logp),adv,adv+torch.tensor(vals)),dict(
-        board_steps=dict(boards),continuation_limit=limit,practice_pending=due,completed=completed,gae_lambda=lam,outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not g.game_over),continued=continued,retained=retained,age=age)
+        group=group,version=getattr(snapshot,"version",name),board_steps=dict(boards),continuation_limit=limit,practice_pending=due,completed=completed,gae_lambda=lam,outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not g.game_over),continued=continued,retained=retained,age=age)
 
 
 def optimize(net,opt,batch):
@@ -202,7 +208,7 @@ def checkpoint_due(completed,total,interval):
     return completed in (1,total) or completed%interval==0
 
 
-def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda",save_every=1):
+def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda",save_every=1,champion=None):
     if save_every<1:
         raise ValueError("Invalid checkpoint interval")
     if lr is not None and not 0 < lr < 1:
@@ -239,13 +245,21 @@ def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda"
     if lr is not None:
         for group in opt.param_groups:
             group["lr"]=lr
+    league=None
+    if champion:
+        from .league import League
+        league=League(OUT,sampler,champion)
     carry={}
+    version=f"step{steps}.pt"
     for u in range(first,first+updates):
         t=perf_counter()
         sampler.load_state_dict(net.state_dict())
+        if league and (u==first or u%20==0):
+            league.recent=deepcopy(sampler).eval()
+            league.recent.version=version
         if u and u%20==0:
             frozen=deepcopy(sampler).eval()
-        batch,stats=collect(sampler,frozen,u,n,carry,lam,long_duels,mix_maps)
+        batch,stats=collect(sampler,frozen,u,n,carry,lam,long_duels,mix_maps,league)
         sampled=perf_counter()
         loss=optimize(net,opt,batch)
         trained=perf_counter()
@@ -254,6 +268,8 @@ def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda"
         check()
         saving=checkpoint_due(u+1-first,updates,save_every)
         save_start=perf_counter()
+        if league:
+            version=stats["archive"]=league.save(net,steps,u+1)
         if saving:
             torch.save(dict(model=net.state_dict(),optimizer=opt.state_dict(),update=u+1,steps=steps,
                             rng=torch.get_rng_state(),rev=REV,frozen=frozen.state_dict() if frozen else None),
@@ -278,9 +294,10 @@ if __name__=="__main__":
     p.add_argument("--long-duels",action="store_true")
     p.add_argument("--device",choices=["cuda"],default="cuda")
     p.add_argument("--save-every",type=int,default=1)
+    p.add_argument("--champion",help="Enable league with a pinned branch-relative checkpoint")
     args=p.parse_args()
     if args.branch:
         OUT=OUT/args.branch
         if not (OUT/"latest.pt").is_file():
             p.error("Seed branch/latest.pt with a frozen checkpoint first")
-    run(args.updates,args.steps,args.gae_lambda,args.lr,args.long_duels,args.branch=="mixed",args.device,args.save_every)
+    run(args.updates,args.steps,args.gae_lambda,args.lr,args.long_duels,args.branch=="mixed",args.device,args.save_every,args.champion)

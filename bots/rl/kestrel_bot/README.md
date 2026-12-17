@@ -38,3 +38,19 @@
 
 在项目根目录运行 powershell -NoProfile -ExecutionPolicy Bypass -File .\monitor.ps1。服务只监听 http://127.0.0.1:8765/，网页打开时每 15 秒从远端 slow 日志增量同步，关闭网页不会停止训练。连接失败时保留本地缓存。固定评测读取 slow 和 ccnu 下的 dev-步数-4096.json，必须为同一地图、对手和种子。下载冻结权重后可用 python -m bots.rl.kestrel_bot.evaluate --checkpoint ccnu/文件名.pt --limit 4096 更新，需为新文件名保留历史。看板本身不启动评测或训练。远程日志须保持追加，若重建请先归档本地 ccnu/monitor.jsonl。
 - --mode knight --limit 8192 单独重跑开发集 K 的两个种子和两种座次。只作长局诊断，不回填看板的 4096 步结果。
+
+## 自博弈联赛（第 5707 批起）
+
+仅远程运行。每次启动前将 slow/latest.pt 复制为该步数的 step数字.pt，确认无同名冲突。续训示例：
+
+    .venv/bin/python -u -m bots.rl.kestrel_bot.train --device cuda --branch slow --long-duels --updates 220 --gae-lambda 0.995 --save-every 4 --champion step1815552.pt
+
+每局重新抽样，40% 近期冻结策略（启动时及每 20 批刷新），30% 历史快照，20% 已验收冠军，10% Advanced 或固定骑士。历史池按文件均匀抽取，足够多时排除最近 20 个文件，冠军单独固定。联赛关闭脚本残局，保留稀疏奖励。对手不会在一局中途更换。每批日志记录 group、version 和 archive，跨批次的对局只计一次。抽样比例按开局计算。
+
+slow/league/运行编号/step数字.pt 每次更新都保留可推理权重，约 95 KiB/份。每 4 批另更新含 Adam 和随机状态的 latest.pt，首尾也保存。不同运行目录隔离，禁止清理旧权重。批次结束按运行编号同步到本机 ccnu/league，保留相对路径。旧版已覆盖的参数无法恢复。磁盘不足时暂停启动，不删历史。
+
+换手对照命令（两个路径相对 outputs/kestrel）：
+
+    python -m bots.rl.kestrel_bot.duel ccnu/step2921472.pt slow/step1815552.pt --pairs 2 --first 51001
+
+每边最多 4096 个动作，达到预算仍未结束计未决。先后手用相同引擎种子。正式晋级用新的 20 个种子换手 40 局，候选至少 24 胜且未决不超过 4，另须通过原有两批独立基线验收。对固定历史锚点和跨图做配对复测，若明显退化先保留旧冠军并扩大验证。只改变冠军引用，禁止替换旧文件。自博弈训练胜率不作晋级依据。

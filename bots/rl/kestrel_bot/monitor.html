@@ -15,7 +15,7 @@ table{width:100%;border-collapse:collapse;text-align:right;font-size:14px}td,th{
 @media(max-width:740px){.grid{grid-template-columns:1fr 1fr;gap:7px}main{padding:14px 9px}section,.card{padding:13px 10px}b{font-size:22px}table{font-size:12px}svg{height:205px}}
 </style><main>
 <header><div><small>GAMEAI LAB　 /　 PPO　 /　 CCNU L40S</small><h1>KestrelBot 训练观察</h1></div><div id="live">正在读取远程日志…</div></header>
-<div class="grid" id="cards"></div>
+<div class="grid" id="cards"></div><p id="league"></p>
 <section><div class="flex"><h2>训练趋势　<small>Valley · 常规开局</small></h2><div>
 <select id="opp" aria-label="训练对手"><option value="">全部训练对手</option></select>
 <select id="windowSize" aria-label="滚动窗口"><option>20</option><option selected>50</option><option>100</option></select> 局</div></div>
@@ -55,6 +55,8 @@ function render(){
  const card=(label,v,n)=>'<div class="card"><small>'+label+'</small><b>'+v+'</b><small>'+n+'</small></div>';
  let delta=prev.length===N?((c.win-score(prev).win)*100/N).toFixed(1)+' 个百分点':'样本不足';
  el('cards').innerHTML=card('累计决策',fmt(r.steps||0),'第 '+fmt(r.update||0)+' 批')+card('近期训练胜率',b.length?pct(c.win/b.length):'—',b.length+' 局 · '+(names[o]||'全部对手'))+card('较前一窗口',delta.split(' ')[0],prev.length===N?'个百分点':'暂无对照')+card('近期未决',c.open+' 局',c.win+' 胜 '+c.draw+' 平 '+c.loss+' 负');
+ const groups={recent:'近期快照',champion:'已验收冠军',history:'历史版本',baseline:'传统基线'};
+ el('league').textContent=groups[r.group]?'联赛训练 · 本批最后对手为'+groups[r.group]+' · '+r.version.split('/').pop()+'　每次更新单独归档':'';
  draw(a,N);el('details').innerHTML=Object.keys(names).map(k=>{let g=games.filter(x=>x[1]===k).slice(-N);return g.length?tr(names[k],score(g)):''}).join('');
  el('bench').innerHTML=bench.slice().reverse().map(([s,c])=>tr(fmt(s),c)).join('');
  let v=bench.slice(-3).map(t=>(t[1].win||0)/16);
