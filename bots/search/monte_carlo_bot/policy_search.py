@@ -19,18 +19,22 @@ def strategy(g, player, rng, focus):
     return policy
 
 
-def duel(seed, seat, focus=None, portfolio=None, opponent_cls=MediumBot):
+def duel(seed, seat, focus=None, portfolio=None, opponent_cls=MediumBot, planner=MonteCarloBot, record_open=False):
     g = GameState(np.array(VALLEY,dtype=object), num_players=2, seed=seed,max_turns=None)
     opponent = opponent_cls(g,3-seat,rng=Random(seed+1))
-    us = (MonteCarloBot(g,seat,seed=seed+101,samples=2,portfolio=portfolio)
+    us = (planner(g,seat,seed=seed+101,samples=2,portfolio=portfolio)
           if portfolio else strategy(g,seat,Random(seed+101),focus))
     bots = {seat:us,3-seat:opponent}
     t=perf_counter()
     while not g.game_over:
         bots[g.current_player].take_turn()
         if len(g.action_history)>20000 and not g.game_over:
+            if record_open:
+                break
             raise RuntimeError("Unresolved game; no score assigned")
     outcome = "win" if g.winner==seat else "loss" if g.winner else "draw"
+    if not g.game_over:
+        outcome = "open"
     return dict(seed=seed,seat=seat,outcome=outcome,reason=g.end_reason,
                 final_round=g.turn_number+1,actions=len(g.action_history),
                 seconds=round(perf_counter()-t,3),

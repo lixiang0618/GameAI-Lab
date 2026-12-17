@@ -1,0 +1,1322 @@
+[
+  {
+    "opponent": "AdvancedBot",
+    "mode": "K",
+    "seed": 201,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 68,
+    "actions": 1207,
+    "seconds": 0.19,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 68
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "B",
+    "seed": 201,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 67,
+    "actions": 1119,
+    "seconds": 0.178,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 67
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "M",
+    "seed": 201,
+    "seat": 1,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 672,
+    "actions": 11998,
+    "seconds": 1.807,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 672
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "random",
+    "seed": 201,
+    "seat": 1,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 320,
+    "actions": 5685,
+    "seconds": 0.91,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 98,
+      "M": 122,
+      "B": 100
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "K",
+    "seed": 201,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 53,
+    "actions": 847,
+    "seconds": 0.127,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 53
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "B",
+    "seed": 201,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 98,
+    "actions": 1682,
+    "seconds": 0.284,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 98
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "M",
+    "seed": 201,
+    "seat": 2,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 36,
+    "actions": 562,
+    "seconds": 0.081,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 35
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "random",
+    "seed": 201,
+    "seat": 2,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 63,
+    "actions": 1080,
+    "seconds": 0.159,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 30,
+      "K": 13,
+      "B": 19
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "K",
+    "seed": 202,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 71,
+    "actions": 1299,
+    "seconds": 0.214,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 71
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "B",
+    "seed": 202,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 39,
+    "actions": 592,
+    "seconds": 0.102,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 39
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "M",
+    "seed": 202,
+    "seat": 1,
+    "outcome": "loss",
+    "reason": "hq_capture",
+    "final_round": 59,
+    "actions": 1004,
+    "seconds": 0.145,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 59
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "random",
+    "seed": 202,
+    "seat": 1,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 70,
+    "actions": 1245,
+    "seconds": 0.192,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 21,
+      "M": 32,
+      "B": 17
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "K",
+    "seed": 202,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 70,
+    "actions": 1176,
+    "seconds": 0.186,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 70
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "B",
+    "seed": 202,
+    "seat": 2,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 45,
+    "actions": 771,
+    "seconds": 0.118,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 44
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "M",
+    "seed": 202,
+    "seat": 2,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 37,
+    "actions": 586,
+    "seconds": 0.09,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 36
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "random",
+    "seed": 202,
+    "seat": 2,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 177,
+    "actions": 3163,
+    "seconds": 0.495,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 57,
+      "M": 73,
+      "B": 46
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "K",
+    "seed": 203,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 172,
+    "actions": 3143,
+    "seconds": 0.514,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 172
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "B",
+    "seed": 203,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 65,
+    "actions": 1062,
+    "seconds": 0.178,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 65
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "M",
+    "seed": 203,
+    "seat": 1,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 272,
+    "actions": 4879,
+    "seconds": 0.719,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 272
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "random",
+    "seed": 203,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 244,
+    "actions": 4376,
+    "seconds": 0.703,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 78,
+      "B": 84,
+      "M": 82
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "K",
+    "seed": 203,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "hq_capture",
+    "final_round": 107,
+    "actions": 1833,
+    "seconds": 0.293,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 107
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "B",
+    "seed": 203,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 18,
+    "actions": 268,
+    "seconds": 0.047,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 18
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "M",
+    "seed": 203,
+    "seat": 2,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 532,
+    "actions": 9584,
+    "seconds": 1.433,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 531
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "random",
+    "seed": 203,
+    "seat": 2,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 261,
+    "actions": 4508,
+    "seconds": 0.704,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 113,
+      "K": 50,
+      "B": 97
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "K",
+    "seed": 204,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 16,
+    "actions": 227,
+    "seconds": 0.036,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 16
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "B",
+    "seed": 204,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 16,
+    "actions": 219,
+    "seconds": 0.035,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 16
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "M",
+    "seed": 204,
+    "seat": 1,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 21,
+    "actions": 320,
+    "seconds": 0.045,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 21
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "random",
+    "seed": 204,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 20,
+    "actions": 247,
+    "seconds": 0.034,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 6,
+      "B": 8,
+      "M": 6
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "K",
+    "seed": 204,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 89,
+    "actions": 1561,
+    "seconds": 0.249,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 89
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "B",
+    "seed": 204,
+    "seat": 2,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 77,
+    "actions": 1393,
+    "seconds": 0.234,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 76
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "M",
+    "seed": 204,
+    "seat": 2,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 372,
+    "actions": 6772,
+    "seconds": 1.008,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 371
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "random",
+    "seed": 204,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 59,
+    "actions": 945,
+    "seconds": 0.145,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 22,
+      "K": 29,
+      "M": 8
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "K",
+    "seed": 205,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 112,
+    "actions": 2018,
+    "seconds": 0.329,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 112
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "B",
+    "seed": 205,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 43,
+    "actions": 687,
+    "seconds": 0.12,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 43
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "M",
+    "seed": 205,
+    "seat": 1,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 60,
+    "actions": 1023,
+    "seconds": 0.151,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 60
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "random",
+    "seed": 205,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 22,
+    "actions": 263,
+    "seconds": 0.045,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 5,
+      "B": 9,
+      "M": 8
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "K",
+    "seed": 205,
+    "seat": 2,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 27,
+    "actions": 455,
+    "seconds": 0.071,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 26
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "B",
+    "seed": 205,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 24,
+    "actions": 354,
+    "seconds": 0.057,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 24
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "M",
+    "seed": 205,
+    "seat": 2,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 22,
+    "actions": 327,
+    "seconds": 0.046,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 21
+    }
+  },
+  {
+    "opponent": "AdvancedBot",
+    "mode": "random",
+    "seed": 205,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 322,
+    "actions": 5754,
+    "seconds": 0.951,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 124,
+      "K": 107,
+      "B": 91
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "K",
+    "seed": 201,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 45,
+    "actions": 681,
+    "seconds": 0.132,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 45
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "B",
+    "seed": 201,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 101,
+    "actions": 1795,
+    "seconds": 0.334,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 101
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "M",
+    "seed": 201,
+    "seat": 1,
+    "outcome": "open",
+    "reason": null,
+    "final_round": 1106,
+    "actions": 20007,
+    "seconds": 3.483,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 1105
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "random",
+    "seed": 201,
+    "seat": 1,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 36,
+    "actions": 596,
+    "seconds": 0.106,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 9,
+      "M": 15,
+      "B": 12
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "K",
+    "seed": 201,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 36,
+    "actions": 574,
+    "seconds": 0.122,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 36
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "B",
+    "seed": 201,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 75,
+    "actions": 1273,
+    "seconds": 0.313,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 75
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "M",
+    "seed": 201,
+    "seat": 2,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 132,
+    "actions": 2339,
+    "seconds": 0.448,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 131
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "random",
+    "seed": 201,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 126,
+    "actions": 2179,
+    "seconds": 0.491,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 56,
+      "K": 39,
+      "B": 31
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "K",
+    "seed": 202,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 53,
+    "actions": 933,
+    "seconds": 0.201,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 53
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "B",
+    "seed": 202,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 35,
+    "actions": 546,
+    "seconds": 0.12,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 35
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "M",
+    "seed": 202,
+    "seat": 1,
+    "outcome": "open",
+    "reason": null,
+    "final_round": 1109,
+    "actions": 20002,
+    "seconds": 3.614,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 1108
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "random",
+    "seed": 202,
+    "seat": 1,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 147,
+    "actions": 2646,
+    "seconds": 0.49,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 31,
+      "M": 65,
+      "B": 51
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "K",
+    "seed": 202,
+    "seat": 2,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 108,
+    "actions": 1951,
+    "seconds": 0.385,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 107
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "B",
+    "seed": 202,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 51,
+    "actions": 843,
+    "seconds": 0.171,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 51
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "M",
+    "seed": 202,
+    "seat": 2,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 326,
+    "actions": 5813,
+    "seconds": 1.012,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 325
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "random",
+    "seed": 202,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 116,
+    "actions": 2059,
+    "seconds": 0.395,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 49,
+      "M": 37,
+      "B": 30
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "K",
+    "seed": 203,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 119,
+    "actions": 2106,
+    "seconds": 0.403,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 119
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "B",
+    "seed": 203,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 34,
+    "actions": 521,
+    "seconds": 0.112,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 34
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "M",
+    "seed": 203,
+    "seat": 1,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 93,
+    "actions": 1607,
+    "seconds": 0.267,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 93
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "random",
+    "seed": 203,
+    "seat": 1,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 39,
+    "actions": 661,
+    "seconds": 0.105,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 18,
+      "B": 8,
+      "M": 13
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "K",
+    "seed": 203,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 57,
+    "actions": 1035,
+    "seconds": 0.191,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 57
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "B",
+    "seed": 203,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 27,
+    "actions": 374,
+    "seconds": 0.076,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 27
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "M",
+    "seed": 203,
+    "seat": 2,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 89,
+    "actions": 1587,
+    "seconds": 0.279,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 88
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "random",
+    "seed": 203,
+    "seat": 2,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 165,
+    "actions": 2906,
+    "seconds": 0.552,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 67,
+      "K": 45,
+      "B": 52
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "K",
+    "seed": 204,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 16,
+    "actions": 227,
+    "seconds": 0.051,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 16
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "B",
+    "seed": 204,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 22,
+    "actions": 312,
+    "seconds": 0.076,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 22
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "M",
+    "seed": 204,
+    "seat": 1,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 300,
+    "actions": 5376,
+    "seconds": 0.961,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 300
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "random",
+    "seed": 204,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 341,
+    "actions": 5984,
+    "seconds": 1.158,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 115,
+      "B": 108,
+      "M": 118
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "K",
+    "seed": 204,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 32,
+    "actions": 519,
+    "seconds": 0.104,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 32
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "B",
+    "seed": 204,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 32,
+    "actions": 501,
+    "seconds": 0.103,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 32
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "M",
+    "seed": 204,
+    "seat": 2,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 51,
+    "actions": 857,
+    "seconds": 0.149,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 50
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "random",
+    "seed": 204,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 121,
+    "actions": 2034,
+    "seconds": 0.398,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 47,
+      "K": 39,
+      "M": 35
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "K",
+    "seed": 205,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 65,
+    "actions": 1208,
+    "seconds": 0.238,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 65
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "B",
+    "seed": 205,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 39,
+    "actions": 611,
+    "seconds": 0.125,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 39
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "M",
+    "seed": 205,
+    "seat": 1,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 316,
+    "actions": 5641,
+    "seconds": 0.986,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 316
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "random",
+    "seed": 205,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 22,
+    "actions": 263,
+    "seconds": 0.057,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 5,
+      "B": 9,
+      "M": 8
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "K",
+    "seed": 205,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 41,
+    "actions": 655,
+    "seconds": 0.122,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "K": 41
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "B",
+    "seed": 205,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 17,
+    "actions": 255,
+    "seconds": 0.053,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "B": 17
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "M",
+    "seed": 205,
+    "seat": 2,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 25,
+    "actions": 394,
+    "seconds": 0.063,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 24
+    }
+  },
+  {
+    "opponent": "MasterBot",
+    "mode": "random",
+    "seed": 205,
+    "seat": 2,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 115,
+    "actions": 1980,
+    "seconds": 0.371,
+    "unfinished": 0,
+    "simulations": 0,
+    "plans": {
+      "M": 46,
+      "K": 39,
+      "B": 29
+    }
+  }
+]

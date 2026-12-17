@@ -124,31 +124,36 @@ class MonteCarloBot:
             raise ValueError("Not this bot's turn")
         available = {a["unit_type"] for a in g.get_create_actions(self.player)}
         if len(self.portfolio)>1 and g.turn_number >= self.next_search and available.intersection(self.portfolio):
-            self.scores = {}
-            for focus in self.portfolio:
-                values = []
-                for j in range(self.samples):
-                    seed = f"{self.seed}:{g.turn_number}:{j}"
-                    sim = search_copy(g)
-                    sim.rng.seed(seed)
-                    bots = {self.player:strategy(sim,self.player,Random(seed+"us"),focus),
-                            3-self.player:MediumBot(sim,3-self.player,rng=Random(seed+"them"))}
-                    self.simulations += 1
-                    while not sim.game_over and len(sim.action_history)<self.budget:
-                        bots[sim.current_player].take_turn()
-                    if not sim.game_over or sim.end_reason=="max_turns_draw":
-                        self.unfinished += 1
-                        continue
-                    outcome = "win" if sim.winner==self.player else "loss" if sim.winner else "draw"
-                    values.append(utility(outcome,len(sim.action_history),self.penalty,self.scale))
-                if values:
-                    self.scores[focus] = fsum(values)/len(values)
-            if self.scores:
-                best = max(self.scores.values())
-                self.focus = self.tie_rng.choice([k for k,v in self.scores.items() if v==best])
+            self.select_focus()
             self.next_search = g.turn_number+4
         self.plans[self.focus] += 1
         strategy(g,self.player,self.plan_rng,self.focus).take_turn()
+
+    def select_focus(self):
+        from .policy_search import strategy
+        g = self.game
+        self.scores = {}
+        for focus in self.portfolio:
+            values = []
+            for j in range(self.samples):
+                seed = f"{self.seed}:{g.turn_number}:{j}"
+                sim = search_copy(g)
+                sim.rng.seed(seed)
+                bots = {self.player:strategy(sim,self.player,Random(seed+"us"),focus),
+                        3-self.player:MediumBot(sim,3-self.player,rng=Random(seed+"them"))}
+                self.simulations += 1
+                while not sim.game_over and len(sim.action_history)<self.budget:
+                    bots[sim.current_player].take_turn()
+                if not sim.game_over or sim.end_reason=="max_turns_draw":
+                    self.unfinished += 1
+                    continue
+                outcome = "win" if sim.winner==self.player else "loss" if sim.winner else "draw"
+                values.append(utility(outcome,len(sim.action_history),self.penalty,self.scale))
+            if values:
+                self.scores[focus] = fsum(values)/len(values)
+        if self.scores:
+            best = max(self.scores.values())
+            self.focus = self.tie_rng.choice([k for k,v in self.scores.items() if v==best])
 
     def take_turn(self):
         if self.portfolio:

@@ -51,3 +51,21 @@ class PolicyTests(unittest.TestCase):
             self.assertIn(r["outcome"], ("win","loss"))
             self.assertTrue(set(r["plans"]) <= set(shortlist()))
             self.assertEqual(r["simulations"] % 6,0)
+
+    def test_ablation_pairs(self):
+        rows = json.loads((HERE/"ablation_eval.json").read_text())
+        online = json.loads((HERE/"transfer_eval.json").read_text())
+        def key(r):
+            return r["opponent"],r["seed"],r["seat"]
+        for mode in (*shortlist(), "random"):
+            group = [r for r in rows if r["mode"]==mode]
+            self.assertEqual(list(map(key,group)),list(map(key,online)))
+            for r in group:
+                self.assertEqual(r["simulations"],0)
+                if mode!="random":
+                    self.assertEqual(set(r["plans"]),{mode})
+                if r["outcome"]=="open":
+                    self.assertGreater(r["actions"],20000)
+                    self.assertIsNone(r["reason"])
+                else:
+                    self.assertIn(r["reason"],("elimination","hq_capture","resign"))
