@@ -189,6 +189,8 @@ def audit(graph, books, samples=500):
 
 
 def save_index(graph, seat, book):
+    if any((OUTPUT/"red3").glob("*.gz")):
+        raise RuntimeError("Saved segments depend on this prefix. Use decision_space.window to resume.")
     # At most 16M records are considered, refuse writes over 100 MiB.
     path = OUTPUT / f"seat-{seat+1}.gz"
     tmp = path.with_suffix(".partial")

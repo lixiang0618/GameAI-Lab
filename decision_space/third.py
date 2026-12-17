@@ -48,6 +48,8 @@ def restore(g, units):
 
 
 def run():
+    if any((OUTPUT/"red3").glob("*.gz")):
+        raise RuntimeError("Saved segments depend on this prefix. Use decision_space.window to resume.")
     check(LOG)
     _, blue, enemy = read_seat(2)
     min_blue = min(u["x"] + u["y"] for u in enemy if u)

@@ -7,6 +7,8 @@ END = "end_turn"
 
 
 def build():
+    if any((OUTPUT/"red3").glob("*.gz")):
+        raise RuntimeError("Saved segments depend on this prefix. Use decision_space.window to resume.")
     nodes, memo = [], {}
 
     def node(g, phase):
