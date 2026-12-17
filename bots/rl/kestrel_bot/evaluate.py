@@ -8,7 +8,7 @@ from time import perf_counter
 import torch
 from . import KestrelBot, KINDS, TYPES
 from decision_space.valley import VALLEY
-from .train import OUT, setup, respond, outcome, check, REV
+from .train import MIRROR, OUT, setup, respond, outcome, check, REV
 
 
 class TurnCoverage:
@@ -38,7 +38,7 @@ def captured_tile(g,seat,src):
 
 BOARDS={
     "valley":VALLEY,
-    "mirror":[row[::-1] for row in VALLEY],
+    "mirror":MIRROR,
     "open":[["p" if tile=="w" else tile for tile in row] for row in VALLEY],
 }
 

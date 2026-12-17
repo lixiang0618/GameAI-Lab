@@ -119,6 +119,21 @@ class KestrelTests(unittest.TestCase):
             self.assertFalse(row["retained"])
             self.assertFalse(row["outcomes"])
 
+    def test_mixed_board_carry(self):
+        net=KestrelBot()
+        seen=set()
+        with torch.no_grad():
+            for u in range(0,40,4):
+                carry={}
+                _,a=collect(net,None,u,2,carry,mix_maps=True)
+                _,b=collect(net,None,u+1,2,carry,mix_maps=True)
+                self.assertEqual(a["board_steps"],b["board_steps"])
+                seen.update(a["board_steps"])
+                game=carry["game"][0]
+                x=13 if "mirror" in a["board_steps"] else 1
+                self.assertEqual(game.grid.get_tile(x,1).type,"h")
+        self.assertEqual(seen,{"valley","mirror"})
+
     def test_variant_boards(self):
         from bots.rl.kestrel_bot.evaluate import BOARDS
         self.assertNotEqual(BOARDS["mirror"],BOARDS["valley"])

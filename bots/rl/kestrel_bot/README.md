@@ -23,3 +23,4 @@
 - 当前实验在 outputs/kestrel/slow。续训用 python -m bots.rl.kestrel_bot.train --branch slow --updates 20 --gae-lambda 0.995，默认恢复该分支 Adam 学习率。评测用 --checkpoint slow/冻结文件名.pt，结果写在权重同目录。
 - 20:55 实验续训追加 --long-duels，仅 K 和 Advanced 的训练续局阈值增至 8192，仍在批末检查。评测保持 4096。最佳冻结文件 slow/step1536512.pt，详见 [阶段报告](report-20261217.md)。
 - 已验收权重 slow/step1815552.pt。后续新验收使用 --batch 1（两批种子起点各加 10，之后递增编号）。开发评测可选 --board mirror 或 --board open，输出带地图后缀。
+- 镜像实验用 --branch mixed --long-duels --gae-lambda 0.995。先将起点复制到新建的 outputs/kestrel/mixed/latest.pt。常规开局按种子约一半水平镜像，练习仍用原图。board_steps 按决策计数，长局占比更高。评测权重路径须带 mixed/ 或 slow/ 前缀。

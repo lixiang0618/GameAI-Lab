@@ -15,6 +15,7 @@ from bots.search.monte_carlo_bot import BOTS
 from bots.search.monte_carlo_bot.policy_search import strategy
 from . import KestrelBot, encode
 
+MIRROR = [row[::-1] for row in VALLEY]
 OUT = Path("outputs/kestrel")
 POOL = ("RandomBot","SimpleBot","SimpleBot","MediumBot","MediumBot","AdvancedBot","K","K")
 PAYOFF = {"win":2., "loss":-2., "draw":-1.}
@@ -101,7 +102,7 @@ def continuation_limit(name,long_duels):
     return 8192 if long_duels and name in ("K","AdvancedBot") else 4096
 
 
-def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False):
+def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=False):
     data=[]
     rewards=[]
     ends=[]
@@ -109,6 +110,7 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False):
     split=Counter()
     completed=[]
     encounters=Counter()
+    boards=Counter()
     rng=Random(120000+update)
     g=None
     age=0
@@ -119,6 +121,7 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False):
     due=(carry is not None and carry.pop("due",False)) or update%4==2
     if carry and "game" in carry:
         g,seat,name,enemy,snapshot,age=carry.pop("game")
+        board=carry.pop("board","valley")
         warm=False
         continued=True
         encounters["continued:"+name]+=1
@@ -136,10 +139,15 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False):
             due=False
             if warm:
                 name="MediumBot"
-            g,enemy=(endgame if warm else setup)(seed,seat,name)
+            # A separate draw keeps opponent and engine seed sampling unchanged.
+            mirrored=mix_maps and not warm and Random(seed+900000).getrandbits(1)
+            board="mirror" if mirrored else "valley"
+            g,enemy=(endgame(seed,seat,name) if warm else
+                     setup(seed,seat,name,MIRROR if mirrored else VALLEY))
             warm=warm and g.turn_number>0
             encounters[("finish:" if warm else "")+name]+=1
             respond(g,seat,enemy,snapshot)
+        boards[board]+=1
         data.append(net.act(g))
         age+=1
         respond(g,seat,enemy,snapshot)
@@ -147,7 +155,7 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False):
         ends.append(g.game_over)
         rewards.append(PAYOFF.get(status,0.))
         if g.game_over:
-            completed.append(dict(opponent=name,seat=seat,age=age,finish=warm,result=status))
+            completed.append(dict(board=board,opponent=name,seat=seat,age=age,finish=warm,result=status))
             results[status]+=1
             split[("finish:" if warm else "full:")+status]+=1
     with torch.no_grad():
@@ -159,11 +167,12 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False):
     if due and carry is not None:
         carry["due"]=True
     if retained:
+        carry["board"]=board
         carry["game"]=(g,seat,name,enemy,snapshot,age)
     states,acts,logp,vals=zip(*data)
     adv=gae(rewards,vals,ends,last,lam=lam)
     return (states,torch.tensor(acts),torch.tensor(logp),adv,adv+torch.tensor(vals)),dict(
-        continuation_limit=limit,practice_pending=due,completed=completed,gae_lambda=lam,outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not g.game_over),continued=continued,retained=retained,age=age)
+        board_steps=dict(boards),continuation_limit=limit,practice_pending=due,completed=completed,gae_lambda=lam,outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not g.game_over),continued=continued,retained=retained,age=age)
 
 
 def optimize(net,opt,batch):
@@ -183,7 +192,7 @@ def optimize(net,opt,batch):
     return loss.item()
 
 
-def run(updates,n,lam=0.98,lr=None,long_duels=False):
+def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False):
     if lr is not None and not 0 < lr < 1:
         raise ValueError("Invalid learning rate")
     if not 0 <= lam <= 1:
@@ -219,7 +228,7 @@ def run(updates,n,lam=0.98,lr=None,long_duels=False):
         t=perf_counter()
         if u and u%20==0:
             frozen=deepcopy(net).eval()
-        batch,stats=collect(net,frozen,u,n,carry,lam,long_duels)
+        batch,stats=collect(net,frozen,u,n,carry,lam,long_duels,mix_maps)
         sampled=perf_counter()
         loss=optimize(net,opt,batch)
         trained=perf_counter()
@@ -244,11 +253,11 @@ if __name__=="__main__":
     p.add_argument("--steps",type=int,default=512)
     p.add_argument("--gae-lambda",type=float,default=0.98)
     p.add_argument("--lr",type=float)
-    p.add_argument("--branch",choices=["slow"])
+    p.add_argument("--branch",choices=["slow","mixed"])
     p.add_argument("--long-duels",action="store_true")
     args=p.parse_args()
     if args.branch:
         OUT=OUT/args.branch
         if not (OUT/"latest.pt").is_file():
             p.error("Seed branch/latest.pt with a frozen checkpoint first")
-    run(args.updates,args.steps,args.gae_lambda,args.lr,args.long_duels)
+    run(args.updates,args.steps,args.gae_lambda,args.lr,args.long_duels,args.branch=="mixed")
