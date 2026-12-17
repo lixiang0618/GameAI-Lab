@@ -49,3 +49,14 @@ class LeagueStatsTests(unittest.TestCase):
         self.assertEqual(summarize([row])["versions"],{"old":{"loss":1},"new":{"open":1}})
         row.update(retained=True,completed=[])
         self.assertEqual(summarize([row])["versions"],{})
+
+class MatrixTests(unittest.TestCase):
+    def test_swapped_seats_and_duplicate_results(self):
+        from bots.rl.kestrel_bot.matrix import matrix
+        r=dict(candidate="a",reference="b",board="valley",limit=4096,first=1,pairs=1,
+               games=[dict(seed=1,seat=1,result="win"),dict(seed=1,seat=2,result="open")])
+        scores=matrix([r,r,dict(r,limit=8192)])
+        self.assertEqual(scores["a","b"],dict(win=1,open=1))
+        self.assertEqual(scores["b","a"],dict(loss=1,open=1))
+        with self.assertRaises(ValueError):
+            matrix([dict(r,games=r["games"][:1])])
