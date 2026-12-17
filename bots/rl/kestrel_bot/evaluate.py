@@ -39,6 +39,7 @@ def captured_tile(g,seat,src):
 BOARDS={
     "valley":VALLEY,
     "mirror":MIRROR,
+    "rotate":[list(row) for row in zip(*VALLEY[::-1])],
     "open":[["p" if tile=="w" else tile for tile in row] for row in VALLEY],
 }
 
@@ -94,7 +95,7 @@ def gate_passed(rows,first):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--checkpoint",default="latest.pt")
-    parser.add_argument("--mode",choices=["dev","gate","repeat","report","confirm"],default="dev")
+    parser.add_argument("--mode",choices=["dev","gate","repeat","report","confirm","transfer"],default="dev")
     parser.add_argument("--limit",type=int,default=512)
     parser.add_argument("--count-power",type=float,default=None)
     parser.add_argument("--batch",type=int,choices=range(100),metavar="0..99",default=0)
@@ -114,11 +115,14 @@ def main():
     net.eval()
     dev=args.mode=="dev"
     names=["SimpleBot","MediumBot","AdvancedBot","K"] if dev else ["AdvancedBot","MasterBot","K","B"]
-    first={"dev":1001,"gate":2001,"repeat":3001,"report":41001,"confirm":42001}[args.mode]
+    first={"dev":1001,"gate":2001,"repeat":3001,"report":41001,"confirm":42001,"transfer":43001}[args.mode]
     first+=10*args.batch
     pairs=2 if dev else 10
     if args.mode in ("report","confirm"):
         names=["RandomBot","SimpleBot","MediumBot","AdvancedBot","MasterBot","K","B"]
+        pairs=2
+    if args.mode=="transfer":
+        names=["MasterBot","B"]
         pairs=2
     rows=[]
     for name in names:

@@ -136,6 +136,10 @@ class KestrelTests(unittest.TestCase):
 
     def test_variant_boards(self):
         from bots.rl.kestrel_bot.evaluate import BOARDS
+        self.assertNotEqual(BOARDS["rotate"],BOARDS["mirror"])
+        for y,row in enumerate(BOARDS["valley"]):
+            for x,tile in enumerate(row):
+                self.assertEqual(BOARDS["rotate"][x][14-y],tile)
         self.assertNotEqual(BOARDS["mirror"],BOARDS["valley"])
         self.assertNotIn("w",sum(BOARDS["open"],[]))
         self.assertIn("w",sum(BOARDS["valley"],[]))
