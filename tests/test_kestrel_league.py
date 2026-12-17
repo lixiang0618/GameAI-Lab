@@ -71,6 +71,15 @@ class LeagueTests(unittest.TestCase):
                 self.assertFalse(stats["practice_pending"])
 
 class LeagueStatsTests(unittest.TestCase):
+    def test_history_bands_ignore_champion_and_active_tail(self):
+        from bots.rl.kestrel_bot.league_stats import summarize
+        row=dict(archive="a",cut=True,retained=False,age=8192,continuation_limit=8192,
+                 group="history",version="league/x/step4000000.pt",
+                 completed=[dict(group=g,version="step3999999.pt",finish=False,result="loss")
+                            for g in ("champion","history")])
+        self.assertEqual(summarize([row,dict(row,completed=[],retained=True)])["history_by_million_steps"],
+                         {"3M":{"loss":1},"4M":{"open":1}})
+
     def test_direct_terminal_credit_stops_at_batch_boundary(self):
         from bots.rl.kestrel_bot.league_stats import credit_stats
         rows=[dict(archive="a",group="anchor",cut=True,completed=[],segment=dict(steps=512)),

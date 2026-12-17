@@ -41,6 +41,15 @@ def credit_stats(rows):
 
 def summarize(rows):
     rows=list(rows)
+    cohorts=defaultdict(Counter)
+    def record_history(game,result):
+        if game["group"]!="history":
+            return
+        stem=Path(game["version"]).stem
+        bucket="unknown"
+        if stem.startswith("step") and stem[4:].isdigit():
+            bucket=str(int(stem[4:])//1_000_000)+"M"
+        cohorts[bucket][result]+=1
     totals=defaultdict(Counter)
     versions=defaultdict(Counter)
     seats=defaultdict(Counter)
@@ -83,12 +92,14 @@ def summarize(rows):
             trail.clear()
         for g in r["completed"]:
             if not g["finish"]:
+                record_history(g,g["result"])
                 seats[g["group"]][f'{g.get("seat","unknown")}:{g["result"]}']+=1
                 if g.get("age",0)>4607:
                     extended[g["group"]][g["result"]]+=1
                 totals[g["group"]][g["result"]]+=1
                 versions[g["version"]][g["result"]]+=1
         if r["cut"] and not r["retained"] and r["age"]>=r["continuation_limit"]:
+            record_history(r,"open")
             if ahead:
                 conversion["open"].update(ahead)
                 conversion["open"]["games"]+=1
@@ -104,7 +115,7 @@ def summarize(rows):
     tail=None
     if rows and rows[-1].get("archive") and rows[-1].get("retained"):
         tail={k:rows[-1].get(k) for k in ("update","group","version","age","seat","position")}
-    return dict(retained_tail=tail,credit=credit_stats(rows),
+    return dict(history_by_million_steps=dict(cohorts),retained_tail=tail,credit=credit_stats(rows),
                 lead_segments_by_outcome=dict(conversion),actions_after_lead=dict(actions),
                 open_lead=dict(lead),groups=dict(totals),versions=dict(versions),
                 seats=dict(seats),beyond_old_budget=dict(extended))
