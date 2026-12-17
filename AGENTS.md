@@ -4,3 +4,4 @@
 学习时每个基线分开讲解，先从原版实现和可复现实例开始。
 
 每个自研 Bot 必须独占一个子目录。按主要决策方式分为 bots/search/<name>_bot/（搜索）、bots/rules/<name>_bot/（规则）、bots/rl/<name>_bot/（强化学习）、bots/deep_learning/<name>_bot/（其他深度学习）。深度强化学习归 rl，搜索结合神经网络时在对应 Bot 的 README 写清组件。官方基线保持上游引用，不复制源码。首个搜索模块为 bots/search/atlas_bot/。
+扩大博弈树搜索前先估算内存与磁盘需求，超出容量或无法安全估算时先告知用户，避免启动高风险任务。

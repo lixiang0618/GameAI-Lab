@@ -1,9 +1,9 @@
-"""Extend all 651 first-round histories to actual game outcomes on Valley."""
+"""Generate witness paths only. Use frontier.py to retain all their alternatives."""
+from .resources import check, guarded_output
 from collections import Counter, deque
 from functools import lru_cache
 from dataclasses import asdict
 import csv
-import gzip
 import json
 from pathlib import Path
 
@@ -64,9 +64,11 @@ def successors(g, mode):
 def run():
     OUTPUT.mkdir(exist_ok=True,parents=True)
     rows, counts = [], Counter()
-    with gzip.open(OUTPUT/"endings.jsonl.gz","wt",compresslevel=1) as log:
+    with guarded_output(OUTPUT/"endings.jsonl.gz") as log:
         def walk(g,parent,edge,depth,opening,mode,quiet):
             i = counts["nodes"]
+            if i%512==0:
+                check(OUTPUT/"endings.jsonl.gz",log.tell())
             counts["nodes"]+=1
             if opening is None and g.turn_number:
                 counts["openings"]+=1
@@ -74,8 +76,6 @@ def run():
             reason = g.end_reason
             if not g.game_over and quiet >= 6:
                 reason = "idle_cut"
-            if not g.game_over and g.turn_number >= 50:
-                reason = "round_cut"
             log.write(json.dumps([i,parent,asdict(edge) if edge else None,opening,mode,
                                   g.turn_number,g.current_player,g.winner,reason])+"\n")
             if reason:

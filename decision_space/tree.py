@@ -95,21 +95,25 @@ def choices(g: GameState) -> list[Edge]:
 
 def build(depth: int) -> dict:
     """Stream a prefix in preorder. Never declare frontier nodes draws."""
+    from .resources import check, guarded_output
     OUTPUT.mkdir(exist_ok=True, parents=True)
     levels, ends = Counter(), Counter()
     path = OUTPUT / f"tree-{depth}.jsonl.gz"
-    with gzip.open(path, "wt", compresslevel=1, encoding="utf8") as f:
-        def visit(g, parent, edge, level):
+    with guarded_output(path) as f:
+        def visit(g, parent, edge, level, quiet=0):
             idx = sum(levels.values())
+            if idx % 512 == 0:
+                check(path, f.tell())
             levels[level] += 1
             if g.game_over:
                 ends[g.end_reason] += 1
+            idle = quiet >= 6 and not g.game_over
             f.write(json.dumps([idx,parent,level,vars(edge) if edge else None,
-                                g.current_player,g.turn_number,g.winner,g.end_reason],
+                                g.current_player,g.turn_number,g.winner,'idle_cut' if idle else g.end_reason],
                                separators=(",",":"))+"\n")
-            if level < depth:
+            if level < depth and not idle and not g.game_over:
                 for e in choices(g):
-                    visit(e.apply(g),idx,e,level+1)
+                    visit(e.apply(g),idx,e,level+1,quiet+1 if e.kind=='end_turn' else 0)
         visit(start(),None,None,0)
     result = dict(revision=REV,seed=SEED,depth=depth,levels=dict(levels),
                   count=sum(levels.values()),terminals=dict(ends))
