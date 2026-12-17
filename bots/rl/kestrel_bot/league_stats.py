@@ -24,10 +24,20 @@ def summarize(rows):
     trail=deque(maxlen=5)
     lead=Counter()
     previous=None
+    actions=defaultdict(Counter)
     for r in rows:
         if not r.get("archive"):
             continue
-        if not r.get("continued") or r["completed"] or previous!=r.get("update",0)-1:
+        same=r.get("continued") and previous==r.get("update",0)-1
+        if same and len(trail)==5:
+            # Only the first segment continues the previous position. Classify
+            # from past observations, never from the segment's outcome.
+            segment=(r["completed"] or [r])[0].get("segment")
+            if segment:
+                label=sustained_lead(list(trail))
+                actions[label].update(segment)
+                actions[label]["segments"]+=1
+        if not same or r["completed"]:
             trail.clear()
         previous=r.get("update")
         if r.get("position"):
@@ -48,7 +58,7 @@ def summarize(rows):
                 extended[r["group"]]["open"]+=1
             totals[r["group"]]["open"]+=1
             versions[r["version"]]["open"]+=1
-    return dict(open_lead=dict(lead),groups=dict(totals),versions=dict(versions),seats=dict(seats),beyond_old_budget=dict(extended))
+    return dict(actions_after_lead=dict(actions),open_lead=dict(lead),groups=dict(totals),versions=dict(versions),seats=dict(seats),beyond_old_budget=dict(extended))
 
 
 if __name__=="__main__":

@@ -128,3 +128,14 @@ class ActionStatsTests(unittest.TestCase):
               sample(["end_turn","attack"]),sample(["end_turn"])]
         self.assertEqual(action_stats(rows),dict(steps=4,move=1,attack=1,
             end_turn=2,attack_available=3,end_with_attack=1))
+
+class SegmentTests(unittest.TestCase):
+    def test_new_match_does_not_inherit_previous_lead(self):
+        from bots.rl.kestrel_bot.league_stats import summarize
+        rows=[dict(update=i,continued=True,archive="a",group="recent",version="v",
+                   cut=True,retained=True,position=dict(units=[20,5],hp=[200,80]),
+                   completed=[],segment=dict(steps=512)) for i in range(7)]
+        rows[5]["completed"]=[dict(group="recent",version="v",result="win",
+                                    finish=False,segment=dict(steps=7,attack=2))]
+        self.assertEqual(summarize(rows)["actions_after_lead"],
+                         {"own":dict(steps=7,attack=2,segments=1)})
