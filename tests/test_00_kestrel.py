@@ -1,0 +1,44 @@
+import unittest
+import torch
+from bots.rl.kestrel_bot import KestrelBot, encode, KINDS
+from bots.rl.kestrel_bot.train import gae, setup, respond, optimize, collect, outcome
+
+
+class KestrelTests(unittest.TestCase):
+    def setUp(self):
+        torch.set_num_threads(1)
+        torch.manual_seed(83)
+
+    def test_padding_and_viewpoint(self):
+        g,enemy=setup(17,1,"MediumBot")
+        a,opts=encode(g)
+        self.assertEqual(len(opts),7)
+        self.assertEqual(a[0].shape,(42,15,15))
+        g.end_turn()
+        b,blue=encode(g)
+        self.assertEqual(b[0][9,1,1],1)
+        self.assertGreater(len(blue),7)
+        dist,v=KestrelBot()([a,b])
+        self.assertEqual(dist.probs[0,7:].sum(),0)
+        self.assertEqual(a[2][-1,0],KINDS.index("end_turn"))
+        self.assertEqual(v.shape,(2,))
+
+    def test_returns(self):
+        adv=gae([0.,2.,0.],[0.,0.,0.],[False,True,False],1.,gamma=.5,lam=1.)
+        self.assertEqual(adv.tolist(),[1.,2.,.5])
+
+    def test_optimizer(self):
+        net=KestrelBot()
+        opt=torch.optim.Adam(net.parameters())
+        before=net.critic.weight.detach().clone()
+        from unittest.mock import patch
+        with patch("bots.rl.kestrel_bot.train.check"):
+            data,_=collect(net,None,1,32)
+        self.assertTrue(torch.isfinite(torch.tensor(optimize(net,opt,data))))
+        self.assertFalse(torch.equal(before,net.critic.weight))
+
+    def test_self_play(self):
+        g,_=setup(44,2,"self")
+        respond(g,2,None,KestrelBot())
+        self.assertEqual(g.current_player,2)
+        self.assertEqual(outcome(g,2),"open")

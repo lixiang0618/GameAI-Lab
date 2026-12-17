@@ -1,0 +1,208 @@
+"""Single CPU PPO trainer with bounded batches and atomic update checkpoints."""
+import argparse
+from collections import Counter
+from copy import deepcopy
+import json
+import os
+from pathlib import Path
+from random import Random
+from time import perf_counter
+import psutil
+import torch
+from arena import GameState, np, REV
+from decision_space.valley import VALLEY
+from bots.search.monte_carlo_bot import BOTS
+from bots.search.monte_carlo_bot.policy_search import strategy
+from . import KestrelBot, encode
+
+OUT = Path("outputs/kestrel")
+POOL = ("RandomBot","SimpleBot","SimpleBot","MediumBot","MediumBot","AdvancedBot","K","K")
+PAYOFF = {"win":2., "loss":-2., "draw":-1.}
+
+
+def check():
+    if (psutil.virtual_memory().available<1200*1024**2 or psutil.Process().memory_info().rss>850_000_000
+            or psutil.disk_usage(str(OUT)).free<20*1024**3):
+        raise RuntimeError("Low resources. Last complete PPO update retained.")
+
+
+def setup(seed,seat,name):
+    g=GameState(np.array(VALLEY,dtype=object),num_players=2,seed=seed,max_turns=None)
+    rng=Random(seed+1)
+    if name=="self":
+        return g,None
+    if name in ("K","B"):
+        return g,strategy(g,3-seat,rng,name)
+    return g,BOTS[name](g,3-seat,rng=rng)
+
+
+def respond(g,seat,enemy,frozen=None):
+    if not g.game_over and g.current_player!=seat:
+        if enemy is None:
+            frozen.turn(g)
+        else:
+            enemy.take_turn()
+        if not g.game_over and g.current_player!=seat:
+            raise RuntimeError("Opponent failed to yield")
+
+
+def outcome(g,seat):
+    if not g.game_over:
+        return "open"
+    return "draw" if g.winner is None else "win" if g.winner==seat else "loss"
+
+
+def gae(rewards,values,ends,bootstrap,gamma=0.999,lam=0.98):
+    carry=0.
+    advantages=[]
+    for reward,value,done in reversed(list(zip(rewards,values,ends))):
+        discount=0. if done else gamma
+        carry=reward+discount*bootstrap-value+discount*lam*carry
+        advantages.append(carry)
+        bootstrap=value
+    return torch.tensor(advantages[::-1],dtype=torch.float32)
+
+
+def endgame(seed,seat,name):
+    # Only the initial position comes from scripted play. No action labels.
+    g,enemy=setup(seed,seat,name)
+    teacher=strategy(g,seat,Random(seed+2),"K")
+    # Save the state just before a winning attack/seize. Never pass the
+    # teacher's action, scores or hidden state to the learning agent.
+    finish = []
+    def capture(fn):
+        def wrapped(*args,**kwargs):
+            before=g.clone_for_search()
+            for method in ("attack","seize"):
+                vars(before).pop(method,None)
+            result=fn(*args,**kwargs)
+            if g.game_over and g.winner==seat:
+                finish.append(before)
+            return result
+        return wrapped
+    for method in ("attack","seize"):
+        setattr(g,method,capture(getattr(g,method)))
+    for _ in range(120):
+        respond(g,seat,enemy)
+        if g.game_over:
+            break
+        teacher.take_turn()
+        if g.game_over:
+            break
+    if not finish:
+        return setup(seed,seat,name)
+    g=finish[-1]
+    g.rng.seed(seed+4)
+    enemy.game_state=g
+    return g,enemy
+
+
+def collect(net,frozen,update,n):
+    data=[]
+    rewards=[]
+    ends=[]
+    results=Counter()
+    split=Counter()
+    encounters=Counter()
+    rng=Random(120000+update)
+    g=None
+    pool=POOL if frozen is None else POOL+("self","self")
+    for i in range(n):
+        if i%64==0:
+            check()
+        if g is None or g.game_over:
+            seat=rng.choice((1,2))
+            name=rng.choice(pool)
+            seed=rng.randrange(100000,900000)
+            warm=update%4==2 and i==0
+            if warm:
+                name="MediumBot"
+            g,enemy=(endgame if warm else setup)(seed,seat,name)
+            warm=warm and g.turn_number>0
+            encounters[("finish:" if warm else "")+name]+=1
+            respond(g,seat,enemy,frozen)
+        data.append(net.act(g))
+        respond(g,seat,enemy,frozen)
+        status=outcome(g,seat)
+        ends.append(g.game_over)
+        rewards.append(PAYOFF.get(status,0.))
+        if g.game_over:
+            results[status]+=1
+            split[("finish:" if warm else "full:")+status]+=1
+    with torch.no_grad():
+        last=0. if g.game_over else net([encode(g)[0]])[1].item()
+    states,acts,logp,vals=zip(*data)
+    adv=gae(rewards,vals,ends,last)
+    return (states,torch.tensor(acts),torch.tensor(logp),adv,adv+torch.tensor(vals)),dict(
+        outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not g.game_over))
+
+
+def optimize(net,opt,batch):
+    states,acts,old,adv,returns=batch
+    adv=(adv-adv.mean())/(adv.std(unbiased=False)+1e-8)
+    for _ in range(3):
+        for ids in torch.randperm(len(states)).split(32):
+            dist,v=net([states[i] for i in ids.tolist()])
+            ratio=(dist.log_prob(acts[ids])-old[ids]).exp()
+            actor=-torch.minimum(ratio*adv[ids],ratio.clamp(.8,1.2)*adv[ids]).mean()
+            critic=(v-returns[ids]).square().mean()
+            loss=actor+.5*critic-.01*dist.entropy().mean()
+            opt.zero_grad()
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(net.parameters(),.5,error_if_nonfinite=True)
+            opt.step()
+    return loss.item()
+
+
+def run(updates,n):
+    torch.set_num_threads(1)
+    torch.manual_seed(1901)
+    OUT.mkdir(parents=True,exist_ok=True)
+    check()
+    proc=psutil.Process()
+    if os.name=="nt":
+        proc.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
+    net=KestrelBot()
+    opt=torch.optim.Adam(net.parameters(),lr=0.0003)
+    path=OUT/"latest.pt"
+    first=steps=0
+    frozen=None
+    if path.exists():
+        ck=torch.load(path,map_location="cpu",weights_only=True)
+        assert ck["rev"]==REV
+        net.load_state_dict(ck["model"])
+        opt.load_state_dict(ck["optimizer"])
+        first,steps=ck["update"],ck["steps"]
+        if ck["frozen"] is not None:
+            frozen=deepcopy(net).eval()
+            frozen.load_state_dict(ck["frozen"])
+        torch.set_rng_state(ck["rng"])
+    for u in range(first,first+updates):
+        t=perf_counter()
+        if u and u%20==0:
+            frozen=deepcopy(net).eval()
+        batch,stats=collect(net,frozen,u,n)
+        sampled=perf_counter()
+        loss=optimize(net,opt,batch)
+        trained=perf_counter()
+        del batch
+        steps+=n
+        check()
+        torch.save(dict(model=net.state_dict(),optimizer=opt.state_dict(),update=u+1,steps=steps,
+                        rng=torch.get_rng_state(),rev=REV,frozen=frozen.state_dict() if frozen else None),
+                   OUT/"latest.tmp")
+        os.replace(OUT/"latest.tmp",path)
+        row=dict(update=u+1,steps=steps,loss=loss,collect_s=round(sampled-t,3),
+                 optimize_s=round(trained-sampled,3),seconds=round(perf_counter()-t,2),
+                 rss=proc.memory_info().rss,**stats)
+        with (OUT/"metrics.jsonl").open("a") as f:
+            f.write(json.dumps(row)+"\n")
+        print(row,flush=True)
+
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("--updates",type=int,default=20)
+    p.add_argument("--steps",type=int,default=512)
+    args=p.parse_args()
+    run(args.updates,args.steps)
