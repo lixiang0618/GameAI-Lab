@@ -1,10 +1,12 @@
 """Paired full-opening evaluation. Open games cannot count toward the win target."""
 import argparse
+import os
+import psutil
 from collections import Counter
 import json
 from time import perf_counter
 import torch
-from . import KestrelBot
+from . import KestrelBot, KINDS, TYPES
 from .train import OUT, setup, respond, outcome, check, REV
 
 
@@ -13,14 +15,23 @@ def match(net,name,seed,seat,limit):
     torch.manual_seed(10*seed+seat)
     respond(g,seat,enemy)
     steps=0
+    taken,offered,first,units=Counter(),Counter(),{},Counter()
     t=perf_counter()
     while not g.game_over and steps<limit:
         if steps%128==0:
             check()
-        net.act(g)
+        state,slot,_,_=net.act(g)
+        indices=state[2]
+        kind=KINDS[indices[slot,0]]
+        first.setdefault(kind, steps+1)
+        taken[kind]+=1
+        offered.update(KINDS[i] for i in set(indices[:,0].tolist()))
+        if kind=="create_unit":
+            units[TYPES[indices[slot,1]]]+=1
         steps+=1
         respond(g,seat,enemy)
     return dict(opponent=name,seed=seed,seat=seat,result=outcome(g,seat),
+                taken=dict(taken),offered=dict(offered),first=first,units=dict(units),
                 reason=g.end_reason,decisions=steps,round=g.turn_number+1,
                 seconds=round(perf_counter()-t,3))
 
@@ -30,12 +41,16 @@ def main():
     parser.add_argument("--checkpoint",default="latest.pt")
     parser.add_argument("--mode",choices=["dev","gate","repeat"],default="dev")
     parser.add_argument("--limit",type=int,default=512)
+    parser.add_argument("--count-power",type=float,default=None)
     args=parser.parse_args()
     torch.set_num_threads(1)
+    if os.name=="nt":
+        psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
     check()
     ck=torch.load(OUT/args.checkpoint,map_location="cpu",weights_only=True)
     assert ck["rev"]==REV
-    net=KestrelBot()
+    power=ck.get("count_power",0.) if args.count_power is None else args.count_power
+    net=KestrelBot(count_power=power)
     net.load_state_dict(ck["model"])
     net.eval()
     dev=args.mode=="dev"
@@ -48,8 +63,10 @@ def main():
             for seat in (1,2):
                 rows.append(match(net,name,seed,seat,args.limit))
         print(name,Counter(r["result"] for r in rows if r["opponent"]==name),flush=True)
-    report=dict(mode=args.mode,steps=ck["steps"],limit=args.limit,games=rows)
+    report=dict(mode=args.mode,count_power=power,steps=ck["steps"],limit=args.limit,games=rows)
     path=OUT/f'{args.mode}-{ck["steps"]}-{args.limit}.json'
+    if power:
+        path=path.with_name(f"{path.stem}-power{power:g}.json")
     path.write_text(json.dumps(report,indent=2)+"\n")
 
 

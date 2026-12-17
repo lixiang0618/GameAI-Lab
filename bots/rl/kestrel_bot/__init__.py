@@ -53,8 +53,9 @@ def encode(game):
 
 
 class KestrelBot(nn.Module):
-    def __init__(self):
+    def __init__(self, count_power=0.0):
         super().__init__()
+        self.count_power = count_power
         self.cnn = nn.Sequential(nn.Conv2d(CHANNELS,24,3,padding=1),nn.ReLU(),
                                  nn.Conv2d(24,24,3,padding=1),nn.ReLU())
         self.kind = nn.Embedding(len(KINDS),12)
@@ -75,6 +76,11 @@ class KestrelBot(nn.Module):
         feat = torch.cat([self.kind(kind),self.unit(unit),x[batch,src],x[batch,dst],
                           ctx[:,None,:].expand(-1,kind.shape[1],-1)],2)
         logits = self.actor(feat).squeeze(-1).masked_fill(mask,-torch.inf)
+        if self.count_power:
+            # Equal logits should not favor kinds merely because they have many destinations.
+            counts = logits.new_zeros(len(x),len(KINDS))
+            counts.scatter_add_(1,kind,(~mask).to(logits.dtype))
+            logits = logits - self.count_power * counts.gather(1,kind).clamp_min(1).log()
         return Categorical(logits=logits),self.critic(ctx).squeeze(-1)
 
     @torch.no_grad()

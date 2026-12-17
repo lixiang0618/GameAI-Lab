@@ -59,3 +59,15 @@ class KestrelTests(unittest.TestCase):
             self.assertFalse(c["retained"])
             self.assertEqual(c["cut"],1)
             self.assertEqual(c["outcomes"],{})
+
+    def test_candidate_count_correction(self):
+        g,_=setup(19,1,"MediumBot")
+        state,_=encode(g)
+        net=KestrelBot(count_power=1.)
+        for p in net.parameters():
+            p.data.zero_()
+        dist,_=net([state])
+        self.assertAlmostEqual(dist.probs[0,-1].item(),0.5,places=5)
+        net.count_power=0.
+        raw,_=net([state])
+        self.assertAlmostEqual(raw.probs[0,-1].item(),1/7,places=5)
