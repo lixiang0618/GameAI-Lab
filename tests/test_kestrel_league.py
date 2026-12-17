@@ -39,3 +39,13 @@ class LeagueTests(unittest.TestCase):
                 self.assertEqual(stats["version"],"step3.pt")
                 self.assertTrue(stats["continued"])
                 self.assertFalse(stats["practice_pending"])
+
+class LeagueStatsTests(unittest.TestCase):
+    def test_last_opponent_does_not_replace_finished_opponent(self):
+        from bots.rl.kestrel_bot.league_stats import summarize
+        row=dict(archive="league/run/step.pt",group="recent",version="new",
+                 cut=True,retained=False,age=4096,continuation_limit=4096,
+                 completed=[dict(group="history",version="old",finish=False,result="loss")])
+        self.assertEqual(summarize([row])["versions"],{"old":{"loss":1},"new":{"open":1}})
+        row.update(retained=True,completed=[])
+        self.assertEqual(summarize([row])["versions"],{})
