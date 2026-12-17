@@ -178,7 +178,9 @@ def optimize(net,opt,batch):
     return loss.item()
 
 
-def run(updates,n,lam=0.98):
+def run(updates,n,lam=0.98,lr=None):
+    if lr is not None and not 0 < lr < 1:
+        raise ValueError("Invalid learning rate")
     if not 0 <= lam <= 1:
         raise ValueError('Expected GAE lambda in [0, 1]')
     torch.set_num_threads(1)
@@ -203,6 +205,10 @@ def run(updates,n,lam=0.98):
             frozen=deepcopy(net).eval()
             frozen.load_state_dict(ck["frozen"])
         torch.set_rng_state(ck["rng"])
+    # Adam restores its own learning rate, so override only after loading.
+    if lr is not None:
+        for group in opt.param_groups:
+            group["lr"]=lr
     carry={}
     for u in range(first,first+updates):
         t=perf_counter()
@@ -219,7 +225,7 @@ def run(updates,n,lam=0.98):
                         rng=torch.get_rng_state(),rev=REV,frozen=frozen.state_dict() if frozen else None),
                    OUT/"latest.tmp")
         os.replace(OUT/"latest.tmp",path)
-        row=dict(update=u+1,steps=steps,loss=loss,collect_s=round(sampled-t,3),
+        row=dict(update=u+1,steps=steps,lr=opt.param_groups[0]["lr"],loss=loss,collect_s=round(sampled-t,3),
                  optimize_s=round(trained-sampled,3),seconds=round(perf_counter()-t,2),
                  rss=proc.memory_info().rss,**stats)
         with (OUT/"metrics.jsonl").open("a") as f:
@@ -232,5 +238,11 @@ if __name__=="__main__":
     p.add_argument("--updates",type=int,default=20)
     p.add_argument("--steps",type=int,default=512)
     p.add_argument("--gae-lambda",type=float,default=0.98)
+    p.add_argument("--lr",type=float)
+    p.add_argument("--branch",choices=["slow"])
     args=p.parse_args()
-    run(args.updates,args.steps,args.gae_lambda)
+    if args.branch:
+        OUT=OUT/args.branch
+        if not (OUT/"latest.pt").is_file():
+            p.error("Seed branch/latest.pt with a frozen checkpoint first")
+    run(args.updates,args.steps,args.gae_lambda,args.lr)

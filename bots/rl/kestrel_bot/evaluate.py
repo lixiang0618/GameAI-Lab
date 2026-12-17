@@ -28,12 +28,20 @@ class TurnCoverage:
             self.selected.clear()
 
 
+def captured_tile(g,seat,src):
+    # Seize is legal only on a non-owned tile. Inspect before enemy response.
+    i=src if seat==1 else 224-src
+    tile=g.grid.get_tile(i%15,i//15)
+    return tile.type if tile.player==seat else None
+
+
 def match(net,name,seed,seat,limit):
     g,enemy=setup(seed,seat,name)
     torch.manual_seed(10*seed+seat)
     respond(g,seat,enemy)
     steps=0
     taken,offered,first,units=Counter(),Counter(),{},Counter()
+    captures=Counter()
     coverage=TurnCoverage()
     t=perf_counter()
     while not g.game_over and steps<limit:
@@ -47,13 +55,17 @@ def match(net,name,seed,seat,limit):
         options={KINDS[i] for i in set(indices[:,0].tolist())}
         offered.update(options)
         coverage.record(options,kind,g.game_over or g.current_player!=seat)
+        if kind=="seize":
+            tile=captured_tile(g,seat,int(indices[slot,2]))
+            if tile:
+                captures[tile]+=1
         if kind=="create_unit":
             units[TYPES[indices[slot,1]]]+=1
         steps+=1
         respond(g,seat,enemy)
     return dict(opponent=name,seed=seed,seat=seat,result=outcome(g,seat),
                 taken=dict(taken),offered=dict(offered),first=first,units=dict(units),
-                turns_taken=dict(coverage.taken),turns_offered=dict(coverage.offered),
+                captures=dict(captures),turns_taken=dict(coverage.taken),turns_offered=dict(coverage.offered),
                 reason=g.end_reason,decisions=steps,round=g.turn_number+1,
                 seconds=round(perf_counter()-t,3))
 
@@ -89,7 +101,7 @@ def main():
                 rows.append(match(net,name,seed,seat,args.limit))
         print(name,Counter(r["result"] for r in rows if r["opponent"]==name),flush=True)
     report=dict(mode=args.mode,count_power=power,steps=ck["steps"],limit=args.limit,games=rows)
-    path=OUT/f'{args.mode}-{ck["steps"]}-{args.limit}.json'
+    path=(OUT/args.checkpoint).parent/f'{args.mode}-{ck["steps"]}-{args.limit}.json'
     if power:
         path=path.with_name(f"{path.stem}-power{power:g}.json")
     path.write_text(json.dumps(report,indent=2)+"\n")

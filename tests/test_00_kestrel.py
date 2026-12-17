@@ -95,6 +95,14 @@ class KestrelTests(unittest.TestCase):
         self.assertEqual(c.taken["seize"],1)
         self.assertEqual(c.offered["move"],1)
 
+    def test_capture_viewpoint(self):
+        from bots.rl.kestrel_bot.evaluate import captured_tile
+        g,_=setup(19,1,"MediumBot")
+        tile=g.grid.get_tile(3,4)
+        tile.player=2
+        self.assertEqual(captured_tile(g,2,224-63),tile.type)
+        self.assertIsNone(captured_tile(g,1,63))
+
     def test_candidate_count_correction(self):
         g,_=setup(19,1,"MediumBot")
         state,_=encode(g)
