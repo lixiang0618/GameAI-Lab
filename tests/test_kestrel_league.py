@@ -41,6 +41,18 @@ class LeagueTests(unittest.TestCase):
                 self.assertFalse(stats["practice_pending"])
 
 class LeagueStatsTests(unittest.TestCase):
+    def test_multiple_leading_segments_count_one_game(self):
+        from bots.rl.kestrel_bot.league_stats import summarize
+        rows=[dict(archive="league/run/a",continued=i>0,update=i,cut=False,
+                   completed=[],position=dict(hp=[30,10],units=[3,1]),
+                   segment=dict(attack=3)) for i in range(7)]
+        rows[-1].update(completed=[dict(group="history",version="old",finish=False,
+                                      result="win",segment=dict(attack=1))],
+                        cut=True,retained=False,age=1,continuation_limit=1,
+                        group="recent",version="new")
+        self.assertEqual(summarize(rows)["lead_segments_by_outcome"],
+                         {"win":dict(attack=4,segments=2,games=1)})
+
     def test_last_opponent_does_not_replace_finished_opponent(self):
         from bots.rl.kestrel_bot.league_stats import summarize
         row=dict(archive="league/run/step.pt",group="recent",version="new",

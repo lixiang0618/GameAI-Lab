@@ -25,10 +25,14 @@ def summarize(rows):
     lead=Counter()
     previous=None
     actions=defaultdict(Counter)
+    conversion=defaultdict(Counter)
+    ahead=Counter()
     for r in rows:
         if not r.get("archive"):
             continue
         same=r.get("continued") and previous==r.get("update",0)-1
+        if not same:
+            ahead.clear()
         if same and len(trail)==5:
             # Only the first segment continues the previous position. Classify
             # from past observations, never from the segment's outcome.
@@ -37,7 +41,15 @@ def summarize(rows):
                 label=sustained_lead(list(trail))
                 actions[label].update(segment)
                 actions[label]["segments"]+=1
+                if label=="own":
+                    ahead.update(segment)
+                    ahead["segments"]+=1
         if not same or r["completed"]:
+            if ahead and r["completed"] and not r["completed"][0]["finish"]:
+                bucket=conversion[r["completed"][0]["result"]]
+                bucket.update(ahead)
+                bucket["games"]+=1
+            ahead.clear()
             trail.clear()
         previous=r.get("update")
         if r.get("position"):
@@ -52,13 +64,17 @@ def summarize(rows):
                 totals[g["group"]][g["result"]]+=1
                 versions[g["version"]][g["result"]]+=1
         if r["cut"] and not r["retained"] and r["age"]>=r["continuation_limit"]:
+            if ahead:
+                conversion["open"].update(ahead)
+                conversion["open"]["games"]+=1
+                ahead.clear()
             lead[sustained_lead(list(trail))]+=1
             seats[r["group"]][f'{r.get("seat","unknown")}:open']+=1
             if r["age"]>4607:
                 extended[r["group"]]["open"]+=1
             totals[r["group"]]["open"]+=1
             versions[r["version"]]["open"]+=1
-    return dict(actions_after_lead=dict(actions),open_lead=dict(lead),groups=dict(totals),versions=dict(versions),seats=dict(seats),beyond_old_budget=dict(extended))
+    return dict(lead_segments_by_outcome=dict(conversion),actions_after_lead=dict(actions),open_lead=dict(lead),groups=dict(totals),versions=dict(versions),seats=dict(seats),beyond_old_budget=dict(extended))
 
 
 if __name__=="__main__":
