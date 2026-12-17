@@ -116,3 +116,15 @@ class LeadTests(unittest.TestCase):
         self.assertEqual(summarize(rows)["open_lead"],{"neither":1})
         rows[2]["continued"]=False
         self.assertEqual(summarize(rows)["open_lead"],{"insufficient":1})
+
+class ActionStatsTests(unittest.TestCase):
+    def test_attack_declined_only_on_turn_end(self):
+        from bots.rl.kestrel_bot.train import action_stats,KINDS
+        import torch
+        def sample(names):
+            edges=torch.tensor([[KINDS.index(k)] for k in names])
+            return (None,None,edges),0,None,None
+        rows=[sample(["move","attack"]),sample(["attack","attack"]),
+              sample(["end_turn","attack"]),sample(["end_turn"])]
+        self.assertEqual(action_stats(rows),dict(steps=4,move=1,attack=1,
+            end_turn=2,attack_available=3,end_with_attack=1))

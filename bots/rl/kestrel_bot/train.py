@@ -13,7 +13,7 @@ from arena import GameState, np, REV
 from decision_space.valley import VALLEY
 from bots.search.monte_carlo_bot import BOTS
 from bots.search.monte_carlo_bot.policy_search import strategy
-from . import KestrelBot, encode
+from . import KestrelBot, encode, KINDS
 
 MIRROR = [row[::-1] for row in VALLEY]
 OUT = Path("outputs/kestrel")
@@ -104,6 +104,21 @@ def continuation_limit(name,long_duels):
     return 8192 if long_duels and name in ("K","AdvancedBot","self") else 4096
 
 
+def action_stats(data):
+    """One segment of one game. Count opportunities before applying the action."""
+    counts=Counter()
+    attack=KINDS.index("attack")
+    for state,slot,_,_ in data:
+        kinds=state[2][:,0].tolist()
+        kind=KINDS[kinds[slot]]
+        counts[kind]+=1
+        if attack in kinds:
+            counts["attack_available"]+=1
+            if kind=="end_turn":
+                counts["end_with_attack"]+=1
+    return dict(steps=len(data),**counts)
+
+
 def position_stats(g,seat):
     # Log at segment boundaries only. Never feed diagnostics into rewards.
     return dict(rounds=g.turn_number,
@@ -113,6 +128,7 @@ def position_stats(g,seat):
 
 def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=False,league=None):
     data=[]
+    segment=0
     rewards=[]
     ends=[]
     results=Counter()
@@ -141,6 +157,7 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
         if i%64==0:
             check()
         if g is None or g.game_over:
+            segment=i
             age=0
             snapshot=frozen
             seat=rng.choice((1,2))
@@ -169,7 +186,7 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
         ends.append(g.game_over)
         rewards.append(PAYOFF.get(status,0.))
         if g.game_over:
-            completed.append(dict(position=position_stats(g,seat),group=group,version=getattr(snapshot,"version",name),board=board,opponent=name,seat=seat,age=age,finish=warm,result=status))
+            completed.append(dict(segment=action_stats(data[segment:]),position=position_stats(g,seat),group=group,version=getattr(snapshot,"version",name),board=board,opponent=name,seat=seat,age=age,finish=warm,result=status))
             results[status]+=1
             split[("finish:" if warm else "full:")+status]+=1
     with torch.no_grad():
@@ -187,6 +204,7 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
     states,acts,logp,vals=zip(*data)
     adv=gae(rewards,vals,ends,last,lam=lam)
     return (states,torch.tensor(acts),torch.tensor(logp),adv,adv+torch.tensor(vals)),dict(
+        segment=None if g.game_over else action_stats(data[segment:]),
         position=position_stats(g,seat),seat=seat,group=group,version=getattr(snapshot,"version",name),board_steps=dict(boards),continuation_limit=limit,practice_pending=due,completed=completed,gae_lambda=lam,outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not g.game_over),continued=continued,retained=retained,age=age)
 
 
