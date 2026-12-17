@@ -97,12 +97,13 @@ def endgame(seed,seat,name):
     return g,enemy
 
 
-def collect(net,frozen,update,n,carry=None):
+def collect(net,frozen,update,n,carry=None,lam=0.98):
     data=[]
     rewards=[]
     ends=[]
     results=Counter()
     split=Counter()
+    completed=[]
     encounters=Counter()
     rng=Random(120000+update)
     g=None
@@ -139,6 +140,7 @@ def collect(net,frozen,update,n,carry=None):
         ends.append(g.game_over)
         rewards.append(PAYOFF.get(status,0.))
         if g.game_over:
+            completed.append(dict(opponent=name,seat=seat,age=age,finish=warm,result=status))
             results[status]+=1
             split[("finish:" if warm else "full:")+status]+=1
     with torch.no_grad():
@@ -149,9 +151,9 @@ def collect(net,frozen,update,n,carry=None):
     if retained:
         carry["game"]=(g,seat,name,enemy,snapshot,age)
     states,acts,logp,vals=zip(*data)
-    adv=gae(rewards,vals,ends,last)
+    adv=gae(rewards,vals,ends,last,lam=lam)
     return (states,torch.tensor(acts),torch.tensor(logp),adv,adv+torch.tensor(vals)),dict(
-        outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not g.game_over),continued=continued,retained=retained,age=age)
+        completed=completed,gae_lambda=lam,outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not g.game_over),continued=continued,retained=retained,age=age)
 
 
 def optimize(net,opt,batch):
@@ -171,7 +173,9 @@ def optimize(net,opt,batch):
     return loss.item()
 
 
-def run(updates,n):
+def run(updates,n,lam=0.98):
+    if not 0 <= lam <= 1:
+        raise ValueError('Expected GAE lambda in [0, 1]')
     torch.set_num_threads(1)
     torch.manual_seed(1901)
     OUT.mkdir(parents=True,exist_ok=True)
@@ -199,7 +203,7 @@ def run(updates,n):
         t=perf_counter()
         if u and u%20==0:
             frozen=deepcopy(net).eval()
-        batch,stats=collect(net,frozen,u,n,carry)
+        batch,stats=collect(net,frozen,u,n,carry,lam)
         sampled=perf_counter()
         loss=optimize(net,opt,batch)
         trained=perf_counter()
@@ -222,5 +226,6 @@ if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--updates",type=int,default=20)
     p.add_argument("--steps",type=int,default=512)
+    p.add_argument("--gae-lambda",type=float,default=0.98)
     args=p.parse_args()
-    run(args.updates,args.steps)
+    run(args.updates,args.steps,args.gae_lambda)

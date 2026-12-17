@@ -9,6 +9,14 @@ class KestrelTests(unittest.TestCase):
         torch.set_num_threads(1)
         torch.manual_seed(83)
 
+    def test_long_credit_stops_at_terminal(self):
+        rewards=[0.]*100+[2.,-2.]
+        ends=[False]*100+[True,True]
+        short,long=[gae(rewards,[0.]*102,ends,7.,lam=l) for l in (.98,.995)]
+        self.assertGreater(long[0],4*short[0])
+        self.assertAlmostEqual(long[0].item(),2*(.999*.995)**100,places=5)
+        self.assertEqual(long[-2:].tolist(),[2.,-2.])
+
     def test_padding_and_viewpoint(self):
         g,enemy=setup(17,1,"MediumBot")
         a,opts=encode(g)
