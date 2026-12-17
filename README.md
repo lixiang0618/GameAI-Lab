@@ -54,3 +54,7 @@
 [五个基线的决策原理](docs/baselines.md) · [60 场交叉对战矩阵](docs/crossplay/README.md) · [逐局数据](docs/crossplay/games.csv)
 
 在 15×15 山谷使用原版脚本，每对三个种子各换边一次。独立运行 python -X utf8 crossplay.py 可复现。此入口不设比赛时限，未改变交互 Demo 的默认轮数。回放只保留在本地 outputs/crossplay。
+
+## 15×15 决策树
+
+[AtlasBot](bots/search/atlas_bot/README.md) 是首个搜索类项目。执行 python -m bots.search.atlas_bot.explore 浏览开局、实战与任意替代分支。当前仅实现决策空间，未加入竞技矩阵。

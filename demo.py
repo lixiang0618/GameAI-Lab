@@ -224,7 +224,8 @@ class Viewer:
             status = SIDE[s["winner"]] + "获胜" if s["winner"] else "达到上限 · 平局"
         text(36,25,"GAME AI   /   LAB",MINT,15,"w")
         limit = self.match.game.max_turns
-        text(314+extra/2,25,f"第 {min(limit,s['turn_number']+1):02} / {limit} 轮","#b8cbd4")
+        clock = f"第 {min(limit,s['turn_number']+1):02} / {limit} 轮" if limit else f"第 {s['turn_number']+1} 轮 · ∞"
+        text(314+extra/2,25,clock,"#b8cbd4")
         text(594+extra,25,status,COL[s["winner"] or p],16,"e")
         for i in range(len(terrain[0])):
             text(76+i*80,61,chr(65+i),"#94aab7",10)
@@ -288,10 +289,10 @@ class Viewer:
                 desc+="  "+NAMES[a["unit_type"]]
             text(625+extra,252+j*29,SIDE[a["player"]]+"   "+desc,COL[a["player"]],10,"w")
         box(625+extra,435,252,43,MINT if self.human else PANEL)
-        text(751+extra,456,"结束回合" if self.human else status if s["game_over"] else "已暂停" if self.paused else "AI 对战中",BG if self.human else MINT)
+        text(751+extra,456,"结束回合" if self.human else status if s["game_over"] else getattr(self,"mode_label","已暂停") if self.paused else "AI 对战中",BG if self.human else MINT)
         hint = ("点击兵营招募 · 选中带绿点的单位，再点金框目标 · 再点自身可占领" if self.human else
                 "选择双方控制方式，点击「新对局」生效。人类对战共用鼠标。")
-        text(36,508+bottom,hint,"#c2d7de",10,"w")
+        text(36,508+bottom,getattr(self,"guide",hint),"#c2d7de",10,"w")
         if terrain is VALLEY:
             for i,(name,color) in enumerate([("草地","#4b7867"),("森林","#28584e"),("山地","#647579"),("道路","#e2c694"),("水域","#2f8fad"),("海洋","#21567d")]):
                 x,y=632+extra+(i%2)*120,510+36*(i//2)

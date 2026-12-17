@@ -1,0 +1,8 @@
+{
+  "branches": 20832,
+  "terminals": 1,
+  "actions": 20831,
+  "path_length": 286,
+  "winner": 1,
+  "reason": "elimination"
+}
