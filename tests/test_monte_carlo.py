@@ -37,11 +37,24 @@ class TestFlatMC(unittest.TestCase):
         with patch.object(bot,"rollout",side_effect=lambda e,s: "win" if e.kind=="end_turn" else "loss"):
             self.assertEqual(bot.choose_action().kind,"end_turn")
 
-    def test_ceiling_keeps_first_tie_and_skips_later_rollouts(self):
-        bot = MonteCarloBot(start(), 1, samples=2)
-        with patch.object(bot, "rollout", side_effect=lambda a,s: "loss" if a.unit=="W" else "win") as roll:
-            expected = bot.choose_action()
-            self.assertEqual(roll.call_count,14)
-            roll.reset_mock()
-            self.assertEqual(bot.choose_action(stop_at_ceiling=True),expected)
-            self.assertEqual(roll.call_count,4)
+    def test_equal_budget_and_random_ties(self):
+        g = start()
+        first = MonteCarloBot(g,1,samples=2)
+        second = MonteCarloBot(g,1,samples=2)
+        def result(a,s):
+            return "win" if a.unit=="W" else "loss"
+        with patch.object(first,"rollout",side_effect=result) as roll:
+            picks = [first.choose_action() for _ in range(20)]
+            self.assertEqual(roll.call_count,280)
+            self.assertEqual(set(picks),{a for a in actions(g) if a.unit=="W"})
+            self.assertTrue(all(sum(c.values())==2 for c in first.report.values()))
+        with patch.object(second,"rollout",side_effect=result):
+            self.assertEqual(picks,[second.choose_action() for _ in range(20)])
+
+    def test_forced_action_also_sampled(self):
+        b = MonteCarloBot(start(),1,samples=2)
+        end = Edge("end_turn")
+        with patch("bots.search.monte_carlo_bot.actions",return_value=[end]), \
+             patch.object(b,"rollout",return_value="loss") as roll:
+            self.assertEqual(b.choose_action(),end)
+            self.assertEqual(roll.call_count,2)

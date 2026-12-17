@@ -40,6 +40,8 @@ class MonteCarloBot:
         self.samples, self.seed = samples, seed
         self.policy, self.budget = BOTS[policy], budget
         self.report = {}
+        self.tie_rng = Random(f"flat-mc:{seed}:{player}")
+        self.leaders = ()
 
     def rollout(self, edge, seed):
         g = self.game.clone_for_search()
@@ -59,29 +61,26 @@ class MonteCarloBot:
             return "draw"
         return "win" if g.winner == self.player else "loss"
 
-    def choose_action(self, *, stop_at_ceiling=False, tie_key=None):
+    def choose_action(self):
         if self.game.game_over or self.game.current_player != self.player:
             raise ValueError("Not this bot's turn")
         options = actions(self.game)
-        if tie_key is not None:
-            options.sort(key=tie_key)
-        self.report = {a:Counter() for a in options}
-        if len(options) == 1:
-            return options[0]
+        self.report = {a: Counter() for a in options}
+        self.leaders = ()
         for a in options:
-            for seed in range(self.seed,self.seed+self.samples):
-                self.report[a][self.rollout(a,seed)] += 1
-            # First maximum wins ties, so later options cannot change this choice.
-            if stop_at_ceiling and self.report[a]["win"] == self.samples:
-                return a
-        def score(a):
-            c = self.report[a]
-            n = self.samples-c["unfinished"]
-            return (c["win"]-c["loss"])/n if n else float("-inf")
-        best = max(options,key=score)
-        if score(best) == float("-inf"):
+            for seed in range(self.seed, self.seed+self.samples):
+                self.report[a][self.rollout(a, seed)] += 1
+
+        scores = {}
+        for a, counts in self.report.items():
+            completed = self.samples - counts["unfinished"]
+            if completed:
+                scores[a] = (counts["win"] - counts["loss"]) / completed
+        if not scores:
             raise RuntimeError("No terminal samples for any candidate")
-        return best
+        maximum = max(scores.values())
+        self.leaders = tuple(a for a in options if scores.get(a) == maximum)
+        return self.tie_rng.choice(self.leaders) if len(self.leaders)>1 else self.leaders[0]
 
     def take_turn(self):
         while not self.game.game_over and self.game.current_player == self.player:
