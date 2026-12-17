@@ -137,6 +137,14 @@ class KestrelTests(unittest.TestCase):
                 self.assertEqual(game.grid.get_tile(x,1).type,"h")
         self.assertEqual(seen,{"valley","mirror"})
 
+    def test_checkpoint_schedule(self):
+        from bots.rl.kestrel_bot.train import checkpoint_due
+        for total in range(1,25):
+            for interval in (1,4,8):
+                saves=[i for i in range(1,total+1) if checkpoint_due(i,total,interval)]
+                self.assertEqual((saves[0],saves[-1]),(1,total))
+                self.assertTrue(all(b-a<=interval for a,b in zip(saves,saves[1:])))
+
     def test_forward_symmetry(self):
         from bots.rl.kestrel_bot.evaluate import BOARDS
         board=BOARDS["forward"]

@@ -198,7 +198,13 @@ def optimize(net,opt,batch):
     return loss.item()
 
 
-def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda"):
+def checkpoint_due(completed,total,interval):
+    return completed in (1,total) or completed%interval==0
+
+
+def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda",save_every=1):
+    if save_every<1:
+        raise ValueError("Invalid checkpoint interval")
     if lr is not None and not 0 < lr < 1:
         raise ValueError("Invalid learning rate")
     if not 0 <= lam <= 1:
@@ -246,11 +252,15 @@ def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda"
         del batch
         steps+=n
         check()
-        torch.save(dict(model=net.state_dict(),optimizer=opt.state_dict(),update=u+1,steps=steps,
-                        rng=torch.get_rng_state(),rev=REV,frozen=frozen.state_dict() if frozen else None),
-                   OUT/"latest.tmp")
-        os.replace(OUT/"latest.tmp",path)
-        row=dict(device=str(next(net.parameters()).device),gpu_peak=torch.cuda.max_memory_allocated(),update=u+1,steps=steps,lr=opt.param_groups[0]["lr"],loss=loss,collect_s=round(sampled-t,3),
+        saving=checkpoint_due(u+1-first,updates,save_every)
+        save_start=perf_counter()
+        if saving:
+            torch.save(dict(model=net.state_dict(),optimizer=opt.state_dict(),update=u+1,steps=steps,
+                            rng=torch.get_rng_state(),rev=REV,frozen=frozen.state_dict() if frozen else None),
+                       OUT/"latest.tmp")
+            os.replace(OUT/"latest.tmp",path)
+        save_s=perf_counter()-save_start
+        row=dict(saved=saving,save_s=round(save_s,4),device=str(next(net.parameters()).device),gpu_peak=torch.cuda.max_memory_allocated(),update=u+1,steps=steps,lr=opt.param_groups[0]["lr"],loss=loss,collect_s=round(sampled-t,3),
                  optimize_s=round(trained-sampled,3),seconds=round(perf_counter()-t,2),
                  rss=proc.memory_info().rss,**stats)
         with (OUT/"metrics.jsonl").open("a") as f:
@@ -267,9 +277,10 @@ if __name__=="__main__":
     p.add_argument("--branch",choices=["slow","mixed"])
     p.add_argument("--long-duels",action="store_true")
     p.add_argument("--device",choices=["cuda"],default="cuda")
+    p.add_argument("--save-every",type=int,default=1)
     args=p.parse_args()
     if args.branch:
         OUT=OUT/args.branch
         if not (OUT/"latest.pt").is_file():
             p.error("Seed branch/latest.pt with a frozen checkpoint first")
-    run(args.updates,args.steps,args.gae_lambda,args.lr,args.long_duels,args.branch=="mixed",args.device)
+    run(args.updates,args.steps,args.gae_lambda,args.lr,args.long_duels,args.branch=="mixed",args.device,args.save_every)
