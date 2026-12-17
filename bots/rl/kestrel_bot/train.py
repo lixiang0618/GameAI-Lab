@@ -193,7 +193,7 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
         last=0. if g.game_over else net([encode(g)[0]])[1].item()
     # GAE already bootstraps incomplete segments. Carry only engine state,
     # never stale policy samples. Leave the next curriculum start available.
-    limit=continuation_limit(name,long_duels)
+    limit=8192 if long_duels and group=="recovery" else continuation_limit(name,long_duels)
     retained=carry is not None and "game" not in carry and not g.game_over and not warm and age<limit
     if due and carry is not None:
         carry["due"]=True

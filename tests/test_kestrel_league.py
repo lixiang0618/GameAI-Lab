@@ -11,9 +11,27 @@ from bots.rl.kestrel_bot.train import collect
 
 
 class LeagueTests(unittest.TestCase):
+    def test_stratified_cycle(self):
+        from random import Random
+        league=League.__new__(League)
+        league.stratified=True
+        league.starts=0
+        league.history=["old"]
+        league.load=lambda path:path
+        league.champion="champion"
+        league.recent="latest"
+        rng=Random(22)
+        for _ in range(2):
+            games=[league.choose(rng) for _ in range(10)]
+            self.assertEqual(Counter(g for _,_,g in games),
+                             dict(recovery=3,recent=2,history=2,champion=2,baseline=1))
+            self.assertEqual([n for n,_,g in games if g=="recovery"],
+                             ["RandomBot","SimpleBot","MediumBot"])
+
     def test_anchor_only_replaces_one_recent_slot(self):
         from unittest.mock import Mock
         league=League.__new__(League)
+        league.stratified=False
         league.anchor=object()
         league.recent=object()
         rng=Mock()

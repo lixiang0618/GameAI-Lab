@@ -29,6 +29,8 @@ class League:
         if not self.history:
             raise ValueError("Missing historical policies")
         self.recent=None
+        self.stratified=os.environ.get("KESTREL_STRATIFIED")=="1"
+        self.starts=0
 
     def load(self,path):
         ck=torch.load(path,map_location="cpu",weights_only=True)
@@ -51,7 +53,14 @@ class League:
         return str(path.relative_to(self.root))
 
     def choose(self,rng):
-        draw=rng.randrange(10)
+        if self.stratified:
+            # Count fresh games only. Never interrupt a carried duel.
+            draw=(10,4,0,11,7,9,12,5,1,8)[self.starts%10]
+            self.starts+=1
+            if draw>=10:
+                return ("RandomBot","SimpleBot","MediumBot")[draw-10],None,"recovery"
+        else:
+            draw=rng.randrange(10)
         if draw==3 and self.anchor is not None:
             return "self",self.anchor,"anchor"
         group=category(draw)
