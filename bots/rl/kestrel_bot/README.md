@@ -37,3 +37,4 @@
 ## 本机实时看板
 
 在项目根目录运行 powershell -NoProfile -ExecutionPolicy Bypass -File .\monitor.ps1。服务只监听 http://127.0.0.1:8765/，网页打开时每 15 秒从远端 slow 日志增量同步，关闭网页不会停止训练。连接失败时保留本地缓存。固定评测读取 slow 和 ccnu 下的 dev-步数-4096.json，必须为同一地图、对手和种子。下载冻结权重后可用 python -m bots.rl.kestrel_bot.evaluate --checkpoint ccnu/文件名.pt --limit 4096 更新，需为新文件名保留历史。看板本身不启动评测或训练。远程日志须保持追加，若重建请先归档本地 ccnu/monitor.jsonl。
+- --mode knight --limit 8192 单独重跑开发集 K 的两个种子和两种座次。只作长局诊断，不回填看板的 4096 步结果。
