@@ -93,3 +93,14 @@ class LongLeagueTests(unittest.TestCase):
             row=duel(net,net,81,2,8192,"valley",1)
         self.assertEqual((row["result"],row["stop"],row["position"]["rounds"]),("open","rounds",1))
         self.assertTrue(all(row["moves"]))
+
+class ExtendedLeagueStatsTests(unittest.TestCase):
+    def test_extended_outcomes_exclude_old_batch_overhang(self):
+        from bots.rl.kestrel_bot.league_stats import summarize
+        row=dict(archive="league/test/sample.pt",group="recent",version="b",
+                 cut=True,retained=False,age=8192,continuation_limit=8192,
+                 completed=[dict(group="recent",version="a",finish=False,result="win",
+                                 age=age,seat=2) for age in (4607,4608)])
+        result=summarize([row])
+        self.assertEqual(result["seats"]["recent"],{"2:win":2,"unknown:open":1})
+        self.assertEqual(result["beyond_old_budget"]["recent"],{"win":1,"open":1})
