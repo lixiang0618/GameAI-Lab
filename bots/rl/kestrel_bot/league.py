@@ -20,6 +20,8 @@ class League:
         self.run.mkdir(parents=True)
         self.template=template
         self.champion=self.load(self.root/champion)
+        anchor=os.environ.get("KESTREL_ANCHOR")
+        self.anchor=self.load(self.root/anchor) if anchor else None
         self.history=sorted(self.root.glob("step*.pt"))
         self.history.extend(sorted(archive.glob("*/*.pt")))
         self.history=[p for p in self.history if p!=self.root/champion]
@@ -49,7 +51,10 @@ class League:
         return str(path.relative_to(self.root))
 
     def choose(self,rng):
-        group=category(rng.randrange(10))
+        draw=rng.randrange(10)
+        if draw==3 and self.anchor is not None:
+            return "self",self.anchor,"anchor"
+        group=category(draw)
         if group=="baseline":
             return rng.choice(("AdvancedBot","K")),None,group
         if group=="recent":

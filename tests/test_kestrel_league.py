@@ -11,6 +11,18 @@ from bots.rl.kestrel_bot.train import collect
 
 
 class LeagueTests(unittest.TestCase):
+    def test_anchor_only_replaces_one_recent_slot(self):
+        from unittest.mock import Mock
+        league=League.__new__(League)
+        league.anchor=object()
+        league.recent=object()
+        rng=Mock()
+        rng.randrange.side_effect=[3,2,3]
+        self.assertEqual(league.choose(rng),("self",league.anchor,"anchor"))
+        self.assertEqual(league.choose(rng),("self",league.recent,"recent"))
+        league.anchor=None
+        self.assertEqual(league.choose(rng),("self",league.recent,"recent"))
+
     def test_pool(self):
         self.assertEqual(Counter(map(category,range(10))),
                          dict(recent=4,history=3,champion=2,baseline=1))
@@ -74,6 +86,16 @@ class MatrixTests(unittest.TestCase):
             matrix([dict(r,games=r["games"][:1])])
 
 class RoundBudgetTests(unittest.TestCase):
+    def test_nearest_enemy_may_change_during_move(self):
+        from bots.rl.kestrel_bot.evaluate import approach
+        board=torch.zeros(42,15,15)
+        board[20,0,1]=1
+        self.assertIsNone(approach(board,1,2))
+        board[20,0,0]=board[20,0,5]=-1
+        self.assertEqual(approach(board,1,3),-1)
+        self.assertEqual(approach(board,3,4),1)
+        self.assertEqual(approach(board,2,3),0)
+
     def test_both_seats_get_one_turn(self):
         import torch
         from bots.rl.kestrel_bot import KestrelBot

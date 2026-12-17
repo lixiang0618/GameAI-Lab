@@ -29,6 +29,17 @@ class TurnCoverage:
             self.selected.clear()
 
 
+def approach(board,src,dst):
+    """Signed reduction in nearest-enemy Manhattan distance before a move."""
+    enemies=(board[20]<0).nonzero().tolist()
+    if not enemies:
+        return None
+    def distance(i):
+        y,x=divmod(i,15)
+        return min(abs(y-r)+abs(x-c) for r,c in enemies)
+    return distance(src)-distance(dst)
+
+
 def captured_tile(g,seat,src):
     # Seize is legal only on a non-owned tile. Inspect before enemy response.
     i=src if seat==1 else 224-src
@@ -62,6 +73,7 @@ def match(net,name,seed,seat,limit,board="valley",round_limit=None):
     steps=0
     taken,offered,first,units=Counter(),Counter(),{},Counter()
     captures=Counter()
+    movement={"before4096":Counter(),"after4096":Counter()}
     checkpoints=[]
     coverage=TurnCoverage()
     t=perf_counter()
@@ -78,6 +90,10 @@ def match(net,name,seed,seat,limit,board="valley",round_limit=None):
         kind=KINDS[indices[slot,0]]
         first.setdefault(kind, steps+1)
         taken[kind]+=1
+        if kind=="move":
+            delta=approach(state[0],*indices[slot,2:4].tolist())
+            movement["before4096" if steps<4096 else "after4096"][
+                "no_enemy" if delta is None else str(delta)]+=1
         options={KINDS[i] for i in set(indices[:,0].tolist())}
         offered.update(options)
         coverage.record(options,kind,g.game_over or g.current_player!=seat)
@@ -95,7 +111,7 @@ def match(net,name,seed,seat,limit,board="valley",round_limit=None):
     stop=None if g.game_over else ("rounds" if round_limit is not None and
                                     g.turn_number>=round_limit else "decisions")
     return dict(stop=stop,completed_rounds=g.turn_number,checkpoints=checkpoints,opponent=name,seed=seed,seat=seat,result=outcome(g,seat),
-                taken=dict(taken),offered=dict(offered),first=first,units=dict(units),
+                movement=movement,taken=dict(taken),offered=dict(offered),first=first,units=dict(units),
                 captures=dict(captures),turns_taken=dict(coverage.taken),turns_offered=dict(coverage.offered),
                 reason=g.end_reason,decisions=steps,round=g.turn_number+1,
                 seconds=round(perf_counter()-t,3))
