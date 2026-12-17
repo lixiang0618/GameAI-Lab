@@ -10,12 +10,31 @@ from . import KestrelBot, KINDS, TYPES
 from .train import OUT, setup, respond, outcome, check, REV
 
 
+class TurnCoverage:
+    """Count each kind once per completed own turn, ignoring budget cuts."""
+    def __init__(self):
+        self.available=set()
+        self.selected=set()
+        self.offered=Counter()
+        self.taken=Counter()
+
+    def record(self,options,kind,finished):
+        self.available.update(options)
+        self.selected.add(kind)
+        if finished:
+            self.offered.update(self.available)
+            self.taken.update(self.selected)
+            self.available.clear()
+            self.selected.clear()
+
+
 def match(net,name,seed,seat,limit):
     g,enemy=setup(seed,seat,name)
     torch.manual_seed(10*seed+seat)
     respond(g,seat,enemy)
     steps=0
     taken,offered,first,units=Counter(),Counter(),{},Counter()
+    coverage=TurnCoverage()
     t=perf_counter()
     while not g.game_over and steps<limit:
         if steps%128==0:
@@ -25,13 +44,16 @@ def match(net,name,seed,seat,limit):
         kind=KINDS[indices[slot,0]]
         first.setdefault(kind, steps+1)
         taken[kind]+=1
-        offered.update(KINDS[i] for i in set(indices[:,0].tolist()))
+        options={KINDS[i] for i in set(indices[:,0].tolist())}
+        offered.update(options)
+        coverage.record(options,kind,g.game_over or g.current_player!=seat)
         if kind=="create_unit":
             units[TYPES[indices[slot,1]]]+=1
         steps+=1
         respond(g,seat,enemy)
     return dict(opponent=name,seed=seed,seat=seat,result=outcome(g,seat),
                 taken=dict(taken),offered=dict(offered),first=first,units=dict(units),
+                turns_taken=dict(coverage.taken),turns_offered=dict(coverage.offered),
                 reason=g.end_reason,decisions=steps,round=g.turn_number+1,
                 seconds=round(perf_counter()-t,3))
 

@@ -83,6 +83,18 @@ class KestrelTests(unittest.TestCase):
             self.assertFalse(row["practice_pending"])
             self.assertIn("finish:MediumBot",row["opponents"])
 
+    def test_coverage_counts_completed_turns_only(self):
+        from bots.rl.kestrel_bot.evaluate import TurnCoverage
+        c=TurnCoverage()
+        c.record({"move","seize"},"move",False)
+        c.record({"move","seize"},"seize",False)
+        c.record({"end_turn","seize"},"end_turn",True)
+        c.record({"end_turn","seize"},"end_turn",True)
+        c.record({"seize"},"seize",False)
+        self.assertEqual(c.offered["seize"],2)
+        self.assertEqual(c.taken["seize"],1)
+        self.assertEqual(c.offered["move"],1)
+
     def test_candidate_count_correction(self):
         g,_=setup(19,1,"MediumBot")
         state,_=encode(g)
