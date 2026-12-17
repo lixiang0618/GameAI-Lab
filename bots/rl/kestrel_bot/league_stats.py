@@ -15,7 +15,32 @@ def sustained_lead(samples):
     return "neither"
 
 
+def credit_stats(rows):
+    """Count direct terminal reward coverage, excluding critic bootstrap."""
+    stats=Counter()
+    exposure=Counter()
+    for r in rows:
+        if not r.get("archive"):
+            continue
+        parts=r["completed"]+([r] if r.get("cut") else [])
+        if not parts or any("steps" not in (p.get("segment") or {}) for p in parts):
+            continue
+        stats["updates"]+=1
+        if not r["completed"]:
+            stats["bootstrap_only_updates"]+=1
+        for p in parts:
+            n=p["segment"]["steps"]
+            stats["steps"]+=n
+            group="finish" if p.get("finish") else p["group"]
+            exposure[group]+=n
+            if p is not r:
+                stats[p["result"]+"_segment_steps"]+=n
+                stats["terminal_segment_steps"]+=n
+    return dict(stats=stats,steps_by_group=exposure)
+
+
 def summarize(rows):
+    rows=list(rows)
     totals=defaultdict(Counter)
     versions=defaultdict(Counter)
     seats=defaultdict(Counter)
@@ -74,7 +99,7 @@ def summarize(rows):
                 extended[r["group"]]["open"]+=1
             totals[r["group"]]["open"]+=1
             versions[r["version"]]["open"]+=1
-    return dict(lead_segments_by_outcome=dict(conversion),actions_after_lead=dict(actions),open_lead=dict(lead),groups=dict(totals),versions=dict(versions),seats=dict(seats),beyond_old_budget=dict(extended))
+    return dict(credit=credit_stats(rows),lead_segments_by_outcome=dict(conversion),actions_after_lead=dict(actions),open_lead=dict(lead),groups=dict(totals),versions=dict(versions),seats=dict(seats),beyond_old_budget=dict(extended))
 
 
 if __name__=="__main__":

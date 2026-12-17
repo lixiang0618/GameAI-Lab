@@ -53,6 +53,16 @@ class LeagueTests(unittest.TestCase):
                 self.assertFalse(stats["practice_pending"])
 
 class LeagueStatsTests(unittest.TestCase):
+    def test_direct_terminal_credit_stops_at_batch_boundary(self):
+        from bots.rl.kestrel_bot.league_stats import credit_stats
+        rows=[dict(archive="a",group="anchor",cut=True,completed=[],segment=dict(steps=512)),
+              dict(archive="b",group="recent",cut=True,segment=dict(steps=412),
+                   completed=[dict(group="anchor",result="loss",segment=dict(steps=100))])]
+        c=credit_stats(rows)
+        self.assertEqual(c["stats"]["bootstrap_only_updates"],1)
+        self.assertEqual(c["stats"]["terminal_segment_steps"],100)
+        self.assertEqual(c["steps_by_group"],dict(anchor=612,recent=412))
+
     def test_multiple_leading_segments_count_one_game(self):
         from bots.rl.kestrel_bot.league_stats import summarize
         rows=[dict(archive="league/run/a",continued=i>0,update=i,cut=False,
