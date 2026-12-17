@@ -1,0 +1,522 @@
+[
+  {
+    "fixed": {
+      "seed": 301,
+      "seat": 1,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 34,
+      "actions": 494,
+      "seconds": 0.07,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    },
+    "mirror": {
+      "seed": 301,
+      "seat": 1,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 39,
+      "actions": 716,
+      "seconds": 0.101,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    }
+  },
+  {
+    "fixed": {
+      "seed": 301,
+      "seat": 2,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 67,
+      "actions": 1202,
+      "seconds": 0.148,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    },
+    "mirror": {
+      "seed": 301,
+      "seat": 2,
+      "outcome": "loss",
+      "reason": "elimination",
+      "final_round": 21,
+      "actions": 334,
+      "seconds": 0.043,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    }
+  },
+  {
+    "fixed": {
+      "seed": 302,
+      "seat": 1,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 17,
+      "actions": 253,
+      "seconds": 0.033,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    },
+    "mirror": {
+      "seed": 302,
+      "seat": 1,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 49,
+      "actions": 920,
+      "seconds": 0.125,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    }
+  },
+  {
+    "fixed": {
+      "seed": 302,
+      "seat": 2,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 15,
+      "actions": 212,
+      "seconds": 0.027,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    },
+    "mirror": {
+      "seed": 302,
+      "seat": 2,
+      "outcome": "loss",
+      "reason": "elimination",
+      "final_round": 47,
+      "actions": 857,
+      "seconds": 0.118,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    }
+  },
+  {
+    "fixed": {
+      "seed": 303,
+      "seat": 1,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 25,
+      "actions": 373,
+      "seconds": 0.048,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    },
+    "mirror": {
+      "seed": 303,
+      "seat": 1,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 17,
+      "actions": 258,
+      "seconds": 0.032,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    }
+  },
+  {
+    "fixed": {
+      "seed": 303,
+      "seat": 2,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 15,
+      "actions": 226,
+      "seconds": 0.03,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    },
+    "mirror": {
+      "seed": 303,
+      "seat": 2,
+      "outcome": "loss",
+      "reason": "elimination",
+      "final_round": 36,
+      "actions": 663,
+      "seconds": 0.083,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    }
+  },
+  {
+    "fixed": {
+      "seed": 304,
+      "seat": 1,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 24,
+      "actions": 387,
+      "seconds": 0.055,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    },
+    "mirror": {
+      "seed": 304,
+      "seat": 1,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 20,
+      "actions": 303,
+      "seconds": 0.039,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    }
+  },
+  {
+    "fixed": {
+      "seed": 304,
+      "seat": 2,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 18,
+      "actions": 262,
+      "seconds": 0.03,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    },
+    "mirror": {
+      "seed": 304,
+      "seat": 2,
+      "outcome": "loss",
+      "reason": "elimination",
+      "final_round": 27,
+      "actions": 444,
+      "seconds": 0.057,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    }
+  },
+  {
+    "fixed": {
+      "seed": 305,
+      "seat": 1,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 27,
+      "actions": 406,
+      "seconds": 0.053,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    },
+    "mirror": {
+      "seed": 305,
+      "seat": 1,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 20,
+      "actions": 296,
+      "seconds": 0.038,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    }
+  },
+  {
+    "fixed": {
+      "seed": 305,
+      "seat": 2,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 20,
+      "actions": 301,
+      "seconds": 0.04,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    },
+    "mirror": {
+      "seed": 305,
+      "seat": 2,
+      "outcome": "loss",
+      "reason": "elimination",
+      "final_round": 19,
+      "actions": 280,
+      "seconds": 0.037,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    }
+  },
+  {
+    "fixed": {
+      "seed": 306,
+      "seat": 1,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 29,
+      "actions": 456,
+      "seconds": 0.06,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    },
+    "mirror": {
+      "seed": 306,
+      "seat": 1,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 17,
+      "actions": 229,
+      "seconds": 0.029,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    }
+  },
+  {
+    "fixed": {
+      "seed": 306,
+      "seat": 2,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 15,
+      "actions": 225,
+      "seconds": 0.028,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    },
+    "mirror": {
+      "seed": 306,
+      "seat": 2,
+      "outcome": "loss",
+      "reason": "elimination",
+      "final_round": 18,
+      "actions": 267,
+      "seconds": 0.033,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    }
+  },
+  {
+    "fixed": {
+      "seed": 307,
+      "seat": 1,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 27,
+      "actions": 432,
+      "seconds": 0.054,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    },
+    "mirror": {
+      "seed": 307,
+      "seat": 1,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 16,
+      "actions": 226,
+      "seconds": 0.029,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    }
+  },
+  {
+    "fixed": {
+      "seed": 307,
+      "seat": 2,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 16,
+      "actions": 251,
+      "seconds": 0.033,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    },
+    "mirror": {
+      "seed": 307,
+      "seat": 2,
+      "outcome": "loss",
+      "reason": "elimination",
+      "final_round": 23,
+      "actions": 379,
+      "seconds": 0.048,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    }
+  },
+  {
+    "fixed": {
+      "seed": 308,
+      "seat": 1,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 25,
+      "actions": 399,
+      "seconds": 0.054,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    },
+    "mirror": {
+      "seed": 308,
+      "seat": 1,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 18,
+      "actions": 268,
+      "seconds": 0.035,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    }
+  },
+  {
+    "fixed": {
+      "seed": 308,
+      "seat": 2,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 25,
+      "actions": 436,
+      "seconds": 0.056,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    },
+    "mirror": {
+      "seed": 308,
+      "seat": 2,
+      "outcome": "loss",
+      "reason": "elimination",
+      "final_round": 19,
+      "actions": 296,
+      "seconds": 0.039,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    }
+  },
+  {
+    "fixed": {
+      "seed": 309,
+      "seat": 1,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 17,
+      "actions": 223,
+      "seconds": 0.028,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    },
+    "mirror": {
+      "seed": 309,
+      "seat": 1,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 66,
+      "actions": 1219,
+      "seconds": 0.161,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    }
+  },
+  {
+    "fixed": {
+      "seed": 309,
+      "seat": 2,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 27,
+      "actions": 439,
+      "seconds": 0.058,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    },
+    "mirror": {
+      "seed": 309,
+      "seat": 2,
+      "outcome": "loss",
+      "reason": "elimination",
+      "final_round": 19,
+      "actions": 298,
+      "seconds": 0.038,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    }
+  },
+  {
+    "fixed": {
+      "seed": 310,
+      "seat": 1,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 26,
+      "actions": 390,
+      "seconds": 0.05,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    },
+    "mirror": {
+      "seed": 310,
+      "seat": 1,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 55,
+      "actions": 1052,
+      "seconds": 0.146,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    }
+  },
+  {
+    "fixed": {
+      "seed": 310,
+      "seat": 2,
+      "outcome": "win",
+      "reason": "elimination",
+      "final_round": 46,
+      "actions": 849,
+      "seconds": 0.113,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    },
+    "mirror": {
+      "seed": 310,
+      "seat": 2,
+      "outcome": "loss",
+      "reason": "elimination",
+      "final_round": 23,
+      "actions": 341,
+      "seconds": 0.045,
+      "unfinished": 0,
+      "simulations": 0,
+      "plans": {}
+    }
+  }
+]

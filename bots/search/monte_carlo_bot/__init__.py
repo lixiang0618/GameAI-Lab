@@ -22,6 +22,15 @@ def utility(outcome, steps, penalty=0.2, scale=500):
     return BASE[outcome] - penalty * steps / (steps + scale)
 
 
+def search_copy(game):
+    clone = game.clone_for_search()
+    # Viewer closures bind to the real game. Use original engine methods in simulations.
+    for name, value in list(vars(clone).items()):
+        if getattr(value, "_viewer_hook", False) is True:
+            delattr(clone, name)
+    return clone
+
+
 def actions(g):
     # One player decision for an attack, regardless of its chance outcomes.
     return list(dict.fromkeys(replace(e, evade=None, probability=1.0) for e in choices(g)))
@@ -45,9 +54,16 @@ def play(g, edge):
 
 class MonteCarloBot:
     def __init__(self, game, player, samples=4, seed=19, policy="MediumBot", budget=5000,
-                 penalty=0.2, scale=500):
+                 penalty=0.2, scale=500, portfolio=None):
         if samples < 1 or budget < 1 or game.num_players != 2:
             raise ValueError("Expected two players and positive budgets")
+        self.portfolio = tuple(portfolio or ())
+        self.plans = Counter()
+        self.simulations = 0
+        self.unfinished = 0
+        self.focus = self.portfolio[0] if self.portfolio else None
+        self.plan_rng = Random(seed)
+        self.next_search = 0
         self.game, self.player = game, player
         self.samples, self.seed = samples, seed
         self.policy, self.budget = BOTS[policy], budget
@@ -58,7 +74,7 @@ class MonteCarloBot:
         self.leaders = ()
 
     def rollout(self, edge, seed):
-        g = self.game.clone_for_search()
+        g = search_copy(self.game)
         g.rng.seed(3*seed)
         initial = len(g.action_history)
         play(g, edge)
@@ -101,6 +117,41 @@ class MonteCarloBot:
         self.leaders = tuple(a for a in options if scores.get(a) == maximum)
         return self.tie_rng.choice(self.leaders) if len(self.leaders)>1 else self.leaders[0]
 
+    def plan_turn(self):
+        from .policy_search import strategy
+        g = self.game
+        if g.game_over or g.current_player != self.player:
+            raise ValueError("Not this bot's turn")
+        available = {a["unit_type"] for a in g.get_create_actions(self.player)}
+        if len(self.portfolio)>1 and g.turn_number >= self.next_search and available.intersection(self.portfolio):
+            self.scores = {}
+            for focus in self.portfolio:
+                values = []
+                for j in range(self.samples):
+                    seed = f"{self.seed}:{g.turn_number}:{j}"
+                    sim = search_copy(g)
+                    sim.rng.seed(seed)
+                    bots = {self.player:strategy(sim,self.player,Random(seed+"us"),focus),
+                            3-self.player:MediumBot(sim,3-self.player,rng=Random(seed+"them"))}
+                    self.simulations += 1
+                    while not sim.game_over and len(sim.action_history)<self.budget:
+                        bots[sim.current_player].take_turn()
+                    if not sim.game_over or sim.end_reason=="max_turns_draw":
+                        self.unfinished += 1
+                        continue
+                    outcome = "win" if sim.winner==self.player else "loss" if sim.winner else "draw"
+                    values.append(utility(outcome,len(sim.action_history),self.penalty,self.scale))
+                if values:
+                    self.scores[focus] = fsum(values)/len(values)
+            if self.scores:
+                best = max(self.scores.values())
+                self.focus = self.tie_rng.choice([k for k,v in self.scores.items() if v==best])
+            self.next_search = g.turn_number+4
+        self.plans[self.focus] += 1
+        strategy(g,self.player,self.plan_rng,self.focus).take_turn()
+
     def take_turn(self):
+        if self.portfolio:
+            return self.plan_turn()
         while not self.game.game_over and self.game.current_player == self.player:
             play(self.game,self.choose_action())

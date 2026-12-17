@@ -36,7 +36,13 @@ class Match:
         self.names = ["", red, blue]
         self.bots = {}
         for i, name in enumerate(self.names[1:], 1):
-            if name in BOTS:
+            if name in ("MonteCarloBot", "MC-Offline"):
+                from bots.search.monte_carlo_bot import MonteCarloBot
+                from bots.search.monte_carlo_bot.policy_search import shortlist
+                self.game.max_turns = None
+                plans = shortlist() if name == "MonteCarloBot" else shortlist()[:1]
+                self.bots[i] = MonteCarloBot(self.game, i, samples=2, seed=seed+101, portfolio=plans)
+            elif name in BOTS:
                 offset = 2 if name == "RandomBot" else 1
                 self.bots[i] = BOTS[name](self.game, i, rng=random.Random(seed + offset))
         self.frames = deque()
@@ -56,6 +62,7 @@ class Match:
                 frame["action_history"] = frame["action_history"][-6:]
                 self.frames.append(frame)
             return result
+        call._viewer_hook = True
         setattr(game, kind, call)
 
     def advance(self):
@@ -90,12 +97,12 @@ class Viewer:
         self.selectors = []
         for i, default in enumerate(("SimpleBot", "RandomBot"), 1):
             tk.Label(bar, text=SIDE[i], fg=COL[i], bg=BG).pack(side="left", padx=5)
-            pick = ttk.Combobox(bar, values=["人类", *BOTS], width=13, state="readonly")
+            pick = ttk.Combobox(bar, values=["人类", *BOTS, "MonteCarloBot", "MC-Offline"], width=15, state="readonly")
             pick.set(default)
             pick.pack(side="left")
             self.selectors.append(pick)
         tk.Label(bar, text="  种子 ", bg=BG, fg="white").pack(side="left")
-        self.seed = ttk.Combobox(bar, values=[7,19,31], width=4, state="readonly")
+        self.seed = ttk.Combobox(bar, values=[7,19,31,201,202,203,204,205], width=4, state="readonly")
         self.seed.current(0)
         self.seed.pack(side="left")
         def button(title, fn):

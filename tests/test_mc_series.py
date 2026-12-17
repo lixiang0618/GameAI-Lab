@@ -18,7 +18,8 @@ class SeriesTests(unittest.TestCase):
         self.assertEqual((report["wins"],report["draws"],report["losses"]),(2,1,1))
         self.assertEqual(report["win_rate"],0.5)
 
-    def test_resume_random_tie(self):
+    @patch.object(series, "guard", return_value=None)
+    def test_resume_random_tie(self, guard):
         with TemporaryDirectory(dir=".") as directory, patch.object(series,"OUT",Path(directory)):
             def terminate(g,edge):
                 g.game_over=True

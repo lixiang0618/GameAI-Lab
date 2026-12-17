@@ -1,0 +1,42 @@
+import json
+import unittest
+
+from bots.search.monte_carlo_bot.policy_search import HERE, shortlist, duel
+from bots.search.monte_carlo_bot import search_copy
+from demo import Match
+
+
+class PolicyTests(unittest.TestCase):
+    def test_viewer_copy_does_not_mutate_game(self):
+        match = Match("MonteCarloBot", "MediumBot", 201, valley=True)
+        sim = search_copy(match.game)
+        sim.end_turn()
+        self.assertEqual(match.game.current_player,1)
+        self.assertFalse(match.frames)
+
+    def test_viewer_reproduces_full_match(self):
+        m = Match("MonteCarloBot","MediumBot",201,valley=True)
+        for _ in range(1000):
+            if m.game.game_over:
+                break
+            m.advance()
+        self.assertEqual((m.game.winner,m.game.turn_number+1,len(m.game.action_history)),(1,17,245))
+        self.assertEqual(m.bots[1].simulations,18)
+
+    def test_fixed_matches_fast_mode(self):
+        a = duel(302,2,focus=shortlist()[0])
+        b = duel(302,2,portfolio=shortlist()[:1])
+        for k in ("outcome","actions","reason","final_round","simulations"):
+            self.assertEqual(a[k],b[k])
+
+    def test_paired_results(self):
+        for file,mode,opponent,seeds in [
+            ("medium_eval.json","search","fixed",range(201,206)),
+            ("offline_eval.json","fixed","mirror",range(301,311))]:
+            rows=json.loads((HERE/file).read_text())
+            self.assertEqual([(r[mode]["seed"],r[mode]["seat"]) for r in rows],
+                             [(s,p) for s in seeds for p in (1,2)])
+            for r in rows:
+                for key in ("seed","seat"):
+                    self.assertEqual(r[mode][key],r[opponent][key])
+                self.assertIn(r[mode]["reason"],("elimination","hq_capture"))
