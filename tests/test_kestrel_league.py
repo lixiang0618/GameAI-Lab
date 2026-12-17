@@ -60,3 +60,14 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual(scores["b","a"],dict(loss=1,open=1))
         with self.assertRaises(ValueError):
             matrix([dict(r,games=r["games"][:1])])
+
+class RoundBudgetTests(unittest.TestCase):
+    def test_both_seats_get_one_turn(self):
+        import torch
+        from bots.rl.kestrel_bot import KestrelBot
+        from bots.rl.kestrel_bot.evaluate import match
+        torch.set_num_threads(1)
+        for seat in (1,2):
+            r=match(KestrelBot(),"SimpleBot",54001,seat,100,round_limit=1)
+            self.assertEqual((r["stop"],r["result"],r["completed_rounds"]),("rounds","open",1))
+            self.assertEqual(r["taken"]["end_turn"],1)

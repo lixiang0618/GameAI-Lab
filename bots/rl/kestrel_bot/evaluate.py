@@ -55,7 +55,7 @@ BOARDS={
 }
 
 
-def match(net,name,seed,seat,limit,board="valley"):
+def match(net,name,seed,seat,limit,board="valley",round_limit=None):
     g,enemy=setup(seed,seat,name,BOARDS[board])
     torch.manual_seed(10*seed+seat)
     respond(g,seat,enemy)
@@ -65,7 +65,7 @@ def match(net,name,seed,seat,limit,board="valley"):
     checkpoints=[]
     coverage=TurnCoverage()
     t=perf_counter()
-    while not g.game_over and steps<limit:
+    while not g.game_over and steps<limit and (round_limit is None or g.turn_number<round_limit):
         if steps%128==0:
             check()
         if steps%512==0:
@@ -88,8 +88,13 @@ def match(net,name,seed,seat,limit,board="valley"):
         if kind=="create_unit":
             units[TYPES[indices[slot,1]]]+=1
         steps+=1
-        respond(g,seat,enemy)
-    return dict(checkpoints=checkpoints,opponent=name,seed=seed,seat=seat,result=outcome(g,seat),
+        # Seat 2 ending its turn completes the round. Do not let seat 1
+        # play the next round before recording a budget stop.
+        if round_limit is None or g.turn_number<round_limit:
+            respond(g,seat,enemy)
+    stop=None if g.game_over else ("rounds" if round_limit is not None and
+                                    g.turn_number>=round_limit else "decisions")
+    return dict(stop=stop,completed_rounds=g.turn_number,checkpoints=checkpoints,opponent=name,seed=seed,seat=seat,result=outcome(g,seat),
                 taken=dict(taken),offered=dict(offered),first=first,units=dict(units),
                 captures=dict(captures),turns_taken=dict(coverage.taken),turns_offered=dict(coverage.offered),
                 reason=g.end_reason,decisions=steps,round=g.turn_number+1,
@@ -112,12 +117,15 @@ def gate_passed(rows,first):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--checkpoint",default="latest.pt")
-    parser.add_argument("--mode",choices=["dev","gate","repeat","report","confirm","transfer","knight"],default="dev")
+    parser.add_argument("--mode",choices=["dev","gate","repeat","report","confirm","transfer","knight","progress"],default="dev")
     parser.add_argument("--limit",type=int,default=512)
     parser.add_argument("--count-power",type=float,default=None)
     parser.add_argument("--batch",type=int,choices=range(100),metavar="0..99",default=0)
     parser.add_argument("--board",choices=BOARDS,default="valley")
+    parser.add_argument("--round-limit",type=int)
     args=parser.parse_args()
+    if args.round_limit is not None and (args.round_limit<1 or args.mode in ("gate","repeat")):
+        parser.error("Use a positive round limit outside acceptance tests")
     if args.batch and args.mode not in ("gate","repeat"):
         parser.error("--batch only applies to gate/repeat")
     torch.set_num_threads(1)
@@ -132,12 +140,15 @@ def main():
     net.eval()
     dev=args.mode=="dev"
     names=["SimpleBot","MediumBot","AdvancedBot","K"] if dev else ["AdvancedBot","MasterBot","K","B"]
-    first={"dev":1001,"gate":2001,"repeat":3001,"report":41001,"confirm":42001,"transfer":43001,"knight":1001}[args.mode]
+    first={"dev":1001,"gate":2001,"repeat":3001,"report":41001,"confirm":42001,"transfer":43001,"knight":1001,"progress":54001}[args.mode]
     first+=10*args.batch
     pairs=2 if dev else 10
     if args.mode in ("report","confirm"):
         names=["RandomBot","SimpleBot","MediumBot","AdvancedBot","MasterBot","K","B"]
         pairs=2
+    if args.mode=="progress":
+        names=["AdvancedBot","MasterBot"]
+        pairs=4
     if args.mode=="knight":
         names=["K"]
         pairs=2
@@ -148,9 +159,9 @@ def main():
     for name in names:
         for seed in range(first,first+pairs):
             for seat in (1,2):
-                rows.append(match(net,name,seed,seat,args.limit,args.board))
+                rows.append(match(net,name,seed,seat,args.limit,args.board,args.round_limit))
         print(name,Counter(r["result"] for r in rows if r["opponent"]==name),flush=True)
-    report=dict(board=args.board,mode=args.mode,count_power=power,steps=ck["steps"],limit=args.limit,games=rows)
+    report=dict(round_limit=args.round_limit,board=args.board,mode=args.mode,count_power=power,steps=ck["steps"],limit=args.limit,games=rows)
     path=(OUT/args.checkpoint).parent/f'{args.mode}-{ck["steps"]}-{args.limit}.json'
     if args.mode in ("gate","repeat"):
         report["first_seed"]=first
@@ -158,6 +169,8 @@ def main():
         print("Batch passed:",report["passed"])
         if args.batch:
             path=path.with_name(f"{path.stem}-batch{args.batch}.json")
+    if args.round_limit:
+        path=path.with_name(f"{path.stem}-rounds{args.round_limit}")
     if args.board!="valley":
         path=path.with_name(f"{path.stem}-{args.board}.json")
     if power:
