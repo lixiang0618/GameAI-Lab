@@ -97,7 +97,7 @@ def endgame(seed,seat,name):
     return g,enemy
 
 
-def collect(net,frozen,update,n):
+def collect(net,frozen,update,n,carry=None):
     data=[]
     rewards=[]
     ends=[]
@@ -106,11 +106,22 @@ def collect(net,frozen,update,n):
     encounters=Counter()
     rng=Random(120000+update)
     g=None
+    age=0
+    continued=False
+    snapshot=frozen
+    # Keep the frozen opponent for the lifetime of the match.
+    if carry and "game" in carry and update%4!=2:
+        g,seat,name,enemy,snapshot,age=carry.pop("game")
+        warm=False
+        continued=True
+        encounters["continued:"+name]+=1
     pool=POOL if frozen is None else POOL+("self","self")
     for i in range(n):
         if i%64==0:
             check()
         if g is None or g.game_over:
+            age=0
+            snapshot=frozen
             seat=rng.choice((1,2))
             name=rng.choice(pool)
             seed=rng.randrange(100000,900000)
@@ -120,9 +131,10 @@ def collect(net,frozen,update,n):
             g,enemy=(endgame if warm else setup)(seed,seat,name)
             warm=warm and g.turn_number>0
             encounters[("finish:" if warm else "")+name]+=1
-            respond(g,seat,enemy,frozen)
+            respond(g,seat,enemy,snapshot)
         data.append(net.act(g))
-        respond(g,seat,enemy,frozen)
+        age+=1
+        respond(g,seat,enemy,snapshot)
         status=outcome(g,seat)
         ends.append(g.game_over)
         rewards.append(PAYOFF.get(status,0.))
@@ -131,10 +143,15 @@ def collect(net,frozen,update,n):
             split[("finish:" if warm else "full:")+status]+=1
     with torch.no_grad():
         last=0. if g.game_over else net([encode(g)[0]])[1].item()
+    # GAE already bootstraps incomplete segments. Carry only engine state,
+    # never stale policy samples. Leave the next curriculum start available.
+    retained=carry is not None and "game" not in carry and not g.game_over and not warm and age<4096
+    if retained:
+        carry["game"]=(g,seat,name,enemy,snapshot,age)
     states,acts,logp,vals=zip(*data)
     adv=gae(rewards,vals,ends,last)
     return (states,torch.tensor(acts),torch.tensor(logp),adv,adv+torch.tensor(vals)),dict(
-        outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not g.game_over))
+        outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not g.game_over),continued=continued,retained=retained,age=age)
 
 
 def optimize(net,opt,batch):
@@ -177,11 +194,12 @@ def run(updates,n):
             frozen=deepcopy(net).eval()
             frozen.load_state_dict(ck["frozen"])
         torch.set_rng_state(ck["rng"])
+    carry={}
     for u in range(first,first+updates):
         t=perf_counter()
         if u and u%20==0:
             frozen=deepcopy(net).eval()
-        batch,stats=collect(net,frozen,u,n)
+        batch,stats=collect(net,frozen,u,n,carry)
         sampled=perf_counter()
         loss=optimize(net,opt,batch)
         trained=perf_counter()

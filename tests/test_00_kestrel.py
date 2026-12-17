@@ -42,3 +42,20 @@ class KestrelTests(unittest.TestCase):
         respond(g,2,None,KestrelBot())
         self.assertEqual(g.current_player,2)
         self.assertEqual(outcome(g,2),"open")
+
+    def test_carry_across_updates(self):
+        from unittest.mock import patch
+        net=KestrelBot()
+        carry={}
+        with patch("bots.rl.kestrel_bot.train.check"):
+            _,a=collect(net,None,0,3,carry)
+            game=carry["game"][0]
+            _,b=collect(net,None,1,3,carry)
+            self.assertTrue(a["retained"] and b["continued"])
+            self.assertIs(game,carry["game"][0])
+            self.assertEqual(b["age"],6)
+            carry["game"]=(*carry["game"][:-1],4095)
+            _,c=collect(net,None,3,1,carry)
+            self.assertFalse(c["retained"])
+            self.assertEqual(c["cut"],1)
+            self.assertEqual(c["outcomes"],{})
