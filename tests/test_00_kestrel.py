@@ -119,6 +119,34 @@ class KestrelTests(unittest.TestCase):
             self.assertFalse(row["retained"])
             self.assertFalse(row["outcomes"])
 
+    def test_variant_boards(self):
+        from bots.rl.kestrel_bot.evaluate import BOARDS
+        self.assertNotEqual(BOARDS["mirror"],BOARDS["valley"])
+        self.assertNotIn("w",sum(BOARDS["open"],[]))
+        self.assertIn("w",sum(BOARDS["valley"],[]))
+        for board in BOARDS.values():
+            for seat in (1,2):
+                g,enemy=setup(33,seat,"MediumBot",board)
+                respond(g,seat,enemy)
+                state,options=encode(g)
+                self.assertEqual(tuple(state[0].shape),(42,15,15))
+                self.assertGreater(len(options),1)
+
+    def test_gate_thresholds(self):
+        from bots.rl.kestrel_bot.evaluate import gate_passed
+        rows=[dict(opponent=n,seed=2001+i//2,seat=1+i%2,
+                   result="win" if i<14 else "open" if i==14 else "loss")
+              for n in ("AdvancedBot","MasterBot","K","B") for i in range(20)]
+        self.assertTrue(gate_passed(rows,2001))
+        rows[15]["result"]="open"
+        self.assertFalse(gate_passed(rows,2001))
+        for i in (14,15,16):
+            rows[i]["result"]="win"
+            rows[i+6]["result"]="loss"
+        self.assertFalse(gate_passed(rows,2001))
+        with self.assertRaises(ValueError):
+            gate_passed(rows[:-1]+rows[:1],2001)
+
     def test_candidate_count_correction(self):
         g,_=setup(19,1,"MediumBot")
         state,_=encode(g)

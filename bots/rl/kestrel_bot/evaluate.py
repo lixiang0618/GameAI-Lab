@@ -7,6 +7,7 @@ import json
 from time import perf_counter
 import torch
 from . import KestrelBot, KINDS, TYPES
+from decision_space.valley import VALLEY
 from .train import OUT, setup, respond, outcome, check, REV
 
 
@@ -35,8 +36,15 @@ def captured_tile(g,seat,src):
     return tile.type if tile.player==seat else None
 
 
-def match(net,name,seed,seat,limit):
-    g,enemy=setup(seed,seat,name)
+BOARDS={
+    "valley":VALLEY,
+    "mirror":[row[::-1] for row in VALLEY],
+    "open":[["p" if tile=="w" else tile for tile in row] for row in VALLEY],
+}
+
+
+def match(net,name,seed,seat,limit,board="valley"):
+    g,enemy=setup(seed,seat,name,BOARDS[board])
     torch.manual_seed(10*seed+seat)
     respond(g,seat,enemy)
     steps=0
@@ -70,13 +78,30 @@ def match(net,name,seed,seat,limit):
                 seconds=round(perf_counter()-t,3))
 
 
+def gate_passed(rows,first):
+    """Validate one balanced batch. Both independent batches must pass."""
+    names=("AdvancedBot","MasterBot","K","B")
+    expected={(name,seed,seat) for name in names for seed in range(first,first+10)
+              for seat in (1,2)}
+    keys={(r["opponent"],r["seed"],r["seat"]) for r in rows}
+    counts=Counter(r["result"] for r in rows)
+    if len(rows)!=80 or keys!=expected or set(counts)-{"win","loss","draw","open"}:
+        raise ValueError("Invalid gate batch")
+    wins=Counter(r["opponent"] for r in rows if r["result"]=="win")
+    return counts["win"]>=56 and counts["open"]<=4 and min(wins[n] for n in names)>=12
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--checkpoint",default="latest.pt")
     parser.add_argument("--mode",choices=["dev","gate","repeat","report","confirm"],default="dev")
     parser.add_argument("--limit",type=int,default=512)
     parser.add_argument("--count-power",type=float,default=None)
+    parser.add_argument("--batch",type=int,choices=range(100),metavar="0..99",default=0)
+    parser.add_argument("--board",choices=BOARDS,default="valley")
     args=parser.parse_args()
+    if args.batch and args.mode not in ("gate","repeat"):
+        parser.error("--batch only applies to gate/repeat")
     torch.set_num_threads(1)
     if os.name=="nt":
         psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
@@ -90,6 +115,7 @@ def main():
     dev=args.mode=="dev"
     names=["SimpleBot","MediumBot","AdvancedBot","K"] if dev else ["AdvancedBot","MasterBot","K","B"]
     first={"dev":1001,"gate":2001,"repeat":3001,"report":41001,"confirm":42001}[args.mode]
+    first+=10*args.batch
     pairs=2 if dev else 10
     if args.mode in ("report","confirm"):
         names=["RandomBot","SimpleBot","MediumBot","AdvancedBot","MasterBot","K","B"]
@@ -98,10 +124,18 @@ def main():
     for name in names:
         for seed in range(first,first+pairs):
             for seat in (1,2):
-                rows.append(match(net,name,seed,seat,args.limit))
+                rows.append(match(net,name,seed,seat,args.limit,args.board))
         print(name,Counter(r["result"] for r in rows if r["opponent"]==name),flush=True)
-    report=dict(mode=args.mode,count_power=power,steps=ck["steps"],limit=args.limit,games=rows)
+    report=dict(board=args.board,mode=args.mode,count_power=power,steps=ck["steps"],limit=args.limit,games=rows)
     path=(OUT/args.checkpoint).parent/f'{args.mode}-{ck["steps"]}-{args.limit}.json'
+    if args.mode in ("gate","repeat"):
+        report["first_seed"]=first
+        report["passed"]=args.limit==4096 and gate_passed(rows,first)
+        print("Batch passed:",report["passed"])
+        if args.batch:
+            path=path.with_name(f"{path.stem}-batch{args.batch}.json")
+    if args.board!="valley":
+        path=path.with_name(f"{path.stem}-{args.board}.json")
     if power:
         path=path.with_name(f"{path.stem}-power{power:g}.json")
     path.write_text(json.dumps(report,indent=2)+"\n")

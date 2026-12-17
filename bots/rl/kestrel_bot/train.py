@@ -26,8 +26,8 @@ def check():
         raise RuntimeError("Low resources. Last complete PPO update retained.")
 
 
-def setup(seed,seat,name):
-    g=GameState(np.array(VALLEY,dtype=object),num_players=2,seed=seed,max_turns=None)
+def setup(seed,seat,name,board=VALLEY):
+    g=GameState(np.array(board,dtype=object),num_players=2,seed=seed,max_turns=None)
     rng=Random(seed+1)
     if name=="self":
         return g,None
