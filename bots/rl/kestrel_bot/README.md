@@ -54,3 +54,4 @@ slow/league/运行编号/step数字.pt 每次更新都保留可推理权重，�
     python -m bots.rl.kestrel_bot.duel ccnu/step2921472.pt slow/step1815552.pt --pairs 2 --first 51001
 
 每边最多 4096 个动作，达到预算仍未结束计未决。先后手用相同引擎种子。正式晋级用新的 20 个种子换手 40 局，候选至少 24 胜且未决不超过 4，另须通过原有两批独立基线验收。对固定历史锚点和跨图做配对复测，若明显退化先保留旧冠军并扩大验证。只改变冠军引用，禁止替换旧文件。自博弈训练胜率不作晋级依据。
+- 归档校验用 python bots/rl/kestrel_bot/audit.py 数据目录 运行编号 首批号 末批号，在远端和本地分别执行并比较 JSON 清单。默认每批 512 步，数据目录须包含 metrics.jsonl 和 league 子目录。
