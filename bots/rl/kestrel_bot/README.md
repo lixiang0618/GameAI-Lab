@@ -25,3 +25,4 @@
 - 已验收权重 slow/step1815552.pt。后续新验收使用 --batch 1（两批种子起点各加 10，之后递增编号）。开发评测可选 --board mirror 或 --board open，输出带地图后缀。
 - 镜像实验用 --branch mixed --long-duels --gae-lambda 0.995。先将起点复制到新建的 outputs/kestrel/mixed/latest.pt。常规开局按种子约一半水平镜像，练习仍用原图。board_steps 按决策计数，长局占比更高。评测权重路径须带 mixed/ 或 slow/ 前缀。
 - --mode transfer --board rotate --limit 4096 使用 43001–43002 对 Master、固定狂战士换手，地图为 Valley 顺时针旋转 90 度。该组已用于对照，不能作新验收。
+- --board forward 将先手生产点从 (2,1)、(1,2) 分别与 (5,2)、(3,5) 交换，后手中心对称，坐标从零开始。仅用于评测。

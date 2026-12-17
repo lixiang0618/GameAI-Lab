@@ -36,7 +36,18 @@ def captured_tile(g,seat,src):
     return tile.type if tile.player==seat else None
 
 
+def forward_board():
+    """Move both production buildings per side without changing terrain counts."""
+    board=[row[:] for row in VALLEY]
+    for x,y,dx,dy in ((2,1,5,2),(1,2,3,5)):
+        for rotate in (False,True):
+            a,b,c,d=(14-x,14-y,14-dx,14-dy) if rotate else (x,y,dx,dy)
+            board[b][a],board[d][c]=board[d][c],board[b][a]
+    return board
+
+
 BOARDS={
+    "forward":forward_board(),
     "valley":VALLEY,
     "mirror":MIRROR,
     "rotate":[list(row) for row in zip(*VALLEY[::-1])],

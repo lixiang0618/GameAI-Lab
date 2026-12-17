@@ -134,6 +134,19 @@ class KestrelTests(unittest.TestCase):
                 self.assertEqual(game.grid.get_tile(x,1).type,"h")
         self.assertEqual(seen,{"valley","mirror"})
 
+    def test_forward_symmetry(self):
+        from bots.rl.kestrel_bot.evaluate import BOARDS
+        board=BOARDS["forward"]
+        self.assertCountEqual(sum(board,[]),sum(BOARDS["valley"],[]))
+        self.assertEqual(board[2][5],"b_1")
+        self.assertEqual(board[5][3],"b_1")
+        self.assertEqual(BOARDS["valley"][1][2],"b_1")
+        for y,row in enumerate(board):
+            for x,tile in enumerate(row):
+                self.assertEqual(tile.split("_")[0],board[14-y][14-x].split("_")[0])
+        self.assertEqual(board[12][9],"b_2")
+        self.assertEqual(board[9][11],"b_2")
+
     def test_variant_boards(self):
         from bots.rl.kestrel_bot.evaluate import BOARDS
         self.assertNotEqual(BOARDS["rotate"],BOARDS["mirror"])
