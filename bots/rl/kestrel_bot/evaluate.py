@@ -62,11 +62,17 @@ def match(net,name,seed,seat,limit,board="valley"):
     steps=0
     taken,offered,first,units=Counter(),Counter(),{},Counter()
     captures=Counter()
+    checkpoints=[]
     coverage=TurnCoverage()
     t=perf_counter()
     while not g.game_over and steps<limit:
         if steps%128==0:
             check()
+        if steps%512==0:
+            checkpoints.append(dict(step=steps,round=g.turn_number+1,
+                own=sum(u.player==seat for u in g.units),
+                enemy=sum(u.player!=seat for u in g.units),
+                attacks=taken["attack"],opportunities=offered["attack"]))
         state,slot,_,_=net.act(g)
         indices=state[2]
         kind=KINDS[indices[slot,0]]
@@ -83,7 +89,7 @@ def match(net,name,seed,seat,limit,board="valley"):
             units[TYPES[indices[slot,1]]]+=1
         steps+=1
         respond(g,seat,enemy)
-    return dict(opponent=name,seed=seed,seat=seat,result=outcome(g,seat),
+    return dict(checkpoints=checkpoints,opponent=name,seed=seed,seat=seat,result=outcome(g,seat),
                 taken=dict(taken),offered=dict(offered),first=first,units=dict(units),
                 captures=dict(captures),turns_taken=dict(coverage.taken),turns_offered=dict(coverage.offered),
                 reason=g.end_reason,decisions=steps,round=g.turn_number+1,
