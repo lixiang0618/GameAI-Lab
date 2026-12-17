@@ -19,9 +19,9 @@ def strategy(g, player, rng, focus):
     return policy
 
 
-def duel(seed, seat, focus=None, portfolio=None):
+def duel(seed, seat, focus=None, portfolio=None, opponent_cls=MediumBot):
     g = GameState(np.array(VALLEY,dtype=object), num_players=2, seed=seed,max_turns=None)
-    opponent = MediumBot(g,3-seat,rng=Random(seed+1))
+    opponent = opponent_cls(g,3-seat,rng=Random(seed+1))
     us = (MonteCarloBot(g,seat,seed=seed+101,samples=2,portfolio=portfolio)
           if portfolio else strategy(g,seat,Random(seed+101),focus))
     bots = {seat:us,3-seat:opponent}

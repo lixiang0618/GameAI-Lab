@@ -40,3 +40,14 @@ class PolicyTests(unittest.TestCase):
                 for key in ("seed","seat"):
                     self.assertEqual(r[mode][key],r[opponent][key])
                 self.assertIn(r[mode]["reason"],("elimination","hq_capture"))
+
+    def test_transfer_pairs(self):
+        rows = json.loads((HERE/"transfer_eval.json").read_text())
+        expected = [(name,seed,seat) for name in ("AdvancedBot","MasterBot")
+                    for seed in range(201,206) for seat in (1,2)]
+        self.assertEqual([(r["opponent"],r["seed"],r["seat"]) for r in rows],expected)
+        for r in rows:
+            self.assertIn(r["reason"],("hq_capture","elimination","resign"))
+            self.assertIn(r["outcome"], ("win","loss"))
+            self.assertTrue(set(r["plans"]) <= set(shortlist()))
+            self.assertEqual(r["simulations"] % 6,0)
