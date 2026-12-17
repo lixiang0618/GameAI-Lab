@@ -1,0 +1,159 @@
+[
+  {
+    "seed": 401,
+    "seat": 1,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 481,
+    "actions": 7962,
+    "seconds": 72.523,
+    "unfinished": 4,
+    "simulations": 696,
+    "plans": {
+      "K": 205,
+      "B": 276
+    }
+  },
+  {
+    "seed": 401,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "elimination",
+    "final_round": 249,
+    "actions": 4079,
+    "seconds": 42.909,
+    "unfinished": 6,
+    "simulations": 360,
+    "plans": {
+      "B": 122,
+      "K": 120,
+      "M": 7
+    }
+  },
+  {
+    "seed": 402,
+    "seat": 1,
+    "outcome": "loss",
+    "reason": "hq_capture",
+    "final_round": 51,
+    "actions": 804,
+    "seconds": 7.93,
+    "unfinished": 0,
+    "simulations": 78,
+    "plans": {
+      "K": 9,
+      "B": 37,
+      "M": 5
+    }
+  },
+  {
+    "seed": 402,
+    "seat": 2,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 780,
+    "actions": 13098,
+    "seconds": 129.165,
+    "unfinished": 11,
+    "simulations": 1128,
+    "plans": {
+      "K": 293,
+      "B": 478,
+      "M": 8
+    }
+  },
+  {
+    "seed": 403,
+    "seat": 1,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 359,
+    "actions": 5894,
+    "seconds": 55.736,
+    "unfinished": 6,
+    "simulations": 522,
+    "plans": {
+      "K": 147,
+      "B": 209,
+      "M": 3
+    }
+  },
+  {
+    "seed": 403,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "hq_capture",
+    "final_round": 507,
+    "actions": 8452,
+    "seconds": 84.917,
+    "unfinished": 7,
+    "simulations": 720,
+    "plans": {
+      "K": 222,
+      "B": 285
+    }
+  },
+  {
+    "seed": 404,
+    "seat": 1,
+    "outcome": "open",
+    "reason": null,
+    "final_round": 1190,
+    "actions": 20009,
+    "seconds": 198.603,
+    "unfinished": 23,
+    "simulations": 1716,
+    "plans": {
+      "K": 509,
+      "B": 672,
+      "M": 9
+    }
+  },
+  {
+    "seed": 404,
+    "seat": 2,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 1147,
+    "actions": 19423,
+    "seconds": 195.949,
+    "unfinished": 18,
+    "simulations": 1668,
+    "plans": {
+      "B": 631,
+      "K": 511,
+      "M": 4
+    }
+  },
+  {
+    "seed": 405,
+    "seat": 1,
+    "outcome": "loss",
+    "reason": "elimination",
+    "final_round": 119,
+    "actions": 1985,
+    "seconds": 18.587,
+    "unfinished": 2,
+    "simulations": 174,
+    "plans": {
+      "K": 51,
+      "B": 68
+    }
+  },
+  {
+    "seed": 405,
+    "seat": 2,
+    "outcome": "win",
+    "reason": "hq_capture",
+    "final_round": 154,
+    "actions": 2505,
+    "seconds": 26.731,
+    "unfinished": 3,
+    "simulations": 216,
+    "plans": {
+      "B": 96,
+      "K": 48,
+      "M": 10
+    }
+  }
+]
