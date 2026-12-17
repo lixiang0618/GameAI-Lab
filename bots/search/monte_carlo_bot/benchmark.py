@@ -23,9 +23,11 @@ def evaluate(g):
     print("round",g.turn_number+1,"options",len(bot.report),"leaders",len(bot.leaders),
           "unfinished",sum(c["unfinished"] for c in bot.report.values()),
           "seconds",round(perf_counter()-t,3),selected,flush=True)
+    print("chosen",dict(bot.report[selected]), bot.steps[selected],bot.scores[selected],
+          "distinct scores",len(set(bot.scores.values())),flush=True)
     if len(bot.report)<10:
         for edge,c in bot.report.items():
-            print(edge.kind,edge.unit,edge.dst,dict(c),flush=True)
+            print(edge.kind,edge.unit,edge.dst,dict(c),bot.steps[edge],bot.scores.get(edge),flush=True)
 
 
 def main():

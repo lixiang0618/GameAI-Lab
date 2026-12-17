@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import patch
-from bots.search.monte_carlo_bot import MonteCarloBot, actions
+from bots.search.monte_carlo_bot import MonteCarloBot, actions, utility
 from decision_space.tree import Edge, start
 
 
@@ -34,7 +34,7 @@ class TestFlatMC(unittest.TestCase):
         g = start()
         g.end_turn()
         bot = MonteCarloBot(g,2,samples=1)
-        with patch.object(bot,"rollout",side_effect=lambda e,s: "win" if e.kind=="end_turn" else "loss"):
+        with patch.object(bot,"rollout",side_effect=lambda e,s: ("win" if e.kind=="end_turn" else "loss", 50)):
             self.assertEqual(bot.choose_action().kind,"end_turn")
 
     def test_equal_budget_and_random_ties(self):
@@ -42,7 +42,7 @@ class TestFlatMC(unittest.TestCase):
         first = MonteCarloBot(g,1,samples=2)
         second = MonteCarloBot(g,1,samples=2)
         def result(a,s):
-            return "win" if a.unit=="W" else "loss"
+            return ("win" if a.unit=="W" else "loss"), 50
         with patch.object(first,"rollout",side_effect=result) as roll:
             picks = [first.choose_action() for _ in range(20)]
             self.assertEqual(roll.call_count,280)
@@ -55,6 +55,25 @@ class TestFlatMC(unittest.TestCase):
         b = MonteCarloBot(start(),1,samples=2)
         end = Edge("end_turn")
         with patch("bots.search.monte_carlo_bot.actions",return_value=[end]), \
-             patch.object(b,"rollout",return_value="loss") as roll:
+             patch.object(b,"rollout",return_value=("loss",50)) as roll:
             self.assertEqual(b.choose_action(),end)
             self.assertEqual(roll.call_count,2)
+
+    def test_terminal_values_and_step_cost(self):
+        for result,base in (("win",2),("draw",-1),("loss",-2)):
+            self.assertEqual(utility(result,0),base)
+            self.assertAlmostEqual(utility(result,500),base-0.1)
+            self.assertLess(utility(result,500),utility(result,10))
+        self.assertGreater(utility("win",10**8),utility("draw",1))
+        self.assertGreater(utility("draw",10**8),utility("loss",1))
+
+    def test_short_win_and_exclusion(self):
+        b = MonteCarloBot(start(),1,samples=2)
+        def fake(a,s):
+            if s==19:
+                return "unfinished",5000
+            return "win", 2 if a.kind=="end_turn" else 400
+        with patch.object(b,"rollout",side_effect=fake):
+            selected = b.choose_action()
+        self.assertEqual(selected.kind,"end_turn")
+        self.assertEqual(b.scores[selected],utility("win",2))

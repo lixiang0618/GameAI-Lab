@@ -16,7 +16,7 @@ def main():
     t = perf_counter()
     best = bot.choose_action()
     for a,c in bot.report.items():
-        print(a.unit,a.dst,dict(c))
+        print(a.unit,a.dst,dict(c),bot.scores.get(a))
     print("selected",best,"seconds",round(perf_counter()-t,3))
     play(g,best)
     print("after",g.current_player,g.player_gold,[(u.type,u.x,u.y) for u in g.units])

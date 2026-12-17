@@ -2,6 +2,7 @@
 from collections import Counter
 from dataclasses import replace
 from random import Random
+from math import fsum
 
 from decision_space.tree import choices
 from reinforcetactics.game.bot import AdvancedBot, MasterBot, MediumBot, RandomBot, SimpleBot
@@ -9,6 +10,16 @@ from reinforcetactics.core.actions import ACTOR_KEYS
 
 
 BOTS = {b.__name__: b for b in (SimpleBot, RandomBot, MediumBot, AdvancedBot, MasterBot)}
+
+
+BASE = {"win": 2, "draw": -1, "loss": -2}
+
+
+def utility(outcome, steps, penalty=0.2, scale=500):
+    """Bound the time cost below one point even in a very long game."""
+    if not 0 <= penalty < 1 or not scale > 0 or steps < 0:
+        raise ValueError("Invalid step cost parameters")
+    return BASE[outcome] - penalty * steps / (steps + scale)
 
 
 def actions(g):
@@ -33,12 +44,15 @@ def play(g, edge):
 
 
 class MonteCarloBot:
-    def __init__(self, game, player, samples=4, seed=19, policy="MediumBot", budget=5000):
+    def __init__(self, game, player, samples=4, seed=19, policy="MediumBot", budget=5000,
+                 penalty=0.2, scale=500):
         if samples < 1 or budget < 1 or game.num_players != 2:
             raise ValueError("Expected two players and positive budgets")
         self.game, self.player = game, player
         self.samples, self.seed = samples, seed
         self.policy, self.budget = BOTS[policy], budget
+        self.penalty, self.scale = penalty, scale
+        self.scores, self.steps = {}, {}
         self.report = {}
         self.tie_rng = Random(f"flat-mc:{seed}:{player}")
         self.leaders = ()
@@ -46,20 +60,21 @@ class MonteCarloBot:
     def rollout(self, edge, seed):
         g = self.game.clone_for_search()
         g.rng.seed(3*seed)
+        initial = len(g.action_history)
         play(g, edge)
         bots = {p:self.policy(g, p, rng=Random(3*seed+p)) for p in (1,2)}
         while not g.game_over:
-            if len(g.action_history) >= self.budget:
-                return "unfinished"
+            if len(g.action_history) - initial >= self.budget:
+                return "unfinished", len(g.action_history) - initial
             p = g.current_player
             bots[p].take_turn()
             if not g.game_over and g.current_player == p:
                 raise RuntimeError("Rollout failed to pass control")
         if g.end_reason == "max_turns_draw":
-            return "unfinished"
+            return "unfinished", len(g.action_history) - initial
         if g.winner is None:
-            return "draw"
-        return "win" if g.winner == self.player else "loss"
+            return "draw", len(g.action_history) - initial
+        return ("win" if g.winner == self.player else "loss"), len(g.action_history) - initial
 
     def choose_action(self):
         if self.game.game_over or self.game.current_player != self.player:
@@ -67,15 +82,19 @@ class MonteCarloBot:
         options = actions(self.game)
         self.report = {a: Counter() for a in options}
         self.leaders = ()
+        self.scores = {}
+        self.steps = {a: [] for a in options}
         for a in options:
+            values = []
             for seed in range(self.seed, self.seed+self.samples):
-                self.report[a][self.rollout(a, seed)] += 1
-
-        scores = {}
-        for a, counts in self.report.items():
-            completed = self.samples - counts["unfinished"]
-            if completed:
-                scores[a] = (counts["win"] - counts["loss"]) / completed
+                outcome, steps = self.rollout(a, seed)
+                self.report[a][outcome] += 1
+                if outcome != "unfinished":
+                    self.steps[a].append(steps)
+                    values.append(utility(outcome, steps, self.penalty, self.scale))
+            if values:
+                self.scores[a] = fsum(values) / len(values)
+        scores = self.scores
         if not scores:
             raise RuntimeError("No terminal samples for any candidate")
         maximum = max(scores.values())
