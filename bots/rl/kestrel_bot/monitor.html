@@ -1,0 +1,69 @@
+<!doctype html><html lang="zh"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kestrel · PPO 训练观察</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#162b40;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1140px;margin:auto;padding:26px 20px}header,.flex{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:25px}h2{font-size:17px}small,p,#live{color:#576a7d;font-size:13px}
+section,.card{background:white;border:1px solid #dce3e9;border-radius:15px;padding:18px 21px;margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}b{display:block;font-size:28px;letter-spacing:-.7px}
+select{border:1px solid #cdd7df;border-radius:8px;padding:6px;color:inherit;background:white}
+svg{display:block;width:100%;height:240px}text{font-size:12px;fill:#536779}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:14px}td,th{padding:8px 4px;border-bottom:1px solid #edf0f3}td:first-child,th:first-child{text-align:left}
+#diagnosis{padding:12px 15px;background:#e7f5f2;border-radius:9px;margin-top:12px}
+#tip{min-height:22px;color:#234a66}strong{color:#007d71}em{font-style:normal;color:#bc5d0c}
+@media(max-width:740px){.grid{grid-template-columns:1fr 1fr;gap:7px}main{padding:14px 9px}section,.card{padding:13px 10px}b{font-size:22px}table{font-size:12px}svg{height:205px}}
+</style><main>
+<header><div><small>GAMEAI LAB　 /　 PPO　 /　 CCNU L40S</small><h1>KestrelBot 训练观察</h1></div><div id="live">正在读取远程日志…</div></header>
+<div class="grid" id="cards"></div>
+<section><div class="flex"><h2>训练趋势　<small>Valley · 常规开局</small></h2><div>
+<select id="opp" aria-label="训练对手"><option value="">全部训练对手</option></select>
+<select id="windowSize" aria-label="滚动窗口"><option>20</option><option selected>50</option><option>100</option></select> 局</div></div>
+<p><strong>● 滚动胜率</strong>　<em>● 未决率</em>　横轴为累计决策步数，含迁移前同一分支历史</p>
+<svg id="chart"></svg><p id="tip"></p>
+<p>胜率分母包括胜、平、负和达到续局上限的未决局。排除残局练习、跨批续局和重启丢失的局面。对手构成和自博弈版本会变化。</p>
+</section>
+<section><h2>固定评测 · 是否遇到瓶颈？</h2>
+<div id="diagnosis"></div>
+<p>每个冻结版本在原图与 Simple、Medium、Advanced、骑士优先各打 4 局。相同种子换手，4096 步未结束记未决。只在完成评测后新增记录。</p>
+<table><thead><tr><th>训练步数</th><th>胜</th><th>平</th><th>负</th><th>未决</th><th>胜率</th></tr></thead><tbody id="bench"></tbody></table>
+<p>提示规则：最近三次胜率极差 ≤ 6.25 个百分点时提示趋稳，若均 ≥ 90% 则提示评测可能太容易。最新较上次下降 ≥ 12.5 个百分点时优先提示复测。每组只有 16 局，不能据此断定已到上限。</p></section>
+<section><h2>按对手看最近战绩</h2><p>每个对手独立取最近一个窗口，不随上方对手筛选变化。</p><table><thead><tr><th>对手</th><th>胜</th><th>平</th><th>负</th><th>未决</th><th>胜率</th></tr></thead><tbody id="details"></tbody></table></section>
+<section><h2>运行效率</h2><div id="speed"></div><p>近 50 批平均耗时，其他包含资源检查和保存。每 15 秒查询一次，关掉网页即停止轮询。SSH 连接状态不代表训练进程存活。</p></section>
+</main><script>
+const el=id=>document.getElementById(id),fmt=n=>n.toLocaleString('en-US'),pct=x=>(x*100).toFixed(1)+'%';
+let data,last=0,changed=Date.now();
+const names={K:'骑士优先',self:'自博弈',SimpleBot:'Simple',MediumBot:'Medium',AdvancedBot:'Advanced',RandomBot:'Random'};
+function score(a){let c={win:0,draw:0,loss:0,open:0};for(let g of a)c[g[2]]++;return c}
+function tr(label,c){let n=['win','draw','loss','open'].map(k=>c[k]||0);return '<tr><td>'+label+'</td>'+n.map(v=>'<td>'+v+'</td>').join('')+'<td>'+pct(n[0]/n.reduce((a,b)=>a+b,0))+'</td></tr>'}
+function draw(a,N){
+ const svg=el('chart'),W=svg.clientWidth,H=svg.clientHeight,x0=43,w=W-58,h=H-47;
+ svg.onpointermove=svg.onpointerleave=null;svg.innerHTML='';el('tip').textContent='样本不足，请减小窗口或等待更多对局。';if(a.length<N)return;
+ let pts=[],start=a[N-1][0],end=a.at(-1)[0],out='';
+ for(let i=N-1;i<a.length;i++){let c=score(a.slice(i-N+1,i+1));pts.push([x0+w*(a[i][0]-start)/Math.max(1,end-start),c.win/N,c.open/N,a[i][0]])}
+ for(let i=0;i<=4;i++){let y=15+h*i/4;out+='<path d="M43 '+y+'h'+w+'" stroke="#e4e9ee"/><text x="37" y="'+(y+4)+'" text-anchor="end">'+(100-25*i)+'%</text>'}
+ for(let i=0;i<=3;i++)out+='<text x="'+(x0+w*i/3)+'" y="'+(H-6)+'" text-anchor="'+(i===0?'start':i===3?'end':'middle')+'">'+((start+(end-start)*i/3)/10000).toFixed(1)+'万</text>';
+ for(let k of [1,2]){let d=pts.map(p=>p[0]+','+(15+h*(1-p[k]))).join(' '),color=k===1?'#007d71':'#d37723';
+ out+='<polyline points="'+d+'" fill="none" stroke="'+color+'" stroke-width="2.4"/><circle cx="'+pts.at(-1)[0]+'" cy="'+(15+h*(1-pts.at(-1)[k]))+'" r="4" fill="'+color+'"/>'}
+ svg.innerHTML=out+'<path id="guide" stroke="#8095ac" stroke-dasharray="3 4"/>';
+ function show(p){el('guide').setAttribute('d','M'+p[0]+' 15v'+h);el('tip').textContent=fmt(p[3])+' 步　胜率 '+pct(p[1])+'　未决 '+pct(p[2])+'　· 移动指针查看历史'}
+ show(pts.at(-1));svg.onpointermove=e=>{let x=e.clientX-svg.getBoundingClientRect().left;show(pts.reduce((p,q)=>Math.abs(p[0]-x)<Math.abs(q[0]-x)?p:q))};svg.onpointerleave=()=>show(pts.at(-1))
+}
+function render(){
+ if(!data)return;let {games,bench,latest:r,means:m}=data,N=+el('windowSize').value,o=el('opp').value;
+ let a=games.filter(g=>!o||g[1]===o),b=a.slice(-N),c=score(b),prev=a.slice(-2*N,-N);
+ const card=(label,v,n)=>'<div class="card"><small>'+label+'</small><b>'+v+'</b><small>'+n+'</small></div>';
+ let delta=prev.length===N?((c.win-score(prev).win)*100/N).toFixed(1)+' 个百分点':'样本不足';
+ el('cards').innerHTML=card('累计决策',fmt(r.steps||0),'第 '+fmt(r.update||0)+' 批')+card('近期训练胜率',b.length?pct(c.win/b.length):'—',b.length+' 局 · '+(names[o]||'全部对手'))+card('较前一窗口',delta.split(' ')[0],prev.length===N?'个百分点':'暂无对照')+card('近期未决',c.open+' 局',c.win+' 胜 '+c.draw+' 平 '+c.loss+' 负');
+ draw(a,N);el('details').innerHTML=Object.keys(names).map(k=>{let g=games.filter(x=>x[1]===k).slice(-N);return g.length?tr(names[k],score(g)):''}).join('');
+ el('bench').innerHTML=bench.slice().reverse().map(([s,c])=>tr(fmt(s),c)).join('');
+ let v=bench.slice(-3).map(t=>(t[1].win||0)/16);
+ el('diagnosis').textContent=v.length<3?'可比评测不足三次':Math.max(v[0],v[1])-v[2]>=.125?'建议复测 · 比前两次最高胜率低 '+((Math.max(v[0],v[1])-v[2])*100).toFixed(1)+' 个百分点，先检查未决局。':Math.max(...v)-Math.min(...v)<=.0625?(Math.min(...v)>=.9?'接近评测上限 · 建议换更强对手或新地图。':'近期趋稳 · 可能进入平台期，需要扩大独立测试。'):'最近三次仍有波动，尚无明确平台期信号。';
+ el('speed').textContent='采样 '+m[0]+' s　优化 '+m[1]+' s　其他 '+Math.max(0,m[2]-m[0]-m[1]).toFixed(2)+' s　每批合计 '+m[2]+' s';
+}
+for(let k of Object.keys(names))el('opp').add(new Option(names[k],k));
+async function refresh(){try{data=await(await fetch('/data')).json();if(last!==data.latest.steps){changed=Date.now();last=data.latest.steps}
+ el('live').textContent=data.status+' · '+(data.sync?new Date(data.sync*1000).toLocaleTimeString():'未同步')+(Date.now()-changed>120000?' · 超过 2 分钟无新批次':'');render()
+ }catch(e){el('live').textContent='本机服务异常，请重新启动看板'}finally{setTimeout(refresh,15000)}}
+el('opp').onchange=el('windowSize').onchange=window.onresize=render;refresh()
+</script></html>

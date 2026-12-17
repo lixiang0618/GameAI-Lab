@@ -33,3 +33,7 @@
     .venv/bin/python -u -m bots.rl.kestrel_bot.train --device cuda --branch slow --long-duels --updates 600 --gae-lambda 0.995
 
 远端 Python 3.10 虚拟环境复用系统 torch 2.11.0+cu130，与原本地版本不同。项目虚拟环境使用 tomli、typing_extensions.Self 和 datetime.timezone.utc 补齐上游 Python 3.11 接口。CUDA 已初始化时每次资源检查限制进程 RSS 3 GB、PyTorch reserved 2 GiB，属于轮询保护。下载到本机 outputs/kestrel/ccnu 下，避免覆盖迁移前权重。不要在本机执行训练。
+
+## 本机实时看板
+
+在项目根目录运行 powershell -NoProfile -ExecutionPolicy Bypass -File .\monitor.ps1。服务只监听 http://127.0.0.1:8765/，网页打开时每 15 秒从远端 slow 日志增量同步，关闭网页不会停止训练。连接失败时保留本地缓存。固定评测读取 slow 和 ccnu 下的 dev-步数-4096.json，必须为同一地图、对手和种子。下载冻结权重后可用 python -m bots.rl.kestrel_bot.evaluate --checkpoint ccnu/文件名.pt --limit 4096 更新，需为新文件名保留历史。看板本身不启动评测或训练。远程日志须保持追加，若重建请先归档本地 ccnu/monitor.jsonl。
