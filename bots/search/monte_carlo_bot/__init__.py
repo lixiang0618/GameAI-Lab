@@ -59,16 +59,21 @@ class MonteCarloBot:
             return "draw"
         return "win" if g.winner == self.player else "loss"
 
-    def choose_action(self):
+    def choose_action(self, *, stop_at_ceiling=False, tie_key=None):
         if self.game.game_over or self.game.current_player != self.player:
             raise ValueError("Not this bot's turn")
         options = actions(self.game)
+        if tie_key is not None:
+            options.sort(key=tie_key)
         self.report = {a:Counter() for a in options}
         if len(options) == 1:
             return options[0]
-        for seed in range(self.seed,self.seed+self.samples):
-            for a in options:
+        for a in options:
+            for seed in range(self.seed,self.seed+self.samples):
                 self.report[a][self.rollout(a,seed)] += 1
+            # First maximum wins ties, so later options cannot change this choice.
+            if stop_at_ceiling and self.report[a]["win"] == self.samples:
+                return a
         def score(a):
             c = self.report[a]
             n = self.samples-c["unfinished"]

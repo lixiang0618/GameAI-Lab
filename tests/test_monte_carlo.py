@@ -36,3 +36,12 @@ class TestFlatMC(unittest.TestCase):
         bot = MonteCarloBot(g,2,samples=1)
         with patch.object(bot,"rollout",side_effect=lambda e,s: "win" if e.kind=="end_turn" else "loss"):
             self.assertEqual(bot.choose_action().kind,"end_turn")
+
+    def test_ceiling_keeps_first_tie_and_skips_later_rollouts(self):
+        bot = MonteCarloBot(start(), 1, samples=2)
+        with patch.object(bot, "rollout", side_effect=lambda a,s: "loss" if a.unit=="W" else "win") as roll:
+            expected = bot.choose_action()
+            self.assertEqual(roll.call_count,14)
+            roll.reset_mock()
+            self.assertEqual(bot.choose_action(stop_at_ceiling=True),expected)
+            self.assertEqual(roll.call_count,4)
