@@ -101,7 +101,14 @@ def endgame(seed,seat,name):
 
 
 def continuation_limit(name,long_duels):
-    return 8192 if long_duels and name in ("K","AdvancedBot") else 4096
+    return 8192 if long_duels and name in ("K","AdvancedBot","self") else 4096
+
+
+def position_stats(g,seat):
+    # Log at segment boundaries only. Never feed diagnostics into rewards.
+    return dict(rounds=g.turn_number,
+                units=[sum(u.player==p for u in g.units) for p in (seat,3-seat)],
+                hp=[sum(int(u.health) for u in g.units if u.player==p) for p in (seat,3-seat)])
 
 
 def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=False,league=None):
@@ -162,7 +169,7 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
         ends.append(g.game_over)
         rewards.append(PAYOFF.get(status,0.))
         if g.game_over:
-            completed.append(dict(group=group,version=getattr(snapshot,"version",name),board=board,opponent=name,seat=seat,age=age,finish=warm,result=status))
+            completed.append(dict(position=position_stats(g,seat),group=group,version=getattr(snapshot,"version",name),board=board,opponent=name,seat=seat,age=age,finish=warm,result=status))
             results[status]+=1
             split[("finish:" if warm else "full:")+status]+=1
     with torch.no_grad():
@@ -180,7 +187,7 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
     states,acts,logp,vals=zip(*data)
     adv=gae(rewards,vals,ends,last,lam=lam)
     return (states,torch.tensor(acts),torch.tensor(logp),adv,adv+torch.tensor(vals)),dict(
-        group=group,version=getattr(snapshot,"version",name),board_steps=dict(boards),continuation_limit=limit,practice_pending=due,completed=completed,gae_lambda=lam,outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not g.game_over),continued=continued,retained=retained,age=age)
+        position=position_stats(g,seat),seat=seat,group=group,version=getattr(snapshot,"version",name),board_steps=dict(boards),continuation_limit=limit,practice_pending=due,completed=completed,gae_lambda=lam,outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not g.game_over),continued=continued,retained=retained,age=age)
 
 
 def optimize(net,opt,batch):

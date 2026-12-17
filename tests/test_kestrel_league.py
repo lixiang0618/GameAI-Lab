@@ -71,3 +71,25 @@ class RoundBudgetTests(unittest.TestCase):
             r=match(KestrelBot(),"SimpleBot",54001,seat,100,round_limit=1)
             self.assertEqual((r["stop"],r["result"],r["completed_rounds"]),("rounds","open",1))
             self.assertEqual(r["taken"]["end_turn"],1)
+
+class LongLeagueTests(unittest.TestCase):
+    def test_long_self_play_is_not_a_draw(self):
+        import torch
+        from bots.rl.kestrel_bot import KestrelBot
+        from bots.rl.kestrel_bot.train import collect,setup
+        from bots.rl.kestrel_bot.duel import duel
+        torch.set_num_threads(1)
+        net=KestrelBot()
+        game,_=setup(81,1,"self")
+        carry={"game":(game,1,"self",None,net,4095)}
+        with patch("bots.rl.kestrel_bot.train.check"):
+            _,a=collect(net,net,1,1,carry,long_duels=True)
+            self.assertTrue(a["retained"])
+            carry["game"]=(*carry["game"][:-1],8191)
+            _,b=collect(net,net,3,1,carry,long_duels=True)
+            self.assertFalse(b["retained"])
+            self.assertFalse(b["outcomes"])
+        with patch("bots.rl.kestrel_bot.duel.check"):
+            row=duel(net,net,81,2,8192,"valley",1)
+        self.assertEqual((row["result"],row["stop"],row["position"]["rounds"]),("open","rounds",1))
+        self.assertTrue(all(row["moves"]))

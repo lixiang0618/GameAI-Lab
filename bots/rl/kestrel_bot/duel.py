@@ -7,7 +7,7 @@ import psutil
 import torch
 from . import KestrelBot
 from .evaluate import BOARDS
-from .train import OUT, REV, check, setup, outcome
+from .train import OUT, REV, check, setup, outcome, position_stats
 
 
 def load(path):
@@ -19,19 +19,23 @@ def load(path):
     return net.eval(),ck["steps"]
 
 
-def duel(candidate,reference,seed,seat,limit,board):
+def duel(candidate,reference,seed,seat,limit,board,round_limit=None):
     g,_=setup(seed,seat,"self",BOARDS[board])
     torch.manual_seed(seed)
     moves=[0,0]
-    while not g.game_over:
+    trace=[]
+    while not g.game_over and (round_limit is None or g.turn_number<round_limit):
         p=g.current_player
         if moves[p-1]>=limit:
             break
+        if sum(moves)%512==0:
+            trace.append(dict(moves=moves.copy(),**position_stats(g,seat)))
         if sum(moves)%128==0:
             check()
         (candidate if p==seat else reference).act(g)
         moves[p-1]+=1
-    return dict(seed=seed,seat=seat,result=outcome(g,seat),moves=moves,
+    stop=None if g.game_over else ("rounds" if round_limit and g.turn_number>=round_limit else "decisions")
+    return dict(trace=trace,stop=stop,position=position_stats(g,seat),seed=seed,seat=seat,result=outcome(g,seat),moves=moves,
                 reason=g.end_reason,round=g.turn_number+1)
 
 
@@ -41,10 +45,11 @@ if __name__=="__main__":
     p.add_argument("reference")
     p.add_argument("--first",type=int,default=51001)
     p.add_argument("--pairs",type=int,default=2)
-    p.add_argument("--limit",type=int,default=4096)
+    p.add_argument("--limit",type=int,default=8192)
     p.add_argument("--board",choices=BOARDS,default="valley")
+    p.add_argument("--round-limit",type=int)
     a=p.parse_args()
-    if min(a.pairs,a.limit)<1:
+    if min(a.pairs,a.limit)<1 or (a.round_limit is not None and a.round_limit<1):
         p.error("positive pairs and limit required")
     if os.name=="nt":
         psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
@@ -54,11 +59,13 @@ if __name__=="__main__":
     games=[]
     for seed in range(a.first,a.first+a.pairs):
         for seat in (1,2):
-            games.append(duel(c,r,seed,seat,a.limit,a.board))
-            print(games[-1],flush=True)
+            games.append(duel(c,r,seed,seat,a.limit,a.board,a.round_limit))
+            print({k:v for k,v in games[-1].items() if k!="trace"},flush=True)
     print(Counter(g["result"] for g in games))
     path=OUT/a.candidate
     from hashlib import sha256
     key=sha256(path.read_bytes()+(OUT/a.reference).read_bytes()).hexdigest()[:12]
     report=path.parent/f"duel-{cs}-{rs}-{key}-{a.board}-{a.first}-{a.pairs}-{a.limit}.json"
+    if a.round_limit:
+        report=report.with_name(f"{report.stem}-rounds{a.round_limit}.json")
     report.write_text(json.dumps(dict(**vars(a),games=games),indent=2))

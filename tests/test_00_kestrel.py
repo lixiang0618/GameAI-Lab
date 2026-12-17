@@ -109,7 +109,7 @@ class KestrelTests(unittest.TestCase):
     def test_selective_continuation(self):
         from bots.rl.kestrel_bot.train import continuation_limit
         self.assertEqual(continuation_limit("K",False),4096)
-        self.assertEqual(continuation_limit("self",True),4096)
+        self.assertEqual(continuation_limit("self",True),8192)
         self.assertEqual(continuation_limit("AdvancedBot",True),8192)
         net=KestrelBot()
         with torch.no_grad():

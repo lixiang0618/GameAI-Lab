@@ -4,12 +4,12 @@ import json
 from pathlib import Path
 
 
-def matrix(reports,board="valley",limit=4096):
+def matrix(reports,board="valley",limit=4096,round_limit=None):
     seen={}
     scores=defaultdict(Counter)
     reverse={"win":"loss","loss":"win","draw":"draw","open":"open"}
     for r in reports:
-        if r["board"]!=board or r["limit"]!=limit:
+        if r["board"]!=board or r["limit"]!=limit or r.get("round_limit")!=round_limit:
             continue
         a,b=r["candidate"],r["reference"]
         if a==b:
@@ -39,9 +39,10 @@ if __name__=="__main__":
     p.add_argument("root",type=Path)
     p.add_argument("--board",default="valley")
     p.add_argument("--limit",type=int,default=4096)
+    p.add_argument("--round-limit",type=int)
     a=p.parse_args()
     scores=matrix((json.loads(f.read_bytes()) for f in a.root.rglob("duel-*.json")),
-                  a.board,a.limit)
+                  a.board,a.limit,a.round_limit)
     names=sorted({x for x,y in scores})
     writer=csv.writer(sys.stdout,lineterminator="\n")
     writer.writerow(["W/D/L/Open"]+names)

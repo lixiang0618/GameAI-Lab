@@ -57,3 +57,9 @@ slow/league/运行编号/step数字.pt 每次更新都保留可推理权重，�
 - 归档校验用 python bots/rl/kestrel_bot/audit.py 数据目录 运行编号 首批号 末批号，在远端和本地分别执行并比较 JSON 清单。默认每批 512 步，数据目录须包含 metrics.jsonl 和 league 子目录。
 - python bots/rl/kestrel_bot/matrix.py outputs/kestrel/ccnu 输出历史对战 CSV。行对列按胜/平/负/未决排列，未对战留空。同一路径、座次和种子只计一次，需使用不可变快照路径。不同地图和预算单独生成。
 - --mode progress --limit 8192 --round-limit 200 对 Advanced 和 Master 各测 8 场。以先达到的限制为准，stop 与 completed_rounds 记录未决原因和已完成轮数。原 4096 步结果可用 python -m bots.rl.kestrel_bot.extend ccnu/step3241984.pt ccnu/progress-3241984-4096.json 单独延长未决局。
+
+## 12 月 18 日长局调整
+
+下一次启动训练时 --long-duels 同时覆盖 self、K、AdvancedBot。累计至少 8192 个己方决策后在批末重置，512 步批最多 8703，未决不记平，训练无额外轮数硬截断。position 按己方、对方顺序记录兵数和总 HP 及完整轮次。不得把总兵数当作胜负标签。
+
+duel 默认每方最多 8192 次行动，另加 --round-limit 200 可诊断完整轮预算。矩阵用 --limit 8192，若限定轮次也传相同 --round-limit。旧 4096 步的看板、矩阵和验收单独保留。即使新旧版本直接对战全胜，也须复测历史克制、地图迁移与长局终止率。
