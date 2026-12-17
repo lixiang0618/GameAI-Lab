@@ -104,3 +104,15 @@ class ExtendedLeagueStatsTests(unittest.TestCase):
         result=summarize([row])
         self.assertEqual(result["seats"]["recent"],{"2:win":2,"unknown:open":1})
         self.assertEqual(result["beyond_old_budget"]["recent"],{"win":1,"open":1})
+
+class LeadTests(unittest.TestCase):
+    def test_lead_requires_both_metrics_and_same_game(self):
+        from bots.rl.kestrel_bot.league_stats import summarize
+        rows=[dict(update=i,continued=True,archive="a",group="history",version="v",
+                   cut=True,retained=i<5,age=i*512,continuation_limit=2560,
+                   position=dict(units=[20,5],hp=[200,80]),completed=[]) for i in range(1,6)]
+        self.assertEqual(summarize(rows)["open_lead"],{"own":1})
+        rows[1]["position"]["hp"]=[80,80]
+        self.assertEqual(summarize(rows)["open_lead"],{"neither":1})
+        rows[2]["continued"]=False
+        self.assertEqual(summarize(rows)["open_lead"],{"insufficient":1})

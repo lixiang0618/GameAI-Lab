@@ -4,14 +4,36 @@ import json
 from pathlib import Path
 
 
+def sustained_lead(samples):
+    """Screen for persistent numerical superiority, never adjudicate a game."""
+    if len(samples)<5:
+        return "insufficient"
+    for side,label in enumerate(("own","enemy")):
+        if all(p[k][side]>=2*max(1,p[k][1-side])
+               for p in samples[-5:] for k in ("hp","units")):
+            return label
+    return "neither"
+
+
 def summarize(rows):
     totals=defaultdict(Counter)
     versions=defaultdict(Counter)
     seats=defaultdict(Counter)
     extended=defaultdict(Counter)
+    from collections import deque
+    trail=deque(maxlen=5)
+    lead=Counter()
+    previous=None
     for r in rows:
         if not r.get("archive"):
             continue
+        if not r.get("continued") or r["completed"] or previous!=r.get("update",0)-1:
+            trail.clear()
+        previous=r.get("update")
+        if r.get("position"):
+            trail.append(r["position"])
+        else:
+            trail.clear()
         for g in r["completed"]:
             if not g["finish"]:
                 seats[g["group"]][f'{g.get("seat","unknown")}:{g["result"]}']+=1
@@ -20,12 +42,13 @@ def summarize(rows):
                 totals[g["group"]][g["result"]]+=1
                 versions[g["version"]][g["result"]]+=1
         if r["cut"] and not r["retained"] and r["age"]>=r["continuation_limit"]:
+            lead[sustained_lead(list(trail))]+=1
             seats[r["group"]][f'{r.get("seat","unknown")}:open']+=1
             if r["age"]>4607:
                 extended[r["group"]]["open"]+=1
             totals[r["group"]]["open"]+=1
             versions[r["version"]]["open"]+=1
-    return dict(groups=dict(totals),versions=dict(versions),seats=dict(seats),beyond_old_budget=dict(extended))
+    return dict(open_lead=dict(lead),groups=dict(totals),versions=dict(versions),seats=dict(seats),beyond_old_budget=dict(extended))
 
 
 if __name__=="__main__":
