@@ -58,3 +58,4 @@
 ## 15×15 决策树
 
 [AtlasBot](bots/search/atlas_bot/README.md) 是首个搜索类项目。执行 python -m bots.search.atlas_bot.explore 浏览开局、实战与任意替代分支。当前仅实现决策空间，未加入竞技矩阵。
+查看[静态博弈树图集与首轮全部路径](docs/tree/README.md)。
