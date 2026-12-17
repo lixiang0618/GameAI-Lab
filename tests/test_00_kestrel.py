@@ -35,13 +35,16 @@ class KestrelTests(unittest.TestCase):
         adv=gae([0.,2.,0.],[0.,0.,0.],[False,True,False],1.,gamma=.5,lam=1.)
         self.assertEqual(adv.tolist(),[1.,2.,.5])
 
+    @unittest.skipUnless(torch.cuda.is_available(),"optimizer requires remote CUDA")
     def test_optimizer(self):
-        net=KestrelBot()
+        from copy import deepcopy
+        sampler=KestrelBot()
+        net=deepcopy(sampler).cuda()
         opt=torch.optim.Adam(net.parameters())
         before=net.critic.weight.detach().clone()
         from unittest.mock import patch
         with patch("bots.rl.kestrel_bot.train.check"):
-            data,_=collect(net,None,1,32)
+            data,_=collect(sampler,None,1,32)
         self.assertTrue(torch.isfinite(torch.tensor(optimize(net,opt,data))))
         self.assertFalse(torch.equal(before,net.critic.weight))
 

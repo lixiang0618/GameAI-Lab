@@ -66,13 +66,14 @@ class KestrelBot(nn.Module):
 
     def forward(self,states):
         maps,info,edges = zip(*states)
-        x = self.cnn(torch.stack(maps)).flatten(2).transpose(1,2)
-        ctx = self.context(torch.cat([x.mean(1),x.amax(1),torch.stack(info)],1))
+        device = self.kind.weight.device
+        x = self.cnn(torch.stack(maps).to(device)).flatten(2).transpose(1,2)
+        ctx = self.context(torch.cat([x.mean(1),x.amax(1),torch.stack(info).to(device)],1))
         x = torch.cat([x,x.new_zeros(len(x),1,24)],1)
-        padded = pad_sequence(edges,batch_first=True,padding_value=-1)
+        padded = pad_sequence(edges,batch_first=True,padding_value=-1).to(device)
         mask = padded[:,:,0]<0
         kind,unit,src,dst = padded.clamp_min(0).unbind(2)
-        batch = torch.arange(len(x))[:,None]
+        batch = torch.arange(len(x),device=device)[:,None]
         feat = torch.cat([self.kind(kind),self.unit(unit),x[batch,src],x[batch,dst],
                           ctx[:,None,:].expand(-1,kind.shape[1],-1)],2)
         logits = self.actor(feat).squeeze(-1).masked_fill(mask,-torch.inf)

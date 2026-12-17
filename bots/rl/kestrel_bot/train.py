@@ -1,4 +1,4 @@
-"""Single CPU PPO trainer with bounded batches and atomic update checkpoints."""
+"""Single-process PPO trainer with bounded batches and atomic update checkpoints."""
 import argparse
 from collections import Counter
 from copy import deepcopy
@@ -22,7 +22,9 @@ PAYOFF = {"win":2., "loss":-2., "draw":-1.}
 
 
 def check():
-    if (psutil.virtual_memory().available<1200*1024**2 or psutil.Process().memory_info().rss>850_000_000
+    if torch.cuda.is_initialized() and torch.cuda.memory_reserved()>2*1024**3:
+        raise RuntimeError("CUDA reservation exceeds project budget")
+    if (psutil.virtual_memory().available<1200*1024**2 or psutil.Process().memory_info().rss>(3_000_000_000 if torch.cuda.is_initialized() else 850_000_000)
             or psutil.disk_usage(str(OUT)).free<20*1024**3):
         raise RuntimeError("Low resources. Last complete PPO update retained.")
 
@@ -177,10 +179,14 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
 
 def optimize(net,opt,batch):
     states,acts,old,adv,returns=batch
+    device=next(net.parameters()).device
+    acts,old,adv,returns=(x.to(device) for x in (acts,old,adv,returns))
     adv=(adv-adv.mean())/(adv.std(unbiased=False)+1e-8)
     for _ in range(3):
         for ids in torch.randperm(len(states)).split(32):
-            dist,v=net([states[i] for i in ids.tolist()])
+            subset=[states[i] for i in ids.tolist()]
+            dist,v=net(subset)
+            ids=ids.to(device)
             ratio=(dist.log_prob(acts[ids])-old[ids]).exp()
             actor=-torch.minimum(ratio*adv[ids],ratio.clamp(.8,1.2)*adv[ids]).mean()
             critic=(v-returns[ids]).square().mean()
@@ -192,7 +198,7 @@ def optimize(net,opt,batch):
     return loss.item()
 
 
-def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False):
+def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda"):
     if lr is not None and not 0 < lr < 1:
         raise ValueError("Invalid learning rate")
     if not 0 <= lam <= 1:
@@ -204,7 +210,11 @@ def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False):
     proc=psutil.Process()
     if os.name=="nt":
         proc.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
-    net=KestrelBot()
+    if device!="cuda" or not torch.cuda.is_available():
+        raise RuntimeError("CUDA training required")
+
+    net=KestrelBot().to(device)
+    sampler=deepcopy(net).cpu().eval()
     opt=torch.optim.Adam(net.parameters(),lr=0.0003)
     path=OUT/"latest.pt"
     first=steps=0
@@ -216,7 +226,7 @@ def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False):
         opt.load_state_dict(ck["optimizer"])
         first,steps=ck["update"],ck["steps"]
         if ck["frozen"] is not None:
-            frozen=deepcopy(net).eval()
+            frozen=deepcopy(sampler).eval()
             frozen.load_state_dict(ck["frozen"])
         torch.set_rng_state(ck["rng"])
     # Adam restores its own learning rate, so override only after loading.
@@ -226,9 +236,10 @@ def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False):
     carry={}
     for u in range(first,first+updates):
         t=perf_counter()
+        sampler.load_state_dict(net.state_dict())
         if u and u%20==0:
-            frozen=deepcopy(net).eval()
-        batch,stats=collect(net,frozen,u,n,carry,lam,long_duels,mix_maps)
+            frozen=deepcopy(sampler).eval()
+        batch,stats=collect(sampler,frozen,u,n,carry,lam,long_duels,mix_maps)
         sampled=perf_counter()
         loss=optimize(net,opt,batch)
         trained=perf_counter()
@@ -239,7 +250,7 @@ def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False):
                         rng=torch.get_rng_state(),rev=REV,frozen=frozen.state_dict() if frozen else None),
                    OUT/"latest.tmp")
         os.replace(OUT/"latest.tmp",path)
-        row=dict(update=u+1,steps=steps,lr=opt.param_groups[0]["lr"],loss=loss,collect_s=round(sampled-t,3),
+        row=dict(device=str(next(net.parameters()).device),gpu_peak=torch.cuda.max_memory_allocated(),update=u+1,steps=steps,lr=opt.param_groups[0]["lr"],loss=loss,collect_s=round(sampled-t,3),
                  optimize_s=round(trained-sampled,3),seconds=round(perf_counter()-t,2),
                  rss=proc.memory_info().rss,**stats)
         with (OUT/"metrics.jsonl").open("a") as f:
@@ -255,9 +266,10 @@ if __name__=="__main__":
     p.add_argument("--lr",type=float)
     p.add_argument("--branch",choices=["slow","mixed"])
     p.add_argument("--long-duels",action="store_true")
+    p.add_argument("--device",choices=["cuda"],default="cuda")
     args=p.parse_args()
     if args.branch:
         OUT=OUT/args.branch
         if not (OUT/"latest.pt").is_file():
             p.error("Seed branch/latest.pt with a frozen checkpoint first")
-    run(args.updates,args.steps,args.gae_lambda,args.lr,args.long_duels,args.branch=="mixed")
+    run(args.updates,args.steps,args.gae_lambda,args.lr,args.long_duels,args.branch=="mixed",args.device)

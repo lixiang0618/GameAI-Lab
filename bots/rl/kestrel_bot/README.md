@@ -26,3 +26,10 @@
 - 镜像实验用 --branch mixed --long-duels --gae-lambda 0.995。先将起点复制到新建的 outputs/kestrel/mixed/latest.pt。常规开局按种子约一半水平镜像，练习仍用原图。board_steps 按决策计数，长局占比更高。评测权重路径须带 mixed/ 或 slow/ 前缀。
 - --mode transfer --board rotate --limit 4096 使用 43001–43002 对 Master、固定狂战士换手，地图为 Valley 顺时针旋转 90 度。该组已用于对照，不能作新验收。
 - --board forward 将先手生产点从 (2,1)、(1,2) 分别与 (5,2)、(3,5) 交换，后手中心对称，坐标从零开始。仅用于评测。
+
+## CCNU 远程训练（取代上述本机训练方式）
+仅在授权的 L40S 上训练。进入项目独立目录后使用 .venv/bin/python，先查 nvidia-smi、现有进程及本项目 train.pid，避免重复启动。远程 CPU 执行引擎与冻结采样，CUDA 执行 PPO 更新，每批同步策略。只在服务器运行下列续训参数，并按批次另设日志名，以 nohup、nice 和无缓冲输出后台执行。
+
+    .venv/bin/python -u -m bots.rl.kestrel_bot.train --device cuda --branch slow --long-duels --updates 600 --gae-lambda 0.995
+
+远端 Python 3.10 虚拟环境复用系统 torch 2.11.0+cu130，与原本地版本不同。项目虚拟环境使用 tomli、typing_extensions.Self 和 datetime.timezone.utc 补齐上游 Python 3.11 接口。CUDA 已初始化时每次资源检查限制进程 RSS 3 GB、PyTorch reserved 2 GiB，属于轮询保护。下载到本机 outputs/kestrel/ccnu 下，避免覆盖迁移前权重。不要在本机执行训练。
