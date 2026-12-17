@@ -101,6 +101,8 @@ class LeagueStatsTests(unittest.TestCase):
         self.assertEqual(summarize([row])["versions"],{"old":{"loss":1},"new":{"open":1}})
         row.update(retained=True,completed=[])
         self.assertEqual(summarize([row])["versions"],{})
+        self.assertEqual(summarize([row])["retained_tail"]["version"],"new")
+        self.assertIsNone(summarize([row,dict(row,retained=False)])["retained_tail"])
 
 class MatrixTests(unittest.TestCase):
     def test_swapped_seats_and_duplicate_results(self):

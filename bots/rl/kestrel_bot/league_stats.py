@@ -99,7 +99,15 @@ def summarize(rows):
                 extended[r["group"]]["open"]+=1
             totals[r["group"]]["open"]+=1
             versions[r["version"]]["open"]+=1
-    return dict(credit=credit_stats(rows),lead_segments_by_outcome=dict(conversion),actions_after_lead=dict(actions),open_lead=dict(lead),groups=dict(totals),versions=dict(versions),seats=dict(seats),beyond_old_budget=dict(extended))
+    # The checkpoint does not serialize the carried engine state. A retained
+    # tail may resume in a live process, but is lost on process restart.
+    tail=None
+    if rows and rows[-1].get("archive") and rows[-1].get("retained"):
+        tail={k:rows[-1].get(k) for k in ("update","group","version","age","seat","position")}
+    return dict(retained_tail=tail,credit=credit_stats(rows),
+                lead_segments_by_outcome=dict(conversion),actions_after_lead=dict(actions),
+                open_lead=dict(lead),groups=dict(totals),versions=dict(versions),
+                seats=dict(seats),beyond_old_budget=dict(extended))
 
 
 if __name__=="__main__":
