@@ -18,6 +18,7 @@ LOCK=threading.Lock()
 status="本地快照"
 last_sync=last_try=0
 running=None
+verified=False
 
 
 def read(path):
@@ -39,11 +40,15 @@ def validate(arm,rows):
 
 
 def sync():
-    global status,last_sync,running
+    global status,last_sync,running,verified
     try:
         streams={a:cached(a) for a in ARMS}
         cmd=[f"cd {REMOTE} || exit 1",
-             "if ps -p $(cat compare.pid) -o args= | grep -q bots.rl.kestrel_bot.compare; then echo active; else echo idle; fi"]
+             "if ps -p $(cat compare.pid) -o args= | grep -q bots.rl.kestrel_bot.compare; "
+             "then echo active; else "
+             "log=$(ls -t compare[0-9]*.log | head -1); "
+             "if tail -4 \"$log\" | grep -q '^VERIFIED learned_v1 '; then echo verified; "
+             "else echo idle; fi; fi"]
         for a in ARMS:
             cmd.extend([f"echo ARM-{a}",f"wc -l < {a}/metrics.jsonl",
                         f"sed -n '{len(streams[a])+1},$p' {a}/metrics.jsonl"])
@@ -65,6 +70,7 @@ def sync():
             tmp.replace(path)
         last_sync=time.time()
         running=sections[0].strip()==b"active"
+        verified=sections[0].strip()==b"verified" and len({len(s) for s in streams.values()})==1
         status="SSH 已同步"
     except (OSError,ValueError,KeyError,subprocess.SubprocessError):
         status="同步失败 · 本地缓存"
@@ -147,7 +153,7 @@ def snapshot():
                      signals=sum(r["reward_nonzero"] for r in s[:common]),
                      seconds=round(sum(r["seconds"] for r in s[-30:])/max(1,len(s[-30:])),2))
     reports,duels=evaluations()
-    return dict(status=status,sync=last_sync,running=running,common=2921472+512*common,
+    return dict(status=status,sync=last_sync,running=running,verified=verified,common=2921472+512*common,
                 arms=arms,reports=reports,duels=duels,legacy=benchmarks())
 
 
