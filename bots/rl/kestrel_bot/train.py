@@ -261,7 +261,8 @@ def checkpoint_due(completed,total,interval):
     return completed in (1,total) or completed%interval==0
 
 
-def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda",save_every=1,champion=None):
+def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda",save_every=1,champion=None,
+        league_factory=None):
     if save_every<1:
         raise ValueError("Invalid checkpoint interval")
     if lr is not None and not 0 < lr < 1:
@@ -301,7 +302,7 @@ def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda"
     league=None
     if champion:
         from .league import League
-        league=League(OUT,sampler,champion)
+        league=(league_factory or League)(OUT,sampler,champion)
     carry={}
     version=f"step{steps}.pt"
     shaper=None
@@ -320,6 +321,8 @@ def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda"
             frozen=deepcopy(sampler).eval()
         batch,stats=collect(sampler,frozen,u,n,carry,lam,long_duels,mix_maps,league,
                             finish_reward_v1=OUT.name=="finish" or shaper is not None,shaper=shaper)
+        if league_factory and league:
+            league.observe(stats["completed"])
         sampled=perf_counter()
         loss=optimize(net,opt,batch)
         trained=perf_counter()
