@@ -14,7 +14,7 @@ from arena import new_game
 ROOT = Path(__file__).resolve().parent
 PIN = "77e0a549bfaabc0b6c5803cbbadb8c935c454c71"
 NAMES = dict(create_unit="BUY", move="MOVE", seize="SEIZE", heal="HEAL", cure="CURE")
-BOUNDARIES = {"spell_range":[1,2,3],"cooldown":[0,1,2],"gold": [199,200,201], "points":[4,5,6], "range":[0,1,3,4],
+BOUNDARIES = {"haste_cd":[0,1,2],"haste_range":[0,1,2,3],"spell_range":[1,2,3],"cooldown":[0,1,2],"gold": [199,200,201], "points":[4,5,6], "range":[0,1,3,4],
               "missing":[0,1,7,8], "paralysis":[0,1,2]}
 
 
@@ -22,7 +22,7 @@ def project(g):
     V = {}
     for a in g.units:
         V[a.unit_id] = dict(p=a.player,t=a.type,pos=(a.x,a.y),origin=(a.original_x,a.original_y),
-            hp=a.health,paralysis=a.paralyzed_turns,cooldown=a.paralyze_cooldown,move=a.can_move,act=a.can_attack,
+            hp=a.health,paralysis=a.paralyzed_turns,cooldown=a.paralyze_cooldown,haste_cd=a.haste_cooldown,move=a.can_move,act=a.can_attack,
             moved=a.has_moved,distance=a.distance_moved,haste=a.is_hasted,refreshed=a.haste_refreshed)
     B = {(t.x,t.y):[t.player,t.health,t.regenerating] for row in g.grid.tiles
          for t in row if t.is_capturable()}
@@ -56,7 +56,7 @@ def reference(g,u):
             r = g.seize(a)
             if "damage" in r:
                 event = tuple(r[f] for f in ("damage","remaining_hp","captured","game_over"))
-        elif k in ("HEAL","CURE","PARALYZE"):
+        elif k in ("HEAL","CURE","PARALYZE","HASTE"):
             result = getattr(g,k.lower())(a,units[args[0]])
             if result:
                 event = (result,)
@@ -65,6 +65,28 @@ def reference(g,u):
 
 
 def cases():
+    for key in ("haste_cd","haste_range"):
+        for n in BOUNDARIES[key]:
+            g = new_game(7)
+            a = g.place_unit("S",1,2,1)
+            d = n if key=="haste_range" else 1
+            a.haste_cooldown = n if key=="haste_cd" else 0
+            if d:
+                g.place_unit("W",1+d,2,1)
+            yield g,[("HASTE",0,int(bool(d)))],(key,n)
+    for tag in ("enemy","paralyzed","hasted","moved","wrong","spent"):
+        g = new_game(7)
+        a = g.place_unit("W" if tag=="wrong" else "S",1,2,1)
+        b = g.place_unit("W",2,2,2 if tag=="enemy" else 1)
+        if tag=="paralyzed": b.paralyzed_turns = 1
+        if tag=="hasted": b.is_hasted = True
+        if tag=="spent": a.can_attack = False
+        seq = [("MOVE",1,(3,2))] if tag=="moved" else []
+        yield g,seq+[("HASTE",0,1),("MOVE",1,(2,1))],None
+    g = new_game(7)
+    g.place_unit("S",1,2,1)
+    g.player_gold[1] = 400
+    yield g,[("BUY",1,"W",(1,1)),("HASTE",0,1),("MOVE",1,(2,1)),("BUY",1,"W",(1,1))],None
     for key in ("spell_range","cooldown"):
         for n in BOUNDARIES[key]:
             g = new_game(7)
@@ -145,6 +167,7 @@ def rule_probes(m):
 def evaluate(m):
     counts = Counter()
     errors,seen,covered = [],set(),set()
+    haste_pair = {}
     cooldown_pair = {}
     witnesses,transitions = {},{}
     collisions = []
@@ -168,6 +191,9 @@ def evaluate(m):
                 covered.add(u[0])
             if t==1 and label:
                 seen.add(label)
+            if t==1 and label in (("haste_cd",0),("haste_cd",1)):
+                hidden = deepcopy(before)
+                haste_pair[hidden["V"][0].pop("haste_cd")] = (hidden,event[0])
             if t==1 and label in (("cooldown",0),("cooldown",1)):
                 hidden = deepcopy(before)
                 cooldown_pair[hidden["V"][0].pop("cooldown")] = (hidden,event[0])
@@ -180,7 +206,7 @@ def evaluate(m):
             v = list(x["V"].values())
             checks["invariant"] = (len({a["pos"] for a in v})==len(v)
                 and all(a["pos"] in T and 0<a["hp"]<=g.unit_data[a["t"]]["health"] for a in v)
-                and all(0<=a["cooldown"]<=2 and 0<=a["paralysis"]<=3 for a in v)
+                and all(0<=a["haste_cd"]<=2 and 0<=a["cooldown"]<=2 and 0<=a["paralysis"]<=3 for a in v)
                 and min(x["g"].values())>=0
                 and all(0<row[1]<=g.grid.get_tile(*q).max_health for q,row in x["B"].items())
                 and (event[0] or one==before))
@@ -203,7 +229,7 @@ def evaluate(m):
     union = counts["TP"]+counts["FP"]+counts["FN"]
     # No estimate of global rule coverage until a full rule inventory exists.
     return dict(first_divergence=first_errors,M1=dict(actions=sorted(covered),missing=sorted(inventory-covered),rule_coverage=None),
-        M2=dict(cooldown_counterexample=cd,repeated_pairs=total-len(transitions),collisions=collisions,haste_counterexample=ablation,sufficiency=None),
+        M2=dict(haste_cd_required=haste_pair[0][0]==haste_pair[1][0] and haste_pair[0][1]!=haste_pair[1][1],cooldown_counterexample=cd,repeated_pairs=total-len(transitions),collisions=collisions,haste_counterexample=ablation,sufficiency=None),
         M3=dict(**{k:counts[k] for k in ("TP","FP","FN","TN")},micro_jaccard=counts["TP"]/union),
         M4=[counts["state"],total],M5=[counts["output"],total],
         M6=[counts["exact"],counts["runs"]],M7=[len(seen),sum(map(len,BOUNDARIES.values()))],
@@ -262,7 +288,7 @@ def main():
         exec(block,m)
     for name in ("test_game_rules.py","test_dtfs.py"):
         subprocess.run([sys.executable,"-m","unittest","discover","-s","tests","-p",name],cwd=ROOT,check=True)
-    failed = (not report["M2"]["cooldown_counterexample"] or not all(report["M1"]["buy_probes"].values()) or report["errors"] or report["regression"] or report["M2"]["collisions"]
+    failed = (not report["M2"]["haste_cd_required"] or not report["M2"]["cooldown_counterexample"] or not all(report["M1"]["buy_probes"].values()) or report["errors"] or report["regression"] or report["M2"]["collisions"]
               or not report["mutation_caught"] or not report["M2"]["haste_counterexample"]
               or report["M7"][0]!=report["M7"][1] or report["M4"][1]<79
               or report["M6"][1]<7 or report["M7"][1]<17 or len(report["M1"]["actions"])<7)
