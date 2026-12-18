@@ -141,7 +141,11 @@ def position_stats(g,seat):
                 hp=[sum(int(u.health) for u in g.units if u.player==p) for p in (seat,3-seat)])
 
 
-def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=False,league=None,finish_reward_v1=False):
+def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=False,league=None,
+            finish_reward_v1=False,shaper=None):
+    if shaper is not None and not finish_reward_v1:
+        raise ValueError("Shaping requires the undiscounted finish objective")
+    phi=potential if shaper is None else shaper
     data=[]
     segment=0
     rewards=[]
@@ -195,12 +199,12 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
             respond(g,seat,enemy,snapshot)
         boards[board]+=1
         if finish_reward_v1:
-            before=potential(g,seat)
+            before=phi(g,seat)
         data.append(net.act(g))
         age+=1
         respond(g,seat,enemy,snapshot)
         status=outcome(g,seat)
-        reward,done=(finish_reward(status,age,before,potential(g,seat))
+        reward,done=(finish_reward(status,age,before,0. if g.game_over or age>=8192 else phi(g,seat))
                      if finish_reward_v1 else (PAYOFF.get(status,0.),g.game_over))
         ends.append(done)
         rewards.append(reward)
@@ -226,7 +230,7 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
     states,acts,logp,vals=zip(*data)
     adv=gae(rewards,vals,ends,last,gamma=1. if finish_reward_v1 else .999,lam=lam)
     return (states,torch.tensor(acts),torch.tensor(logp),adv,adv+torch.tensor(vals)),dict(
-        reward_mode="finish_v1" if finish_reward_v1 else "sparse",
+        reward_mode=shaper.mode if shaper is not None else ("finish_v1" if finish_reward_v1 else "sparse"),
         reward_sum=sum(rewards),reward_nonzero=sum(abs(x)>1e-9 for x in rewards),
         segment=None if ends[-1] else action_stats(data[segment:]),
         position=position_stats(g,seat),seat=seat,group=group,version=getattr(snapshot,"version",name),board_steps=dict(boards),continuation_limit=limit,practice_pending=due,completed=completed,gae_lambda=lam,outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not ends[-1]),continued=continued,retained=retained,age=age)
@@ -300,6 +304,12 @@ def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda"
         league=League(OUT,sampler,champion)
     carry={}
     version=f"step{steps}.pt"
+    shaper=None
+    if OUT.name in ("manual_v1","learned_v1","control_v1"):
+        from .potentials import Shaper
+        shaper=Shaper(OUT.name,OUT.parent/"potential_v1"/"outcome.pt")
+        if not path.is_file() or (ck.get("shaping_id")!=shaper.identity and steps!=2921472):
+            raise ValueError("Expected rollback seed or matching reward checkpoint")
     for u in range(first,first+updates):
         t=perf_counter()
         sampler.load_state_dict(net.state_dict())
@@ -308,7 +318,8 @@ def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda"
             league.recent.version=version
         if u and u%20==0:
             frozen=deepcopy(sampler).eval()
-        batch,stats=collect(sampler,frozen,u,n,carry,lam,long_duels,mix_maps,league,finish_reward_v1=OUT.name=="finish")
+        batch,stats=collect(sampler,frozen,u,n,carry,lam,long_duels,mix_maps,league,
+                            finish_reward_v1=OUT.name=="finish" or shaper is not None,shaper=shaper)
         sampled=perf_counter()
         loss=optimize(net,opt,batch)
         trained=perf_counter()
@@ -321,6 +332,7 @@ def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda"
             version=stats["archive"]=league.save(net,steps,u+1)
         if saving:
             torch.save(dict(model=net.state_dict(),optimizer=opt.state_dict(),update=u+1,steps=steps,
+                            shaping_id=shaper.identity if shaper else None,
                             rng=torch.get_rng_state(),rev=REV,frozen=frozen.state_dict() if frozen else None),
                        OUT/"latest.tmp")
             os.replace(OUT/"latest.tmp",path)
@@ -339,14 +351,14 @@ if __name__=="__main__":
     p.add_argument("--steps",type=int,default=512)
     p.add_argument("--gae-lambda",type=float,default=0.98)
     p.add_argument("--lr",type=float)
-    p.add_argument("--branch",choices=["slow","mixed","finish"])
+    p.add_argument("--branch",choices=["slow","mixed","finish","manual_v1","learned_v1","control_v1"])
     p.add_argument("--long-duels",action="store_true")
     p.add_argument("--device",choices=["cuda"],default="cuda")
     p.add_argument("--save-every",type=int,default=1)
     p.add_argument("--champion",help="Enable league with a pinned branch-relative checkpoint")
     args=p.parse_args()
-    if args.branch=="finish" and not (args.long_duels and args.champion):
-        p.error("finish requires --long-duels and --champion")
+    if args.branch in ("finish","manual_v1","learned_v1","control_v1") and not (args.long_duels and args.champion):
+        p.error("finish experiments require --long-duels and --champion")
     if args.branch:
         OUT=OUT/args.branch
         if not (OUT/"latest.pt").is_file():
