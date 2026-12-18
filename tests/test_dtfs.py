@@ -23,3 +23,20 @@ class Differential(unittest.TestCase):
                 expected = seize(project(g, u, t))
                 result = g.seize(u)
                 self.assertEqual((project(g, u, t), result), expected)
+
+    def test_two_step_observation(self):
+        for haste in (False, True):
+            g = new_game(7)
+            u = g.place_unit("W", 6, 3, 1)
+            t = g.grid.get_tile(6, 3)
+            u.health, t.health, u.is_hasted = 5, 10, haste
+            s = project(g, u, t)
+            trajectory = []
+            for _ in range(2):
+                before = s.points
+                s, event = seize(s)
+                actual = g.seize(u)
+                self.assertEqual((s, event), (project(g, u, t), actual))
+                trajectory.append((before, event.get("damage"), s.points, s.done))
+            self.assertEqual(trajectory, [(10, 5, 5, False),
+                                          (5, 5, 50, True) if haste else (5, None, 5, False)])
