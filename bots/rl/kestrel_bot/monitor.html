@@ -36,6 +36,14 @@ details{margin-top:14px;padding:16px 26px;border-radius:14px}summary{cursor:poin
 <svg id="chart" role="img" aria-label="三个方案随训练步数的变化，移动指针查看各组数值"></svg>
 <div id="point"></div><p id="note"></p>
 </section>
+<details open><summary>镜像图 · 同一批对局，调整输入坐标后从 8 胜增至 29 胜</summary>
+<table><thead><tr><th>冻结模型</th><th>原生坐标</th><th>反射坐标</th></tr></thead>
+<tbody>
+<tr><td>稀疏奖励</td><td><meter min="0" max="16" value="4"></meter> 4/16</td><td><meter min="0" max="16" value="15"></meter> 15/16</td></tr>
+<tr><td>总部势差</td><td><meter min="0" max="16" value="4"></meter> 4/16</td><td><meter min="0" max="16" value="14"></meter> 14/16</td></tr>
+</tbody></table>
+<p>种子 57301–57304，双方换手，4096 步。仅翻转模型看到的棋盘和动作坐标，权重不变。24 局未完中，21 局转胜、1 局转负、2 局仍未完。</p>
+</details>
 <details><summary>双图训练 · 镜像图占用两组各 80% 和 90% 的动作预算</summary>
 <table><thead><tr><th>奖励</th><th>镜像图动作占比</th><th>非零奖励次数</th><th>超时局</th></tr></thead>
 <tbody>
