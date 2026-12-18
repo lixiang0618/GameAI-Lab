@@ -9,16 +9,16 @@ ROOT = Path("outputs/kestrel/ccnu")
 CONDITIONS = (("valley", "hq"), ("mirror", "hq"), ("mirror", "reflected"))
 
 
-def reports(arm, first):
+def reports(arm, first, steps=3323904):
     root = ROOT / arm / "control_v1"
     out = {}
     for board, mode in CONDITIONS:
         runs = {}
-        for path in (root / f"{mode}-3323904-{first}").glob(f"{board}-*.json"):
+        for path in (root / f"{mode}-{steps}-{first}").glob(f"{board}-*.json"):
             game = json.loads(path.read_bytes())
             key = (game["opponent"], game["seed"], game["seat"])
             if (key in runs or game["board"] != board
-                    or game["checkpoint"] != f"{arm}/control_v1/step3323904.pt"
+                    or game["checkpoint"] != f"{arm}/control_v1/step{steps}.pt"
                     or game.get("reflected", False) != (mode == "reflected")
                     or not 0 < game["decisions"] <= 4096
                     or game["result"] not in {"win","draw","loss","open"}
@@ -44,8 +44,13 @@ def summarize(rows):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--first", type=int, default=57701)
-    first = parser.parse_args().first
-    base, aligned = (reports(arm, first) for arm in ("defense6412", "aligned6412"))
+    parser.add_argument("--threat", action="store_true")
+    args = parser.parse_args()
+    if args.threat:
+        base, aligned = (reports(f"threat6492/{arm}", args.first, 3364864)
+                         for arm in ("ordinary", "threat"))
+    else:
+        base, aligned = (reports(arm, args.first) for arm in ("defense6412", "aligned6412"))
     for condition in CONDITIONS:
         a, b = base[condition], aligned[condition]
         print(condition, summarize(a), summarize(b))

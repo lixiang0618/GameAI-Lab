@@ -49,6 +49,8 @@ def sync():
              "then echo active; "
              "elif test -s threat6492.pid && ps -p $(cat threat6492.pid) -o args= | grep -q 'threat6492[.]sh'; then "
              "echo threat $(grep -E '^(START |NATIVE |REFLECT |DUEL )' threat6492.log | tail -1); "
+             "elif test -s probe58301.pid && ps -p $(cat probe58301.pid) -o args= | grep -q 'probe58301[.]sh'; then "
+             "echo probe $(grep -E '^(PROBE_START|HISTORY )' probe58301.log | tail -1); "
              "elif test -s confirm57901.pid && ps -p $(cat confirm57901.pid) -o args= | grep -q 'confirm57901[.]sh'; then "
              "echo confirm $(grep -E '^(NATIVE |REFLECT |DUEL )' confirm57901.log | tail -1); "
              "elif test -s aligned6412.pid && ps -p $(cat aligned6412.pid) -o args= | grep -q 'aligned6412[.]sh'; then "
@@ -130,6 +132,8 @@ def sync():
             pilot="统一朝向 · "+("训练中" if running else "直接对战" if b"DUEL" in phase else "冻结评测")
         if phase.startswith(b"confirm"):
             pilot="训练朝向复验 · "+("直接对战" if b"DUEL" in phase else "镜像对齐" if b"REFLECT" in phase else "原生输入")
+        if phase.startswith(b"probe"):
+            pilot="总部防守 · "+("历史版换手" if b"HISTORY" in phase else "同局面复测")
         if phase.startswith(b"threat"):
             running=b"START" in phase
             stage="训练" if running else "直接对战" if b"DUEL" in phase else "换手评测"
