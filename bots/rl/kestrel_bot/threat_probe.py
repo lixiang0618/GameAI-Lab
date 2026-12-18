@@ -1,4 +1,5 @@
 """Paired frozen responses to naturally occurring incursions. No PPO data."""
+import argparse
 import hashlib
 import json
 
@@ -56,16 +57,16 @@ def probe(policy, game, enemy, seat, seed):
                 turns=trace.turns, position=position_stats(game, seat))
 
 
-def run():
+def run(first=FIRST):
     torch.set_num_threads(1)
     source = load(SOURCE)[0]
     models = {arm: load(path)[0] for arm, path in CANDIDATES.items()}
-    dest = OUT/"threat6492"/f"probe-{FIRST}"
+    dest = OUT/"threat6492"/f"probe-{first}"
     dest.mkdir(exist_ok=True)
     for bot in ("K", "B"):
         for seat in (1, 2):
             hits = 0
-            for seed in range(FIRST, FIRST+48):
+            for seed in range(first, first+48):
                 if hits >= 6:
                     break
                 path = dest/f"{bot}-{seat}-{seed}.json"
@@ -95,4 +96,6 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--first", type=int, default=FIRST)
+    run(parser.parse_args().first)

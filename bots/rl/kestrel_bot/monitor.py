@@ -47,6 +47,8 @@ def sync():
         cmd=[f"cd {REMOTE} || exit 1",
              "if ps -p $(cat compare.pid) -o args= | grep -q bots.rl.kestrel_bot.compare; "
              "then echo active; "
+             "elif test -s validate58501.pid && ps -p $(cat validate58501.pid) -o args= | grep -q 'validate58501[.]sh'; then "
+             "echo validate $(grep -E '^(PROBE|NATIVE |REFLECT |HISTORY )' validate58501.log | tail -1); "
              "elif test -s threat6492.pid && ps -p $(cat threat6492.pid) -o args= | grep -q 'threat6492[.]sh'; then "
              "echo threat $(grep -E '^(START |NATIVE |REFLECT |DUEL )' threat6492.log | tail -1); "
              "elif test -s probe58301.pid && ps -p $(cat probe58301.pid) -o args= | grep -q 'probe58301[.]sh'; then "
@@ -132,6 +134,8 @@ def sync():
             pilot="统一朝向 · "+("训练中" if running else "直接对战" if b"DUEL" in phase else "冻结评测")
         if phase.startswith(b"confirm"):
             pilot="训练朝向复验 · "+("直接对战" if b"DUEL" in phase else "镜像对齐" if b"REFLECT" in phase else "原生输入")
+        if phase.startswith(b"validate"):
+            pilot="防守复验 · "+("历史版换手" if b"HISTORY" in phase else "同局面" if b"PROBE" in phase else "完整开局")
         if phase.startswith(b"probe"):
             pilot="总部防守 · "+("历史版换手" if b"HISTORY" in phase else "同局面复测")
         if phase.startswith(b"threat"):

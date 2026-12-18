@@ -36,10 +36,19 @@ details{margin-top:14px;padding:16px 26px;border-radius:14px}summary{cursor:poin
 <svg id="chart" role="img" aria-label="三个方案随训练步数的变化，移动指针查看各组数值"></svg>
 <div id="point"></div><p id="note"></p>
 </section>
+<details open><summary>总部防守 · 20 个相同受侵局面中，专项组多守住 2 次</summary>
+<table><thead><tr><th>场景</th><th>常规训练</th><th>专项训练</th></tr></thead>
+<tbody>
+<tr><td>10 轮内守住总部</td><td><meter min="0" max="20" value="13"></meter> 13/20</td><td><meter min="0" max="20" value="15"></meter> 15/20</td></tr>
+<tr><td>原图胜局</td><td><meter min="0" max="16" value="15"></meter> 15/16</td><td><meter min="0" max="16" value="15"></meter> 15/16</td></tr>
+<tr><td>镜像对齐胜局</td><td><meter min="0" max="16" value="10"></meter> 10/16</td><td><meter min="0" max="16" value="11"></meter> 11/16</td></tr>
+</tbody></table>
+<p>受侵局面中，专项组救回 3 局，另有 1 局从守住变为失守。完整开局与短期防守分开计数。样本较少。</p>
+</details>
 <details><summary>总部防守训练 · 5 次骑士开局中有 3 次从受威胁局面开始</summary>
 <p>两组各训练 40,960 步。专项组额外模拟 5,756 步，从 24 段开局中选出 3 个总部被占的局面，另 2 次从正常开局开始。只有完整对战和同局面复测才能判断防守效果。</p>
 </details>
-<details open><summary>训练朝向对照 · 两轮直接对战各胜 12 局</summary>
+<details><summary>训练朝向对照 · 两轮直接对战各胜 12 局</summary>
 <table><thead><tr><th>评测输入</th><th>原生训练</th><th>统一朝向训练</th></tr></thead>
 <tbody>
 <tr><td>原图</td><td><meter min="0" max="32" value="24"></meter> 24/32</td><td><meter min="0" max="32" value="24"></meter> 24/32</td></tr>
