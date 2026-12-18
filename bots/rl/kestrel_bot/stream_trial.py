@@ -1,0 +1,101 @@
+"""Equal exposure, four persistent streams. Compare update after each vs all streams."""
+import os
+import json
+import pickle
+import math
+import hashlib
+from contextlib import ExitStack
+from concurrent.futures import ProcessPoolExecutor
+import multiprocessing as mp
+from time import perf_counter
+import torch
+from . import train
+from .speed_trial import ROOT, init, sample, unpack
+from .duel import load
+from .threat_trial import PIN
+
+START = 3323904
+
+
+def run(width):
+    if width not in (1, 4):
+        raise ValueError(width)
+    os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+    seed = train.OUT/ROOT/f"step{START}.pt"
+    if not torch.cuda.is_available() or hashlib.sha256(seed.read_bytes()).hexdigest() != PIN:
+        raise RuntimeError("Require CUDA and pinned seed")
+    dest = train.OUT/"streams6492"/f"batch{512*width}"
+    dest.mkdir(parents=True, exist_ok=False)
+    archive = dest/"league"
+    archive.mkdir()
+    net, _ = load(ROOT+seed.name)
+    net.train().cuda()
+    opt = torch.optim.Adam(net.parameters(), lr=1e-5)
+    ck = torch.load(seed, map_location="cpu", weights_only=True)
+    opt.load_state_dict(ck["optimizer"])
+    hashes = {}
+    steps = START
+    ages = [0]*4
+    print("START", width, flush=True)
+    with ExitStack() as stack:
+        workers = [stack.enter_context(ProcessPoolExecutor(1, initializer=init,
+                   mp_context=mp.get_context("spawn"))) for _ in ages]
+        for f in [w.submit(torch.get_num_threads) for w in workers]:
+            if f.result() != 1:
+                raise RuntimeError("Unexpected CPU threads")
+        for block in range(20):
+            for first in range(0,4,width):
+                train.check()
+                start = perf_counter()
+                weights = pickle.dumps({k:v.cpu() for k,v in net.state_dict().items()})
+                jobs = [workers[i].submit(sample, i, block, weights) for i in range(first,first+width)]
+                payloads = [f.result() for f in jobs]
+                batch, digest = unpack(payloads)
+                stats = [pickle.loads(p)[1] for p in payloads]
+                for i,r in enumerate(stats, first):
+                    ages[i] += 512 - sum(g["age"] for g in r["completed"])
+                    if (ages[i] != (r["age"] if r["cut"] else 0)
+                            or r["version"] != "step3241984.pt" or r["gae_lambda"] != .995
+                            or r["reward_nonzero"] != len(r["completed"])):
+                        raise ValueError("Invalid trajectory")
+                mid = perf_counter()
+                torch.manual_seed(71300+(steps-START)//512)
+                loss = train.optimize(net, opt, batch)
+                torch.cuda.synchronize()
+                end = perf_counter()
+                if not math.isfinite(loss):
+                    raise ValueError("Invalid loss")
+                steps += 512*width
+                model = {k:v.cpu() for k,v in net.state_dict().items()}
+                path = archive/f"step{steps}.pt"
+                snap = dict(model=model, steps=steps, rev=train.REV, count_power=0.)
+                torch.save(snap, path)
+                hashes[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+                if first+width == 4:
+                    full = dict(snap, optimizer=opt.state_dict(), rng=torch.get_rng_state(),
+                                shaping_id="control_v1", update=steps//512, width=width,
+                                optimizer_updates=(steps-START)//(512*width), block=block)
+                    torch.save(full, dest/"latest.tmp")
+                    os.replace(dest/"latest.tmp",dest/"latest.pt")
+                row = dict(steps=steps, width=width, first=first, block=block, loss=loss,
+                           device=str(next(net.parameters()).device), digest=digest, lanes=stats,
+                           sample_s=mid-start, update_s=end-mid, save_s=perf_counter()-end)
+                with (dest/"metrics.jsonl").open("a") as f:
+                    print(json.dumps(row, allow_nan=False), file=f)
+                print("UPDATE", width, steps, row["device"], loss, flush=True)
+                del batch,payloads,jobs
+    if steps != 3364864 or len(hashes) != 80//width:
+        raise ValueError("Incomplete stream trial")
+    for name, digest in hashes.items():
+        if hashlib.sha256((archive/name).read_bytes()).hexdigest() != digest:
+            raise ValueError(name)
+    (dest/f"step{steps}.pt").write_bytes((dest/"latest.pt").read_bytes())
+    (dest/"audit.json").write_text(json.dumps(hashes))
+    print("VERIFIED",width,len(hashes),flush=True)
+
+
+if __name__ == "__main__":
+    import sys
+    run(int(sys.argv[1]))
