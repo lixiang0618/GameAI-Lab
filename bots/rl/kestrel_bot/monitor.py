@@ -47,6 +47,8 @@ def sync():
         cmd=[f"cd {REMOTE} || exit 1",
              "if ps -p $(cat compare.pid) -o args= | grep -q bots.rl.kestrel_bot.compare; "
              "then echo active; "
+             "elif test -s rematch59901.pid && ps -p $(cat rematch59901.pid) -o args= | grep -q 'rematch59901[.]sh'; then "
+             "echo rematch $(grep -E '^(DUEL |NATIVE |REFLECT |HISTORY )' rematch59901.log | tail -1); "
              "elif test -s pool6492.pid && ps -p $(cat pool6492.pid) -o args= | grep -q 'pool6492[.]sh'; then "
              "echo pool $(grep -E '^(WAITING|START |VERIFIED |DUEL |NATIVE |REFLECT )' pool6492.log | tail -1); "
              "elif test -s repeat59401.pid && ps -p $(cat repeat59401.pid) -o args= | grep -q 'repeat59401[.]sh'; then "
@@ -134,6 +136,8 @@ def sync():
             pilot=f"{variant} · {stage}"
         if phase.startswith(b"reflect"):
             pilot="镜像坐标复测 · "+("总部势差" if b"hq_v1" in phase else "稀疏奖励" if b"control_v1" in phase else "排队中")
+        if phase.startswith(b"rematch"):
+            pilot="联赛复验 · "+("直接对战" if b"DUEL" in phase else "强旧版换手" if b"HISTORY" in phase else "跨图评测")
         if phase.startswith(b"pool"):
             running=b"START" in phase
             stage=("长局复验中，联赛排队" if b"WAITING" in phase else

@@ -36,12 +36,12 @@ details{margin-top:14px;padding:16px 26px;border-radius:14px}summary{cursor:poin
 <svg id="chart" role="img" aria-label="三个方案随训练步数的变化，移动指针查看各组数值"></svg>
 <div id="point"></div><p id="note"></p>
 </section>
-<details open><summary>对手池实验 · 每组 40,960 步</summary>
-<table><thead><tr><th>组别</th><th>选择对手的方式</th></tr></thead><tbody>
-<tr><td>A · 固定</td><td>骑士策略与历史模型轮换，复用已完成的对照</td></tr>
-<tr><td>B · 均匀</td><td>等概率抽取历史模型</td></tr>
-<tr><td>C · PFSP</td><td>提高难胜模型的抽取概率</td></tr>
-</tbody></table><p>三组均从 3,323,904 步开始。先换手互打，再按相同开局评测。</p></details>
+<details open><summary>对手池首测 · 均匀自博弈 11 胜 5 负</summary>
+<table><thead><tr><th>组别</th><th>互打胜局</th><th>原图</th><th>镜像</th><th>镜像对齐</th></tr></thead><tbody>
+<tr><td>A 固定</td><td><meter max="16" value="4"></meter> 4/16</td><td>12/16</td><td>7/16</td><td>12/16</td></tr>
+<tr><td>B 均匀</td><td><meter max="16" value="11"></meter> 11/16</td><td>13/16</td><td>6/16</td><td>12/16</td></tr>
+<tr><td>C PFSP</td><td><meter max="16" value="8"></meter> 8/16</td><td>13/16</td><td>2/16</td><td>13/16</td></tr>
+</tbody></table><p>A 与 C 互打一局未完。互打上限 8192，地图评测上限 4096。镜像两列复用开局。</p></details>
 <details><summary>长局信用分配 · 两批直接对战 5 胜 9 负 2 未完</summary>
 <table><thead><tr><th>胜局</th><th>常规</th><th>长跨度</th></tr></thead><tbody><tr><td>原图</td><td><meter max="32" value="27"></meter> 27/32</td><td><meter max="32" value="27"></meter> 27/32</td></tr>
 <tr><td>镜像</td><td><meter max="32" value="9"></meter> 9/32</td><td><meter max="32" value="9"></meter> 9/32</td></tr>
