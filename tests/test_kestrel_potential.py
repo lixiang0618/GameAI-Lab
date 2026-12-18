@@ -11,6 +11,16 @@ from bots.rl.kestrel_bot.potential_fit import OutcomeNet, arrays
 
 
 class PotentialTests(unittest.TestCase):
+    def test_win_only_tempo(self):
+        self.assertEqual(Shaper("tempo_v1")(None,1),0.)
+        for age in (1,4096,8192):
+            for result in ("loss","draw","open"):
+                self.assertEqual(finish_reward(result,age,0.,0.,tempo=True),
+                                 finish_reward(result,age,0.,0.))
+            self.assertEqual(finish_reward("win",age,0.,0.),(2.,True))
+        self.assertEqual(finish_reward("win",4096,0.,0.,tempo=True),(2.25,True))
+        self.assertEqual(finish_reward("win",8192,0.,0.,tempo=True),(2.,True))
+
     def test_shared_scale_and_swap(self):
         self.assertEqual(relative(0,0),0)
         self.assertAlmostEqual(relative(900,600,400),300/1900)

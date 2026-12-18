@@ -27,10 +27,11 @@ def potential(game,seat):
     return .2*math.tanh(margin/100.)
 
 
-def finish_reward(status,age,before,after):
+def finish_reward(status,age,before,after,*,tempo=False):
     # Undiscounted potential differences cancel, including the final reset.
     if status!="open":
-        return PAYOFF[status]-before,True
+        bonus=.5*max(0.,1.-age/8192) if tempo and status=="win" else 0.
+        return PAYOFF[status]+bonus-before,True
     if age>=8192:
         return -1.-before,True
     return after-before,False
@@ -208,7 +209,8 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
         age+=1
         respond(g,seat,enemy,snapshot)
         status=outcome(g,seat)
-        reward,done=(finish_reward(status,age,before,0. if g.game_over or age>=8192 else phi(g,seat))
+        reward,done=(finish_reward(status,age,before,0. if g.game_over or age>=8192 else phi(g,seat),
+                                   tempo=getattr(shaper,"mode",None)=="tempo_v1")
                      if finish_reward_v1 else (PAYOFF.get(status,0.),g.game_over))
         ends.append(done)
         rewards.append(reward)
@@ -319,7 +321,7 @@ def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda"
     carry={}
     version=f"step{steps}.pt"
     shaper=None
-    if OUT.name in ("manual_v1","learned_v1","control_v1","hq_v1"):
+    if OUT.name in ("manual_v1","learned_v1","control_v1","hq_v1","tempo_v1"):
         from .potentials import Shaper
         shaper=Shaper(OUT.name,OUT.parent/"potential_v1"/"outcome.pt")
         if not path.is_file() or (ck.get("shaping_id")!=shaper.identity and steps!=2921472):

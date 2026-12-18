@@ -72,11 +72,11 @@ class Shaper:
             # V1: production difference was zero in every labeled frame.
             # Its initial random column therefore carries no learned signal.
             self.net[0].weight[:,NAMES.index("production")].zero_()
-        elif mode not in ("manual_v1","control_v1","hq_v1"):
+        elif mode not in ("manual_v1","control_v1","hq_v1","tempo_v1"):
             raise ValueError(mode)
 
     def __call__(self,g,seat):
-        if self.mode=="control_v1":
+        if self.mode in ("control_v1","tempo_v1"):
             return 0.
         x=features(g,seat)
         if self.mode=="hq_v1":

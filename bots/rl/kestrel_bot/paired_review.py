@@ -9,8 +9,8 @@ ROOT = Path("outputs/kestrel/ccnu")
 CONDITIONS = (("valley", "hq"), ("mirror", "hq"), ("mirror", "reflected"))
 
 
-def reports(arm, first, steps=3323904):
-    root = ROOT / arm / "control_v1"
+def reports(arm, first, steps=3323904, branch="control_v1"):
+    root = ROOT / arm / branch
     out = {}
     for board, mode in CONDITIONS:
         runs = {}
@@ -18,7 +18,7 @@ def reports(arm, first, steps=3323904):
             game = json.loads(path.read_bytes())
             key = (game["opponent"], game["seed"], game["seat"])
             if (key in runs or game["board"] != board
-                    or game["checkpoint"] != f"{arm}/control_v1/step{steps}.pt"
+                    or game["checkpoint"] != f"{arm}/{branch}/step{steps}.pt"
                     or game.get("reflected", False) != (mode == "reflected")
                     or not 0 < game["decisions"] <= 4096
                     or game["result"] not in {"win","draw","loss","open"}
@@ -44,9 +44,14 @@ def summarize(rows):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--first", type=int, default=57701)
-    parser.add_argument("--threat", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--threat", action="store_true")
+    group.add_argument("--tempo", action="store_true")
     args = parser.parse_args()
-    if args.threat:
+    if args.tempo:
+        base = reports("threat6492/ordinary", args.first, 3364864)
+        aligned = reports("tempo6492/ordinary", args.first, 3364864, "tempo_v1")
+    elif args.threat:
         base, aligned = (reports(f"threat6492/{arm}", args.first, 3364864)
                          for arm in ("ordinary", "threat"))
     else:

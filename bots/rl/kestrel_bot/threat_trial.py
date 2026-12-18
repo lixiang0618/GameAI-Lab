@@ -59,24 +59,33 @@ class Threat(Pressure):
         return state if state is not None else train.setup(seed, seat, "K", VALLEY)
 
 
-def run():
+def run(tempo=False):
     seed = SOURCE / "step3323904.pt"
     if not torch.cuda.is_available() or hashlib.sha256(seed.read_bytes()).hexdigest() != PIN:
         raise ValueError("Require CUDA and verified checkpoint")
-    base = ROOT / "threat6492"
+    base = ROOT / ("tempo6492" if tempo else "threat6492")
     base.mkdir(exist_ok=False)
     os.environ["KESTREL_ANCHOR"] = "step3241984.pt"
-    for label, factory in (("ordinary", Pressure), ("threat", Threat)):
-        train.OUT = dest = base / label / "control_v1"
+    arms = (("ordinary", Pressure),) if tempo else (("ordinary", Pressure), ("threat", Threat))
+    for label, factory in arms:
+        mode = "tempo_v1" if tempo else "control_v1"
+        train.OUT = dest = base / label / mode
         dest.mkdir(parents=True)
         for name in ("step1815552.pt", "step3241984.pt", seed.name):
             copy_once(SOURCE/name, dest/name)
-        copy_once(seed, dest/"latest.pt")
+        if tempo:
+            ck = torch.load(seed, map_location="cpu", weights_only=True)
+            if ck["update"] != START or ck["shaping_id"] != "control_v1":
+                raise ValueError("Unexpected tempo fork")
+            with (dest/"latest.pt").open("xb") as f:
+                torch.save(dict(ck, shaping_id=mode), f)
+        else:
+            copy_once(seed, dest/"latest.pt")
         print("START", label, flush=True)
         train.run(END-START, 512, lam=.995, long_duels=True, device="cuda",
                   save_every=4, champion="step1815552.pt", league_factory=factory)
         rows = list(map(json.loads, (dest/"metrics.jsonl").read_text().splitlines()))
-        validate(rows, "control_v1", START+1, END)
+        validate(rows, mode, START+1, END)
         manifest = audit(dest, rows[-1]["archive"].split("/")[1], START+1, END)
         copy_once(dest/"latest.pt", dest/f"step{END*512}.pt")
         with (dest/f"audit{END}.json").open("x") as f:
@@ -85,4 +94,7 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--tempo", action="store_true")
+    run(parser.parse_args().tempo)
