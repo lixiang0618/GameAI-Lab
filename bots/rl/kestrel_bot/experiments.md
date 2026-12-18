@@ -528,3 +528,9 @@ threat6492-eval、probe58301 两包 SHA256 前缀 7e99b625c9ad、ef7bae756da1 �
 
 - end60001.tar SHA256 af1f940dc1cdf02604fdce7109f58fa8c3ca18812bdd252ac994672528b584fe。60001 三组 144 局及 60101 三组 24 局已核对座次和版本。原图胜局 11/11/16，原生镜像 5/3/2，对齐 15/12/14，各 16 局。强旧版胜局 2/5/2，各 8 局，超过 200 轮 3/0/1。详见 D12。
 - streams6492 四路 CUDA 已确认 3328000。先 batch2048 后 batch512，固定 3241984，60201 直接对战，60301 对旧版，60401 跨图。每 2048 步完整保存模型与优化器，未保存运行中的棋局，不能承诺逐动作续接。监控用 ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/streams6492.log"。
+
+### 2026-12-19 03:30 四路首测与复验
+
+- streams6492.tar SHA256 52c1bc3eedb63df54a08ebf613a606781c34b1a2cf174aee8cf119c0d37dbb54，已回收。stream_review.py 核对 100 版 SHA、跨批年龄、奖励、断点与配对。逐路采样/优化/保存 343.27/63.26/31.15 秒，四路 142.16/65.13/17.45 秒。
+- 60201 四路 6 胜 1 负 1 未完，2 局超过 200 轮。60301 对 3241984 逐路 5 胜四路 6 胜。60401 逐路与四路原图共同胜 9 局，四路 6 局更快，决策差中位数 −294。原生镜像丢掉 3 个原胜局。未晋级。
+- 独立冻结复验 60501–60701 已启动。监控用 ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/streamcheck60501.log"。

@@ -36,7 +36,12 @@ details{margin-top:14px;padding:16px 26px;border-radius:14px}summary{cursor:poin
 <svg id="chart" role="img" aria-label="三个方案随训练步数的变化，移动指针查看各组数值"></svg>
 <div id="point"></div><p id="note"></p>
 </section>
-<details open><summary>对强旧版 · 均匀组赢下 5 局，另两组各赢 2 局</summary>
+<details open><summary>四路并行 · 训练计时缩短 49%，直接对战 6 胜 1 负 1 未完</summary>
+<table><thead><tr><th>40,960 步</th><th>采样 + 更新 + 存档</th><th>对强旧版</th><th>原生镜像</th></tr></thead><tbody>
+<tr><td>逐路</td><td><meter max="450" value="437.68"></meter> 438 秒</td><td>5/8</td><td>4/16</td></tr>
+<tr><td>四路</td><td><meter max="450" value="224.74"></meter> 225 秒</td><td>6/8</td><td>1/16</td></tr>
+</tbody></table><p>两组原图均赢 12/16，对齐镜像均赢 13/16。更新间隔不同，计时不含启动、审计和评测。</p></details>
+<details><summary>对强旧版 · 均匀组赢下 5 局，另两组各赢 2 局</summary>
 <table><thead><tr><th>胜局</th><th>固定</th><th>均匀</th><th>PFSP</th></tr></thead><tbody>
 <tr><td>强旧版</td><td>2/8</td><td>5/8</td><td>2/8</td></tr>
 <tr><td>原图</td><td>23/32</td><td>24/32</td><td>29/32</td></tr>
