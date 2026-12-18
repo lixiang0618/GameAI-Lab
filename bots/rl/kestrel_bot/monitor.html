@@ -36,14 +36,14 @@ details{margin-top:14px;padding:16px 26px;border-radius:14px}summary{cursor:poin
 <svg id="chart" role="img" aria-label="三个方案随训练步数的变化，移动指针查看各组数值"></svg>
 <div id="point"></div><p id="note"></p>
 </section>
-<details open><summary>训练朝向对照 · 统一朝向版直接对战 2 胜 6 负</summary>
+<details open><summary>训练朝向对照 · 两轮直接对战各胜 12 局</summary>
 <table><thead><tr><th>评测输入</th><th>原生训练</th><th>统一朝向训练</th></tr></thead>
 <tbody>
-<tr><td>原图</td><td><meter min="0" max="16" value="13"></meter> 13/16</td><td><meter min="0" max="16" value="10"></meter> 10/16</td></tr>
-<tr><td>镜像 · 原生</td><td><meter min="0" max="16" value="6"></meter> 6/16</td><td><meter min="0" max="16" value="3"></meter> 3/16</td></tr>
-<tr><td>镜像 · 对齐</td><td><meter min="0" max="16" value="13"></meter> 13/16</td><td><meter min="0" max="16" value="12"></meter> 12/16</td></tr>
+<tr><td>原图</td><td><meter min="0" max="32" value="24"></meter> 24/32</td><td><meter min="0" max="32" value="24"></meter> 24/32</td></tr>
+<tr><td>镜像 · 原生</td><td><meter min="0" max="32" value="10"></meter> 10/32</td><td><meter min="0" max="32" value="9"></meter> 9/32</td></tr>
+<tr><td>镜像 · 对齐</td><td><meter min="0" max="32" value="29"></meter> 29/32</td><td><meter min="0" max="32" value="25"></meter> 25/32</td></tr>
 </tbody></table>
-<p>对骑士和狂战士，各 16 局，限 4096 步。两版在镜像图推理时对齐坐标都能多赢几局，训练时额外对齐暂未带来提升。</p>
+<p>两轮合计，每格 32 局，限 4096 步。镜像图推理对齐让两版胜局都增加。统一朝向训练版直接对战初测 2 胜 6 负，复验 10 胜 6 负。</p>
 </details>
 <details><summary>朝向复测 · 对齐输入后，64 局中取胜 58 局，未完降至 5 局</summary>
 <table><thead><tr><th>地图与对手</th><th>原生输入</th><th>对齐输入</th></tr></thead>

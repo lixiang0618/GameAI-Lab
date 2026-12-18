@@ -192,8 +192,11 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
             # A separate draw keeps opponent and engine seed sampling unchanged.
             mirrored=mix_maps and not warm and Random(seed+900000).getrandbits(1)
             board="mirror" if mirrored else "valley"
-            g,enemy=(endgame(seed,seat,name) if warm else
-                     setup(seed,seat,name,MIRROR if mirrored else VALLEY))
+            if group=="hq_start":
+                g,enemy=league.start_threat(seed,seat)
+            else:
+                g,enemy=(endgame(seed,seat,name) if warm else
+                         setup(seed,seat,name,MIRROR if mirrored else VALLEY))
             warm=warm and g.turn_number>0
             encounters[("finish:" if warm else "")+name]+=1
             respond(g,seat,enemy,snapshot)
