@@ -36,7 +36,17 @@ details{margin-top:14px;padding:16px 26px;border-radius:14px}summary{cursor:poin
 <svg id="chart" role="img" aria-label="三个方案随训练步数的变化，移动指针查看各组数值"></svg>
 <div id="point"></div><p id="note"></p>
 </section>
-<details open><summary>镜像图 · 调整坐标后，初测 29 胜，独立复验 22 胜</summary>
+<details open><summary>朝向复测 · 对齐输入后，64 局中取胜 58 局，未完降至 5 局</summary>
+<table><thead><tr><th>地图与对手</th><th>原生输入</th><th>对齐输入</th></tr></thead>
+<tbody>
+<tr><td>镜像 · Advanced</td><td><meter min="0" max="16" value="6"></meter> 6/16</td><td><meter min="0" max="16" value="13"></meter> 13/16</td></tr>
+<tr><td>镜像 · Master</td><td><meter min="0" max="16" value="4"></meter> 4/16</td><td><meter min="0" max="16" value="16"></meter> 16/16</td></tr>
+<tr><td>旋转 · Advanced</td><td><meter min="0" max="16" value="3"></meter> 3/16</td><td><meter min="0" max="16" value="14"></meter> 14/16</td></tr>
+<tr><td>旋转 · Master</td><td><meter min="0" max="16" value="9"></meter> 9/16</td><td><meter min="0" max="16" value="15"></meter> 15/16</td></tr>
+</tbody></table>
+<p>两组冻结权重，4096 步，种子 57601–57604。原生 22 胜、42 未完。对齐后 1 局总部失守。只验证了同一地图的镜像及旋转。</p>
+</details>
+<details><summary>镜像图 · 调整坐标后，初测 29 胜，独立复验 22 胜</summary>
 <table><thead><tr><th>冻结模型</th><th>原生坐标</th><th>反射坐标</th></tr></thead>
 <tbody>
 <tr><td>初测 · 稀疏</td><td><meter min="0" max="16" value="4"></meter> 4/16</td><td><meter min="0" max="16" value="15"></meter> 15/16</td></tr>

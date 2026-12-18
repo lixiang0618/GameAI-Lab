@@ -85,8 +85,10 @@ class KestrelBot(nn.Module):
         return Categorical(logits=logits),self.critic(ctx).squeeze(-1)
 
     @torch.no_grad()
-    def act(self,g,greedy=False):
+    def act(self,g,greedy=False,*,transform=None):
         state,edges = encode(g)
+        if transform is not None:
+            state = transform(state)
         dist,value = self([state])
         a = dist.logits.argmax(1) if greedy else dist.sample()
         play(g,edges[a.item()])

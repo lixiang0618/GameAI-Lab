@@ -7,6 +7,21 @@ from bots.rl.kestrel_bot.train import setup, MIRROR, VALLEY
 
 
 class ReflectionTests(unittest.TestCase):
+    def test_rollout_and_bootstrap_share_orientation(self):
+        from bots.rl.kestrel_bot import KestrelBot
+        from bots.rl.kestrel_bot.train import collect
+        from unittest.mock import Mock
+        policy = KestrelBot()
+        game, enemy = setup(23, 1, "K", MIRROR)
+        carry = dict(game=(game, 1, "K", enemy, None, 0), board="mirror")
+        transform = Mock(side_effect=reflect)
+        batch, stats = collect(policy, None, 1, 2, carry=carry, mirror_transform=transform)
+        self.assertEqual(stats["board_steps"], {"mirror": 2})
+        self.assertEqual(transform.call_count, 3)
+        with torch.no_grad():
+            dist, _ = policy(batch[0])
+            torch.testing.assert_close(dist.log_prob(batch[1]), batch[2])
+
     def test_rotated_map_and_legal_edges(self):
         for seat in (1, 2):
             original, rotated = [setup(23, seat, "self", b)[0] for b in (VALLEY, BOARDS["rotate"])]

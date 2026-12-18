@@ -142,7 +142,7 @@ def position_stats(g,seat):
 
 
 def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=False,league=None,
-            finish_reward_v1=False,shaper=None):
+            finish_reward_v1=False,shaper=None,mirror_transform=None):
     if shaper is not None and not finish_reward_v1:
         raise ValueError("Shaping requires the undiscounted finish objective")
     phi=potential if shaper is None else shaper
@@ -200,7 +200,8 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
         boards[board]+=1
         if finish_reward_v1:
             before=phi(g,seat)
-        data.append(net.act(g))
+        transform = mirror_transform if board=="mirror" else None
+        data.append(net.act(g,transform=transform) if transform else net.act(g))
         age+=1
         respond(g,seat,enemy,snapshot)
         status=outcome(g,seat)
@@ -214,7 +215,10 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
             results[status]+=1
             split[("finish:" if warm else "full:")+status]+=1
     with torch.no_grad():
-        last=0. if ends[-1] else net([encode(g)[0]])[1].item()
+        last=0.
+        if not ends[-1]:
+            bootstrap_state=encode(g)[0]
+            last=net([transform(bootstrap_state) if transform else bootstrap_state])[1].item()
     # GAE already bootstraps incomplete segments. Carry only engine state,
     # never stale policy samples. Leave the next curriculum start available.
     limit=8192 if long_duels and group=="recovery" else continuation_limit(name,long_duels)
@@ -262,7 +266,11 @@ def checkpoint_due(completed,total,interval):
 
 
 def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda",save_every=1,champion=None,
-        league_factory=None):
+        league_factory=None,align_mirror=False):
+    mirror_transform=None
+    if align_mirror:
+        from .reflect_eval import reflect
+        mirror_transform=reflect
     if save_every<1:
         raise ValueError("Invalid checkpoint interval")
     if lr is not None and not 0 < lr < 1:
@@ -287,6 +295,8 @@ def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda"
     frozen=None
     if path.exists():
         ck=torch.load(path,map_location="cpu",weights_only=True)
+        if ck.get("align_mirror",False)!=align_mirror:
+            raise ValueError("Checkpoint orientation mismatch")
         assert ck["rev"]==REV
         net.load_state_dict(ck["model"])
         opt.load_state_dict(ck["optimizer"])
@@ -320,7 +330,9 @@ def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda"
         if u and u%20==0:
             frozen=deepcopy(sampler).eval()
         batch,stats=collect(sampler,frozen,u,n,carry,lam,long_duels,mix_maps,league,
-                            finish_reward_v1=OUT.name=="finish" or shaper is not None,shaper=shaper)
+                            finish_reward_v1=OUT.name=="finish" or shaper is not None,shaper=shaper,
+                            mirror_transform=mirror_transform)
+        stats["align_mirror"]=align_mirror
         if league_factory and league:
             league.observe(stats["completed"])
         sampled=perf_counter()
@@ -335,7 +347,7 @@ def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda"
             version=stats["archive"]=league.save(net,steps,u+1)
         if saving:
             torch.save(dict(model=net.state_dict(),optimizer=opt.state_dict(),update=u+1,steps=steps,
-                            shaping_id=shaper.identity if shaper else None,
+                            shaping_id=shaper.identity if shaper else None,align_mirror=align_mirror,
                             rng=torch.get_rng_state(),rev=REV,frozen=frozen.state_dict() if frozen else None),
                        OUT/"latest.tmp")
             os.replace(OUT/"latest.tmp",path)

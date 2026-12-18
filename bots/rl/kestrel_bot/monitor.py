@@ -47,6 +47,8 @@ def sync():
         cmd=[f"cd {REMOTE} || exit 1",
              "if ps -p $(cat compare.pid) -o args= | grep -q bots.rl.kestrel_bot.compare; "
              "then echo active; "
+             "elif test -s aligned6412.pid && ps -p $(cat aligned6412.pid) -o args= | grep -q 'aligned6412[.]sh'; then "
+             "echo aligned $(grep -E '^(START |NATIVE |REFLECT |DUEL )' aligned6412.log | tail -1); "
              "elif test -s orient57601.pid && ps -p $(cat orient57601.pid) -o args= | grep -q 'orient57601[.]sh'; then "
              "echo orient $(grep '^ORIENT ' orient57601.log | tail -1); "
              "elif test -s recheck57401.pid && ps -p $(cat recheck57401.pid) -o args= | grep -q 'recheck57401[.]sh'; then "
@@ -119,6 +121,9 @@ def sync():
             pilot=f"独立复验 · {stage} · "+("总部势差" if b"hq_v1" in phase else "稀疏奖励")
         if phase.startswith(b"orient"):
             pilot="镜像与旋转图复测 · "+("总部势差" if b"hq_v1" in phase else "稀疏奖励")
+        if phase.startswith(b"aligned"):
+            running=b"START" in phase
+            pilot="统一朝向 · "+("训练中" if running else "直接对战" if b"DUEL" in phase else "冻结评测")
         verified=sections[0].strip()==b"verified" and len({len(s) for s in streams.values()})==1
         status="SSH 已同步"
     except (OSError,ValueError,KeyError,subprocess.SubprocessError):
