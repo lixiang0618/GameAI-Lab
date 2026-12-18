@@ -57,20 +57,29 @@ def run(checkpoint, first):
     policy, steps = load(checkpoint)
     root = (OUT / checkpoint).parent / f"reflected-{steps}-{first}"
     root.mkdir(exist_ok=True)
+    from .eval_pool import ordered
+    def play_one(board, bot, seed, seat):
+        observer = HQTrace(Reflected(policy))
+        result = match(observer, bot, seed, seat, 4096, "mirror")
+        result.update(board="mirror", checkpoint=checkpoint, reflected=True,
+                      hq_turns=observer.turns)
+        return result
+
+    jobs = []
+    paths = []
     for bot in ("K", "B"):
         for seed in range(first, first + 4):
             for seat in (1, 2):
                 path = root / f"mirror-{bot}-{seed}-{seat}.json"
                 if path.exists():
                     continue
-                observer = HQTrace(Reflected(policy))
-                result = match(observer, bot, seed, seat, 4096, "mirror")
-                result.update(board="mirror", checkpoint=checkpoint, reflected=True,
-                              hq_turns=observer.turns)
-                temp = path.with_suffix(".tmp")
-                temp.write_text(json.dumps(result))
-                temp.replace(path)
-                print(path.name, result["result"], result["reason"], flush=True)
+                jobs.append(("mirror", bot, seed, seat))
+                paths.append(path)
+    for path, result in zip(paths, ordered(play_one, jobs, first), strict=True):
+        temp = path.with_suffix(".tmp")
+        temp.write_text(json.dumps(result))
+        temp.replace(path)
+        print(path.name, result["result"], result["reason"], flush=True)
 
 
 def orientation_test(checkpoint, first):

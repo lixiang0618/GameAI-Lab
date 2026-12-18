@@ -501,3 +501,9 @@ threat6492-eval、probe58301 两包 SHA256 前缀 7e99b625c9ad、ef7bae756da1 �
 - 已排队，前置 repeat59401 完成后顺序执行。A 复用 threat6492/ordinary/control_v1。B 和 C 分别运行 python -m bots.rl.kestrel_bot.pool_trial uniform 和 pfsp。均从 3323904 到 3364864，80 × 512 步，λ=.995，原图稀疏奖励。启动前已逐字节核对三个输入权重。三组不使用 Beginner、Medium，A 保留 K，B/C 全自博弈。
 - 历史池含 1815552、3241984、3323904 和本分支近期冻结策略，版本相同只算一次。B 等概率，C 对各版本用 (1 + 胜 + 0.5 × 平)/(2 + 已决局数) 估计得分率 p，抽样权重 .05 + (1-p)^2。open 不计，更新结束后统计，choices.jsonl 保存实际概率。近期模型由各组自己产生，权重会分化。短预算可能只有少量终局，需独立复测。
 - 59701 三组两两换手各 8 局，8192 决策。59801 各 48 局原图、镜像、对齐镜像，4096 决策。监控用 ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/pool6492.log"。
+
+### 2026-12-18 四路并行吞吐测试
+
+- CCNU L40S，单 CUDA 学习器，4 个单线程 CPU 采样进程。远端项目根目录运行 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python -m bots.rl.kestrel_bot.speed_trial。3323904 对冻结 3241984，预热后分别串行和并行调度同四条轨迹。每次每路 512 步，跨批延续棋局，两次 PPO 更新，每种调度 4096 步，不保存实验模型。首次普通 CUDA 更新存在末位差异，启用确定性算法后两批采样摘要、动作、优势和末批损失逐批一致。
+- speed2.log SHA256 d9a070a36c168ac3ee563faf8f9159f943f56e5e3ac10742ce36f9735f50b7ef。采样含传输 30.56 → 11.29 秒（2.71 倍），含优化 40.00 → 21.23 秒（1.88 倍）。不含启动、存档和评测。试验每 2048 步更新，不能直接推断线上每 512 步更新的提速或胜率。
+- 远端 .venv/bin/python -m bots.rl.kestrel_bot.eval_speed 对八个短局片段比较原图、对齐镜像和换手，除耗时外记录一致。两次 8.54 → 2.72 秒及 7.42 → 1.99 秒。在 Linux 单线程、未初始化 CUDA 的评测 CLI 中，设置 KESTREL_EVAL_WORKERS=4 或在 outputs/kestrel/eval-workers-{first}.txt 填 4 启用。父进程按原序落盘，默认串行。仅启用 59701 和 59801。现有联赛训练不改更新频率。

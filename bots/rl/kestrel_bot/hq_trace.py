@@ -42,6 +42,15 @@ def main():
     policy, steps = load(args.checkpoint)
     root = (OUT / args.checkpoint).parent / f"hq-{steps}-{args.first}"
     root.mkdir(exist_ok=True)
+    from .eval_pool import ordered
+    def play_one(board, bot, seed, seat):
+        observer = HQTrace(policy)
+        report = match(observer, bot, seed, seat, 4096, board)
+        report.update(board=board, checkpoint=args.checkpoint, hq_turns=observer.turns)
+        return report
+
+    jobs = []
+    paths = []
     for board in ("valley", "mirror"):
         for bot in ("K", "B"):
             for seed in range(args.first, args.first+4):
@@ -49,13 +58,13 @@ def main():
                     path = root / f"{board}-{bot}-{seed}-{seat}.json"
                     if path.exists():
                         continue
-                    observer = HQTrace(policy)
-                    report = match(observer, bot, seed, seat, 4096, board)
-                    report.update(board=board, checkpoint=args.checkpoint, hq_turns=observer.turns)
-                    temp = path.with_suffix(".tmp")
-                    temp.write_text(json.dumps(report))
-                    temp.replace(path)
-                    print(path.name, report["result"], report["reason"], len(observer.turns), flush=True)
+                    jobs.append((board, bot, seed, seat))
+                    paths.append(path)
+    for path, report in zip(paths, ordered(play_one, jobs, args.first), strict=True):
+        temp = path.with_suffix(".tmp")
+        temp.write_text(json.dumps(report))
+        temp.replace(path)
+        print(path.name, report["result"], report["reason"], len(report["hq_turns"]), flush=True)
 
 
 if __name__ == "__main__":

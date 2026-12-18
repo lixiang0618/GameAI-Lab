@@ -75,8 +75,11 @@ if __name__=="__main__":
     schedule=[(seed,seat) for seed in range(a.first,a.first+a.pairs) for seat in (1,2)]
     partial=report.with_suffix(".partial")
     games=completed_prefix(report if report.exists() else partial,vars(a),schedule)
-    for seed,seat in schedule[len(games):]:
-        games.append(duel(c,r,seed,seat,a.limit,a.board,a.round_limit))
+    from .eval_pool import ordered
+    def play_one(seed,seat):
+        return duel(c,r,seed,seat,a.limit,a.board,a.round_limit)
+    for game in ordered(play_one,schedule[len(games):],a.first):
+        games.append(game)
         tmp=report.with_suffix(".tmp")
         tmp.write_text(json.dumps(dict(**vars(a),games=games),indent=2))
         tmp.replace(partial)
