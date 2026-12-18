@@ -39,6 +39,16 @@ def duel(candidate,reference,seed,seat,limit,board,round_limit=None):
                 reason=g.end_reason,round=g.turn_number+1)
 
 
+def completed_prefix(file,settings,schedule):
+    if not file.exists():
+        return []
+    data=json.loads(file.read_text())
+    games=data.pop("games")
+    if data!=settings or [(g["seed"],g["seat"]) for g in games]!=schedule[:len(games)]:
+        raise ValueError("Inconsistent paired duel prefix")
+    return games
+
+
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("candidate")
@@ -56,16 +66,21 @@ if __name__=="__main__":
     torch.set_num_threads(1)
     c,cs=load(a.candidate)
     r,rs=load(a.reference)
-    games=[]
-    for seed in range(a.first,a.first+a.pairs):
-        for seat in (1,2):
-            games.append(duel(c,r,seed,seat,a.limit,a.board,a.round_limit))
-            print({k:v for k,v in games[-1].items() if k!="trace"},flush=True)
-    print(Counter(g["result"] for g in games))
     path=OUT/a.candidate
     from hashlib import sha256
     key=sha256(path.read_bytes()+(OUT/a.reference).read_bytes()).hexdigest()[:12]
     report=path.parent/f"duel-{cs}-{rs}-{key}-{a.board}-{a.first}-{a.pairs}-{a.limit}.json"
     if a.round_limit:
         report=report.with_name(f"{report.stem}-rounds{a.round_limit}.json")
-    report.write_text(json.dumps(dict(**vars(a),games=games),indent=2))
+    schedule=[(seed,seat) for seed in range(a.first,a.first+a.pairs) for seat in (1,2)]
+    partial=report.with_suffix(".partial")
+    games=completed_prefix(report if report.exists() else partial,vars(a),schedule)
+    for seed,seat in schedule[len(games):]:
+        games.append(duel(c,r,seed,seat,a.limit,a.board,a.round_limit))
+        tmp=report.with_suffix(".tmp")
+        tmp.write_text(json.dumps(dict(**vars(a),games=games),indent=2))
+        tmp.replace(partial)
+        print({k:v for k,v in games[-1].items() if k!="trace"},flush=True)
+    if not report.exists():
+        partial.replace(report)
+    print(Counter(g["result"] for g in games))

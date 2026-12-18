@@ -83,3 +83,19 @@ class ExtensionResumeTests(unittest.TestCase):
         for change in (dict(seat=1),dict(checkpoints=[]),dict(decisions=4096)):
             with self.assertRaises(ValueError):
                 resume(dict(data,games=[dict(new,**change)]),"abc",10,8192,[old])
+
+class DuelResumeTests(unittest.TestCase):
+    def test_reject_unpaired_or_different_checkpoint(self):
+        from bots.rl.kestrel_bot.duel import completed_prefix
+        with TemporaryDirectory() as tmp:
+            path=Path(tmp)/"run.partial"
+            settings=dict(candidate="a",reference="b")
+            sequence=[(5,1),(5,2)]
+            self.assertEqual(completed_prefix(path,settings,sequence),[])
+            games=[dict(seed=5,seat=1,result="loss")]
+            path.write_text(json.dumps(dict(**settings,games=games)))
+            self.assertEqual(completed_prefix(path,settings,sequence),games)
+            with self.assertRaises(ValueError):
+                completed_prefix(path,settings,sequence[::-1])
+            with self.assertRaises(ValueError):
+                completed_prefix(path,dict(settings,candidate="c"),sequence)
