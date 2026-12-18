@@ -44,6 +44,27 @@ def matched(root,mode,extended=False):
     return {s:v for s,v in sorted(found.items(),reverse=True) if len(v)==len(ARMS)}
 
 
+def paired_history(root):
+    groups={}
+    for arm in ARMS:
+        for path in root.glob(f"compare-*/{arm}/duel-*-valley-*-1-8192.json"):
+            d=json.loads(path.read_text())
+            games=d["games"]
+            seed=d["first"]
+            candidate=Path(d["candidate"])
+            if (d["board"]!="valley" or d["limit"]!=8192 or d.get("round_limit") is not None
+                or d["pairs"]!=1 or candidate.parent.name!=arm
+                or [(g["seed"],g["seat"]) for g in games]!=[(seed,1),(seed,2)]):
+                continue
+            key=(int(candidate.stem[4:]),d["reference"],seed)
+            group=groups.setdefault(key,{})
+            if group.setdefault(arm,games)!=games:
+                raise ValueError(f"Conflicting duels for {arm} at {key}")
+    for key,group in sorted(groups.items(),reverse=True):
+        if len(group)==len(ARMS):
+            yield key,group
+
+
 def render(root):
     lines=["# KestrelBot 三组冻结评测","",
            "同一步数、同地图 valley、同种子换手。每格为胜 / 平 / 负 / 未完。只展示三组均完成的报告。8192 列表仅替换 4096 预算下未完的对局，同一场不重复计数。",""]
@@ -63,6 +84,20 @@ def render(root):
                         cells.append(" / ".join(str(counts[k]) for k in ("win","draw","loss","open")))
                     lines.append(f"| {step} | {label} | "+" | ".join(cells)+" |")
             lines.append("")
+    history=list(paired_history(root))
+    if history:
+        lines.extend(["## 历史模型换手 · 任一方达到 8192 步即截断","",
+                      "每格依次为结果、轮次、己方与对手 HP。不同种子或对手仅作独立诊断。","",
+                      "| 步数 | 历史对手 | 种子 | 奖励 | 先手 | 后手 |",
+                      "|---:|---|---:|---|---|---|"])
+        for (step,ref,seed),group in history:
+            for arm,label in zip(ARMS,("终局与超时","人工势函数","学习势函数")):
+                cells=[]
+                for g in group[arm]:
+                    hp,enemy=g["position"]["hp"]
+                    cells.append(f"{g['result']} · {g['round']} · {hp}/{enemy}")
+                lines.append(f"| {step} | {ref} | {seed} | {label} | "+" | ".join(cells)+" |")
+        lines.append("")
     return "\n".join(lines)
 
 
