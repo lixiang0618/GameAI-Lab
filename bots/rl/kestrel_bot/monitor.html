@@ -124,7 +124,7 @@ async function refresh(){
   const res=await fetch('/data',{cache:'no-store'});if(!res.ok)throw Error();
   data=await res.json();
   $('live').className=data.running?'on':'';
-  const state=data.running===null?data.status:data.running?'训练中':data.verified?'本批已完成 · 等待续训':'未检测到训练进程';
+  const state=data.pilot?data.pilot:data.running===null?data.status:data.running?'训练中':data.verified?'本批已完成 · 等待续训':'未检测到训练进程';
   $('live').textContent=state+(data.sync?'　'+new Date(data.sync*1000).toLocaleTimeString():'');
   render();
  }catch(e){$('live').textContent='等待同步 · 保留上次数据';$('live').className=''}

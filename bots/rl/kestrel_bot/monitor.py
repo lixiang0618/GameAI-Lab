@@ -19,6 +19,7 @@ status="本地快照"
 last_sync=last_try=0
 running=None
 verified=False
+pilot=""
 
 
 def read(path):
@@ -40,12 +41,17 @@ def validate(arm,rows):
 
 
 def sync():
-    global status,last_sync,running,verified
+    global status,last_sync,running,verified,pilot
     try:
         streams={a:cached(a) for a in ARMS}
         cmd=[f"cd {REMOTE} || exit 1",
              "if ps -p $(cat compare.pid) -o args= | grep -q bots.rl.kestrel_bot.compare; "
-             "then echo active; else "
+             "then echo active; "
+             "elif test -s pilot6454.pid && ps -p $(cat pilot6454.pid) -o args= | grep -q 'pilot6454[.]sh'; then "
+             "if grep -q '^EVAL ' pilot6454.log; then echo testing; "
+             "elif test -s adaptive_v1/control_v1/metrics.jsonl; then "
+             "echo pilot $(wc -l < adaptive_v1/control_v1/metrics.jsonl); "
+             "else echo queued; fi; else "
              "log=$(ls -t compare[0-9]*.log | head -1); "
              "if tail -4 \"$log\" | grep -q '^VERIFIED learned_v1 '; then echo verified; "
              "else echo idle; fi; fi"]
@@ -69,11 +75,16 @@ def sync():
             tmp.write_bytes(b"".join(json.dumps(r).encode()+b"\n" for r in rows))
             tmp.replace(path)
         last_sync=time.time()
-        running=sections[0].strip()==b"active"
+        phase=sections[0].strip()
+        pilot={b"testing":"自适应联赛 · 换手评测中",b"queued":"自适应联赛 · 排队中"}.get(phase,"")
+        if phase.startswith(b"pilot "):
+            pilot=f"自适应联赛 · 训练 {int(phase.split()[1])}/80"
+        running=phase==b"active" or phase.startswith(b"pilot ")
         verified=sections[0].strip()==b"verified" and len({len(s) for s in streams.values()})==1
         status="SSH 已同步"
     except (OSError,ValueError,KeyError,subprocess.SubprocessError):
         status="同步失败 · 本地缓存"
+        pilot=""
         running=None
     finally:
         LOCK.release()
@@ -153,7 +164,7 @@ def snapshot():
                      signals=sum(r["reward_nonzero"] for r in s[:common]),
                      seconds=round(sum(r["seconds"] for r in s[-30:])/max(1,len(s[-30:])),2))
     reports,duels=evaluations()
-    return dict(status=status,sync=last_sync,running=running,verified=verified,common=2921472+512*common,
+    return dict(status=status,sync=last_sync,running=running,pilot=pilot,verified=verified,common=2921472+512*common,
                 arms=arms,reports=reports,duels=duels,legacy=benchmarks())
 
 
