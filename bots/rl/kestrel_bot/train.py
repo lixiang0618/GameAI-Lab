@@ -306,7 +306,7 @@ def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda"
     carry={}
     version=f"step{steps}.pt"
     shaper=None
-    if OUT.name in ("manual_v1","learned_v1","control_v1"):
+    if OUT.name in ("manual_v1","learned_v1","control_v1","hq_v1"):
         from .potentials import Shaper
         shaper=Shaper(OUT.name,OUT.parent/"potential_v1"/"outcome.pt")
         if not path.is_file() or (ck.get("shaping_id")!=shaper.identity and steps!=2921472):

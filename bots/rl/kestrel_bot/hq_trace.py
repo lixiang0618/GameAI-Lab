@@ -36,14 +36,15 @@ class HQTrace:
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("checkpoint")
+    p.add_argument("--first", type=int, default=57101)
     args = p.parse_args()
     torch.set_num_threads(1)
     policy, steps = load(args.checkpoint)
-    root = (OUT / args.checkpoint).parent / f"hq-{steps}-57101"
+    root = (OUT / args.checkpoint).parent / f"hq-{steps}-{args.first}"
     root.mkdir(exist_ok=True)
     for board in ("valley", "mirror"):
         for bot in ("K", "B"):
-            for seed in range(57101, 57105):
+            for seed in range(args.first, args.first+4):
                 for seat in (1, 2):
                     path = root / f"{board}-{bot}-{seed}-{seat}.json"
                     if path.exists():

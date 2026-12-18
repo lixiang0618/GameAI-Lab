@@ -47,6 +47,8 @@ def sync():
         cmd=[f"cd {REMOTE} || exit 1",
              "if ps -p $(cat compare.pid) -o args= | grep -q bots.rl.kestrel_bot.compare; "
              "then echo active; "
+             "elif test -s defense6412.pid && ps -p $(cat defense6412.pid) -o args= | grep -q 'defense6412[.]sh'; then "
+             "echo defense $(grep -E '^(START |TRACE )' defense6412.log | tail -1); "
              "elif test -s hq57101.pid && ps -p $(cat hq57101.pid) -o args= | grep -q 'hq57101[.]sh'; then "
              "echo hq $(grep -E '^(HQ |REMATCH )' hq57101.log | tail -1); "
              "elif test -s formal56101.pid && ps -p $(cat formal56101.pid) -o args= | grep -q 'formal56101[.]sh'; then "
@@ -99,6 +101,11 @@ def sync():
         if phase.startswith(b"hq "):
             pilot="跨图换手复测" if b"REMATCH" in phase else "总部防守诊断 · "+("微调版" if b"anchor_v1" in phase else "原版")
         running=phase==b"active" or phase.startswith((b"pilot ", b"anchor "))
+        if phase.startswith(b"defense"):
+            running=b"START" in phase
+            stage="训练" if running else "换手评测" if b"TRACE" in phase else "启动中"
+            variant="总部势函数" if b"hq_v1" in phase else "稀疏奖励" if b"control_v1" in phase else "双图对照"
+            pilot=f"{variant} · {stage}"
         verified=sections[0].strip()==b"verified" and len({len(s) for s in streams.values()})==1
         status="SSH 已同步"
     except (OSError,ValueError,KeyError,subprocess.SubprocessError):

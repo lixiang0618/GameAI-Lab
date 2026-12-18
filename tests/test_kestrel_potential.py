@@ -34,6 +34,11 @@ class PotentialTests(unittest.TestCase):
         self.assertAlmostEqual(features(g,1)[3],.35)
         g.place_unit("W",x,y,1)
         self.assertGreater(features(g,1)[3],.35)
+        phi=Shaper("hq_v1")
+        self.assertAlmostEqual(phi(g,1),.35*features(g,1)[3])
+        self.assertAlmostEqual(phi(g,1),-phi(g,2))
+        self.assertAlmostEqual(finish_reward("open",1,0.,phi(g,1))[0]+
+                               finish_reward("open",8192,phi(g,1),0.)[0],-1.)
 
     def test_frozen_odd_model_and_rng(self):
         with TemporaryDirectory() as d:
