@@ -63,3 +63,24 @@ slow/league/运行编号/step数字.pt 每次更新都保留可推理权重，�
 下一次启动训练时 --long-duels 同时覆盖 self、K、AdvancedBot。累计至少 8192 个己方决策后在批末重置，512 步批最多 8703，未决不记平，训练无额外轮数硬截断。position 按己方、对方顺序记录兵数和总 HP 及完整轮次。不得把总兵数当作胜负标签。
 
 duel 默认每方最多 8192 次行动，另加 --round-limit 200 可诊断完整轮预算。矩阵用 --limit 8192，若限定轮次也传相同 --round-limit。旧 4096 步的看板、矩阵和验收单独保留。即使新旧版本直接对战全胜，也须复测历史克制、地图迁移与长局终止率。
+
+## 三组 PPO 奖励实验
+
+2026-12-18 用户恢复训练。新主实验仅使用 control_v1、manual_v1、learned_v1。旧 slow 及 finish 只读。统一从 2921472 完整断点开始，gamma 1、GAE lambda 0.995、每组 512 步更新，初始学习率 0.00005。每个分支单独保存历史权重。进程按相同更新预算串行轮换，整局对手按 KESTREL_STRATIFIED 分层，训练轨迹会随策略分化，最终用固定种子换手对比。分段切换不保留在途棋盘，未完成的段尾单列。先导 5706→5710 只校验链路，不用于判断强弱。
+
+远程项目根目录执行只读摘要：
+
+~~~sh
+.venv/bin/python bots/rl/kestrel_bot/compare_status.py
+~~~
+
+latest 是各组最新更新编号，matched 只统计三组都已完成的更新，W/D/L/open 依次为胜、平、负、预算未完。nonzero 是有奖励信号的步数，不是性能指标。旧 8765 看板仍为历史 slow 数据。
+
+首轮 compare5706.log 完成至 5806 后，检查显存、进程及三份 audit5806.json。仅在无其他本项目训练时按吞吐调整后续目标，禁止再次 --init。示例从 5806 续至 5906，使用全新日志：
+
+~~~sh
+nohup nice -n 10 .venv/bin/python -u -m bots.rl.kestrel_bot.compare 5806 5906 > outputs/kestrel/compare5806.log 2>&1 < /dev/null &
+echo $! > outputs/kestrel/compare.pid
+~~~
+
+每段远端执行 .venv/bin/python bots/rl/kestrel_bot/compare_status.py --package 5710 5806 一次。下载 outputs/kestrel/compare-5710-5806.tar 和对应日志到本机 outputs/kestrel/ccnu/compare-5710-5806，校验包摘要并按分支解包。对每个分支复核 audit 和 metrics，冻结评测在各自目录，禁止把相同步数合并。失败重启前检查段内部分进度，未对齐则先独立归档诊断。
