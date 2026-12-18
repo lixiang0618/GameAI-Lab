@@ -1,0 +1,244 @@
+"""Run the executable specification against the pinned engine. No training."""
+from datetime import datetime, timezone
+import hashlib
+import json
+import re
+import subprocess
+import sys
+from collections import Counter
+from copy import deepcopy
+from pathlib import Path
+
+from arena import new_game
+
+ROOT = Path(__file__).resolve().parent
+PIN = "77e0a549bfaabc0b6c5803cbbadb8c935c454c71"
+NAMES = dict(create_unit="BUY", move="MOVE", seize="SEIZE", heal="HEAL", cure="CURE")
+BOUNDARIES = {"gold": [199,200,201], "points":[4,5,6], "range":[0,1,3,4],
+              "missing":[0,1,7,8], "paralysis":[0,1,2]}
+
+
+def project(g):
+    V = {}
+    for a in g.units:
+        V[a.unit_id] = dict(p=a.player,t=a.type,pos=(a.x,a.y),origin=(a.original_x,a.original_y),
+            hp=a.health,paralysis=a.paralyzed_turns,move=a.can_move,act=a.can_attack,
+            moved=a.has_moved,distance=a.distance_moved,haste=a.is_hasted,refreshed=a.haste_refreshed)
+    B = {(t.x,t.y):[t.player,t.health,t.regenerating] for row in g.grid.tiles
+         for t in row if t.is_capturable()}
+    return dict(p=g.current_player,g=dict(g.player_gold),n=g._next_unit_id,B=B,V=V,
+                z=(g.winner,g.end_reason) if g.game_over else None,
+                E=set(g.eliminated_players),enabled=set(g.enabled_units))
+
+
+def reference(g,u):
+    k,i,*args = u
+    units = {v.unit_id:v for v in g.units}
+    event = ()
+    if k == "BUY":
+        t,q = args
+        old = g.player_gold[i]
+        a = g.create_unit(t,*q,player=i)
+        if a:
+            event = (a.unit_id,old-g.player_gold[i],g.player_gold[i])
+    elif k == "RESIGN":
+        if not g.game_over and i not in g.eliminated_players:
+            g.resign(i)
+            event = (i,g.winner)
+    else:
+        a = units[i]
+        q = (a.x,a.y)
+        if k == "MOVE" and g.move_unit(a,*args[0]):
+            event = (q,(a.x,a.y),a.distance_moved)
+        elif k == "CANCEL" and g.cancel_move(a):
+            event = (q,(a.x,a.y))
+        elif k == "SEIZE":
+            r = g.seize(a)
+            if "damage" in r:
+                event = tuple(r[f] for f in ("damage","remaining_hp","captured","game_over"))
+        elif k in ("HEAL","CURE"):
+            result = getattr(g,k.lower())(a,units[args[0]])
+            if result:
+                event = (result,)
+    x = project(g)
+    return x,(int(bool(event)),event,tuple(x[f] for f in ("p","g","B","V","z","E","enabled")))
+
+
+def cases():
+    for n in BOUNDARIES["gold"]:
+        g = new_game(7)
+        g.player_gold[1] = n
+        yield g,[("BUY",1,"W",(1,1))],("gold",n)
+    for n in BOUNDARIES["points"]:
+        for haste in (False,True):
+            g = new_game(7)
+            a = g.place_unit("W",6,3,1)
+            a.health,a.is_hasted = 5,haste
+            g.grid.get_tile(6,3).health = n
+            yield g,[("SEIZE",0),("SEIZE",0)],("points",n)
+    for key in ("range","missing","paralysis"):
+        for n in BOUNDARIES[key]:
+            g = new_game(7)
+            g.place_unit("C",1,2,1)
+            d = n if key=="range" else 1
+            if d:
+                b = g.place_unit("W",1+d,2,1)
+                b.health = 15-n if key=="missing" else 8
+                if key=="paralysis":
+                    b.paralyzed_turns = n
+                    b.can_attack = b.can_move = not n
+            yield g,[("CURE" if key=="paralysis" else "HEAL",0,int(bool(d)))],(key,n)
+    g = new_game(7)
+    g.place_unit("W",2,2,1)
+    yield g,[("MOVE",0,(3,2)),("CANCEL",0),("CANCEL",0),("RESIGN",2),("MOVE",0,(3,2))],None
+    for q in [(x,y) for x in range(8) for y in range(6)]:
+        g = new_game(7)
+        g.place_unit("W",2,2,1)
+        g.place_unit("C",2,1,1)
+        g.place_unit("W",3,2,2)
+        yield g,[("MOVE",0,q)],None
+
+
+def rule_probes(m):
+    """BUY, game_state.py 791-813. Change one factor from a valid purchase."""
+    results = {}
+    for tag in ("running","turn","active","known","enabled","building","owner","empty","funds","exact"):
+        g = new_game(7)
+        p,t,q = 1,"W",(1,1)
+        if tag=="running": g.resign(2)
+        if tag=="turn": p,q = 2,(5,3)
+        if tag=="active": g.eliminated_players.add(1)
+        if tag=="known": t = "?"
+        if tag=="enabled": g.set_enabled_units(["M"])
+        if tag=="building":
+            q = next((a.x,a.y) for row in g.grid.tiles for a in row if a.type=="h" and a.player==1)
+        if tag=="owner": q = (5,3)
+        if tag=="empty": g.place_unit("W",*q,1)
+        if tag=="funds": g.player_gold[1] = 199
+        if tag=="exact": g.player_gold[1] = 200
+        m["T"] = {(a.x,a.y):a.type for row in g.grid.tiles for a in row}
+        u = ("BUY",p,t,q)
+        x = project(g)
+        answer = m["legal"](m["T"],x,u)
+        expected = reference(g,u)
+        results[tag] = answer == bool(expected[1][0]) == (tag=="exact") and m["step"](x,u)==expected
+    return results
+
+
+def evaluate(m):
+    counts = Counter()
+    errors,seen,covered = [],set(),set()
+    witnesses,transitions = {},{}
+    collisions = []
+    first_errors = []
+    for idx,(g,seq,label) in enumerate(cases()):
+        T = m["T"] = {(a.x,a.y):a.type for row in g.grid.tiles for a in row}
+        x = project(g)
+        first = None
+        for t,u in enumerate(seq,1):
+            before = project(g)
+            pred = m["legal"](T,deepcopy(before),u)
+            one,out = m["step"](deepcopy(before),u)
+            x,y = m["step"](x,u)
+            ref,event = reference(g,u)
+            key = (repr(before),u)
+            if transitions.setdefault(key,(ref,event)) != (ref,event):
+                collisions.append([idx,t])
+            counts["steps"] += 1
+            counts[("TN","FP","FN","TP")[2*event[0]+int(pred)]] += 1
+            if event[0] and pred:
+                covered.add(u[0])
+            if t==1 and label:
+                seen.add(label)
+            if label==("points",6) and t==1:
+                hidden = deepcopy(before)
+                bit = hidden["V"][0].pop("haste")
+                witnesses[bit] = (hidden,ref["V"][0]["act"])
+            checks = dict(legal=pred==bool(event[0]),state=one==ref,output=out==event,
+                          trajectory=x==ref and y==event)
+            v = list(x["V"].values())
+            checks["invariant"] = (len({a["pos"] for a in v})==len(v)
+                and all(a["pos"] in T and 0<a["hp"]<=g.unit_data[a["t"]]["health"] for a in v)
+                and min(x["g"].values())>=0
+                and all(0<row[1]<=g.grid.get_tile(*q).max_health for q,row in x["B"].items())
+                and (event[0] or one==before))
+            for k,ok in checks.items():
+                counts[k] += int(ok)
+            if not all(checks.values()):
+                errors.append(dict(case=idx,step=t,command=u,failed=[k for k in checks if not checks[k]],
+                    fields=[k for k in ref if ref[k]!=one.get(k)],expected=repr(event[:2]),got=repr(out[:2])))
+            if not checks["trajectory"] and first is None:
+                first = t
+        if first is not None:
+            first_errors.append([idx,first])
+        if len(seq)>1:
+            counts["runs"] += 1
+            counts["exact"] += int(first is None)
+    ablation = witnesses[0][0]==witnesses[1][0] and witnesses[0][1]!=witnesses[1][1]
+    inventory = {NAMES.get(k,k.upper()) for k in new_game(7).get_legal_actions()} | {"RESIGN","CANCEL","WAIT"}
+    total = counts["steps"]
+    union = counts["TP"]+counts["FP"]+counts["FN"]
+    # No estimate of global rule coverage until a full rule inventory exists.
+    return dict(first_divergence=first_errors,M1=dict(actions=sorted(covered),missing=sorted(inventory-covered),rule_coverage=None),
+        M2=dict(repeated_pairs=total-len(transitions),collisions=collisions,haste_counterexample=ablation,sufficiency=None),
+        M3=dict(**{k:counts[k] for k in ("TP","FP","FN","TN")},micro_jaccard=counts["TP"]/union),
+        M4=[counts["state"],total],M5=[counts["output"],total],
+        M6=[counts["exact"],counts["runs"]],M7=[len(seen),sum(map(len,BOUNDARIES.values()))],
+        M8=[counts["invariant"],total],errors=errors)
+
+
+def main():
+    if not __debug__:
+        raise RuntimeError("Assertions required")
+    pin = subprocess.check_output(["git","-C",str(ROOT/".upstream"),"rev-parse","HEAD"],text=True).strip()
+    if pin!=PIN:
+        raise RuntimeError(pin)
+    doc = (ROOT/"00_DTSS.md").read_text(encoding="utf8")
+    blocks = re.findall(r"```python\n(.*?)```",doc,re.S)
+    if len(blocks)<6:
+        raise RuntimeError("Missing specification or example blocks")
+    m = {}
+    for block in blocks[:3]:
+        exec(block,m)
+    report = evaluate(m)
+    report.update(engine=pin,model_sha256=hashlib.sha256(doc.encode()).hexdigest(),seed=7)
+    report["M1"]["buy_probes"] = rule_probes(m)
+    # Negative control: the equality boundary must catch an incorrect strict comparison.
+    mutant = {}
+    exec("\n".join(blocks[:3]).replace('>= stats[t][0]','> stats[t][0]'),mutant)
+    report["mutation_caught"] = any(e["case"]==1 and "legal" in e["failed"] for e in evaluate(mutant)["errors"])
+    out = ROOT/"outputs/dtss"
+    out.mkdir(parents=True,exist_ok=True)
+    path = out/"latest.json"
+    report["run"] = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    def save(status):
+        report["status"] = status
+        data = json.dumps(report,indent=2)
+        (out/(report["run"]+".json")).write_text(data,encoding="utf8")
+        path.write_text(data,encoding="utf8")
+        return data
+    baseline = out/"last_pass.json"
+    previous = json.loads(baseline.read_text()) if baseline.exists() else None
+    report["regression"] = []
+    if previous:
+        report["previous_run"] = previous["run"]
+        report["regression"] = [k for k in ("M4","M6","M7") if report[k][1]<previous[k][1]]
+        report["regression"] += sorted(set(previous["M1"]["actions"])-set(report["M1"]["actions"]))
+    save("INCOMPLETE")
+    for block in blocks[3:]:
+        exec(block,m)
+    for name in ("test_game_rules.py","test_dtfs.py"):
+        subprocess.run([sys.executable,"-m","unittest","discover","-s","tests","-p",name],cwd=ROOT,check=True)
+    failed = (not all(report["M1"]["buy_probes"].values()) or report["errors"] or report["regression"] or report["M2"]["collisions"]
+              or not report["mutation_caught"] or not report["M2"]["haste_counterexample"]
+              or report["M7"][0]!=report["M7"][1] or report["M4"][1]<79
+              or report["M6"][1]<7 or report["M7"][1]<17 or len(report["M1"]["actions"])<7)
+    data = save("FAIL" if failed else "PASS_SCOPED")
+    if not failed:
+        baseline.write_text(data,encoding="utf8")
+    print(data[:2000])
+    return int(bool(failed))
+
+
+if __name__=="__main__":
+    sys.exit(main())
