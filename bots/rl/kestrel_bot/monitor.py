@@ -47,6 +47,8 @@ def sync():
         cmd=[f"cd {REMOTE} || exit 1",
              "if ps -p $(cat compare.pid) -o args= | grep -q bots.rl.kestrel_bot.compare; "
              "then echo active; "
+             "elif test -s hq57101.pid && ps -p $(cat hq57101.pid) -o args= | grep -q 'hq57101[.]sh'; then "
+             "echo hq $(grep -E '^(HQ |REMATCH )' hq57101.log | tail -1); "
              "elif test -s formal56101.pid && ps -p $(cat formal56101.pid) -o args= | grep -q 'formal56101[.]sh'; then "
              "echo formal $(grep -E '^(CHAMPION|BASELINE) ' formal56101.log | tail -1); "
              "elif test -s anchor6332.pid && ps -p $(cat anchor6332.pid) -o args= | grep -q 'anchor6332[.]sh'; then "
@@ -94,6 +96,8 @@ def sync():
             candidate="微调版" if b"anchor_v1" in phase else "原版"
             stage="冠军换手" if b"CHAMPION" in phase else "基线复验" if b"repeat" in phase else "基线初验"
             pilot=f"正式评测 · {candidate} · {stage}"
+        if phase.startswith(b"hq "):
+            pilot="跨图换手复测" if b"REMATCH" in phase else "总部防守诊断 · "+("微调版" if b"anchor_v1" in phase else "原版")
         running=phase==b"active" or phase.startswith((b"pilot ", b"anchor "))
         verified=sections[0].strip()==b"verified" and len({len(s) for s in streams.values()})==1
         status="SSH 已同步"
