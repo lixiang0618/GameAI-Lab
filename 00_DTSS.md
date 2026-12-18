@@ -1,6 +1,6 @@
 # TempoForge DTSS · 逐动作状态转移与输出函数
 
-一次调用 `next_state, output = step(state, command)`。以下定义标准双人无雾下的 **购买、移动、撤销移动、占领、投降**。未定义的战斗、技能、回合结算和等待会显式报错。五个动作均不抽随机数。
+一次调用 `next_state, output = step(state, command)`。以下定义标准双人无雾下的 **购买、移动、撤销移动、占领、投降、治疗、解除麻痹**。未定义的战斗、其他技能、回合结算和等待会显式报错。七个动作均不抽随机数。
 
 | 输入 u | 允许条件（详见下方代码） | δ 写入的状态 | λ 返回的事件 |
 |---|---|---|---|
@@ -8,6 +8,8 @@
 | MOVE(i,q) | 有移动权，空终点在可达集合内 | 坐标、已移动位、移动权、冲锋距离、刷新位 | 起点、终点、冲锋距离 |
 | SEIZE(i) | 有行动权，脚下是非己方建筑 | 建筑点数、归属、恢复位、终局、行动权限 | 伤害、结算后点数、是否转属、是否获胜 |
 | CANCEL(i) | 本人已移动、仍有行动权、原点无其他单位 | 回原位，恢复移动权，清除已移动位和距离 | 撤销前后位置 |
+| HEAL(i,j) | 牧师治疗受伤友军 | 增加目标血量，消耗施法者行动 | 实际恢复量 |
+| CURE(i,j) | 牧师解除友军麻痹 | 清计时、开放目标两项权限，消耗施法者行动 | 成功位 |
 | RESIGN(p) | 玩家在局且尚未终局 | 移除该方单位、标记淘汰、对手胜 | 投降方、胜方 |
 
 ## 从原始规则反查函数
@@ -24,8 +26,11 @@
 | 135–138、145 | 初金 250，己方空兵营，扣费 | initial、legal、step.BUY 已写 |
 | 140–144、284–287 | 先手首回合跳过；之后依序更新计时、权限、收入、付费治疗、换方衔接 | 缺 END_TURN，含轮次上限平局分支 |
 | 149–158、299–302 | 敌方、射程、防御减伤封顶、存活反击、反击射程与兵种、麻痹禁止、0.8 取整 | 缺 ATTACK 和反击 |
-| 162–169 | 麻痹射程、重复施放、冷却、写入 3、受害方回合开始递减、解麻痹恢复行动 | 缺 PARALYZE、CURE 和计时；legal 仅检查现有麻痹 |
-| 170–174 | 友方距离 1–3，治疗 7，不超满血 | 缺 HEAL |
+| 162–169 | 麻痹射程、重复施放、冷却、写入 3、受害方回合开始递减、解麻痹恢复行动 | 缺 PARALYZE 和计时；CURE 已写 |
+| 21、52、171 | 牧师、在场存活友方、曼哈顿距离 1–3 | legal，共用守卫，测试距离 0、1、3、4 |
+| 172–173 | 只治疗受伤者，实际增量至多 7 | step.HEAL，测试缺 0、1、7、8 点 |
+| 167、21 | 仅解除麻痹，目标即刻恢复移动与行动 | step.CURE，测试满血麻痹与受伤未麻痹 |
+| 177、302 | 施法消耗行动，旧加速位决定刷新 | consume，测试加速位 0 和 1 |
 | 175–180 | 本人其他单位、距离 1–2、非麻痹、用过行动时立即刷新、冷却 2 | 缺 HASTE 和 WAIT，SEIZE 仅实现消耗加速 |
 | 181–190 | 攻防增益可自施，距离 0–2，持续 3，冷却 2，伤害倍率 1.5 或 0.5 | 缺两种增益及战斗应用 |
 | 193–205、208–219 | 骑士位移至少 3；盗贼侧击、反击闪避 15% 或森林 30%；山地弓手射程 | MOVE 仅记录位移，缺伤害、射程和随机源推进 |
@@ -40,6 +45,14 @@
 - _may_act 检查终局、在场、行动方、存活、麻痹、对应权限和动作专属条件。CANCEL 单独走 can_cancel_move，不能套用移动权判断。
 - CANCEL 成功时 (位置,移动权,已移动,距离)′=(原点,1,0,0)。无雾下无需最近一步。日志不在观测域内。
 - RESIGN 允许显式指定仍在局的另一方。E′=E∪{p}，删除 p 的所有单位，胜方为 3−p。README 概述称建筑中立化，但 _eliminate_player 仅在仍有多个阵营继续对战时执行中立化。实测 new_game(7) 中 2 方投降后 (6,3) 总部仍属 2。此处以双人终局实际状态为准。
+
+## 牧师的两种输入
+
+README 165、180，rules.py 177–178、199–200，legal_actions.py 187–192、214–218，mechanics.py 220–234、606–626，game_state.py 1211–1236。通过公共行动守卫后还要求施法者 i 为 C，目标 j 在场、同方、存活，且 $1\leq \|q_i-q_j\|_1\leq3$。令 $H$ 为目标血量，$M$ 为其上限，$P$ 为麻痹倒计时。
+
+- HEAL 要求 $H<M$。事件为单元素元组 $(d,)$，其中 $d=\min(7,M-H)$，$H'=H+d$，麻痹和目标权限不变。
+- CURE 要求 $P>0$。事件为 (True,)，目标 $(P',m',a')=(0,1,1)$，血量不变。
+- 二者均按下文占领的加速公式消耗施法者行动。拒绝时模型事件为空，原始引擎分别返回 0 和 False。受伤且麻痹时两条指令都可用，不能合并成一个自动选择的输入。
 
 ## 逐分量方程
 
@@ -98,7 +111,7 @@ $$
 
 玩家给出候选命令 u。合法性函数 L(x,u) 返回 0 或 1，合法输入集为所有返回 1 的命令。策略选择留给玩家。拒绝时 δ(x,u)=x，λ(x,u)=(0,空元组,obs(x))。接受时 λ(x,u)=(1,事件,obs(δ(x,u)))。决策前读 obs(x)，决策后读 λ 的第三项。事件是本模型统一的接口。
 
-**状态 x** 为 (p,g,n,B,V,z,E,enabled)。p∈{1,2} 是行动方，g 是两方非负整数余额，n 是下一编号，B 按坐标索引建筑，V 按编号索引单位，z 为 None 或 (胜方,原因)。固定地图 T 按 (列,行) 索引。建筑为 [归属,剩余点数,恢复位]，归属 None 表示中立。单位字段按构造函数排列，origin 是本次移动的计距原点，move 和 act 是两个独立权限。状态只投影这五个动作涉及的字段。其他游戏字段保持原值。
+**状态 x** 为 (p,g,n,B,V,z,E,enabled)。p∈{1,2} 是行动方，g 是两方非负整数余额，n 是下一编号，B 按坐标索引建筑，V 按编号索引单位，z 为 None 或 (胜方,原因)。固定地图 T 按 (列,行) 索引。建筑为 [归属,剩余点数,恢复位]，归属 None 表示中立。单位字段按构造函数排列，origin 是本次移动的计距原点，move 和 act 是两个独立权限。状态只投影这七个动作涉及的字段。其他游戏字段保持原值。
 
 下列 Python 代码块按顺序拼接即可运行，无需引擎。
 
@@ -137,7 +150,7 @@ def destinations(T,x,v):
     return R - {a["pos"] for a in x["V"].values()}
 
 def legal(T,x,u):
-    if u[0] not in ("BUY","MOVE","SEIZE","CANCEL","RESIGN"):
+    if u[0] not in ("BUY","MOVE","SEIZE","CANCEL","RESIGN","HEAL","CURE"):
         raise NotImplementedError(u[0])
     if x["z"] is not None:
         return False
@@ -159,6 +172,13 @@ def legal(T,x,u):
         return False
     if u[0] == "MOVE":
         return v["move"] and u[2] in destinations(T,x,v)
+    if u[0] in ("HEAL","CURE"):
+        w = V.get(u[2])
+        if not (v["act"] and v["t"] == "C" and w and w["p"] == v["p"] and w["hp"] > 0):
+            return False
+        if not 1 <= sum(abs(a-b) for a,b in zip(v["pos"],w["pos"])) <= 3:
+            return False
+        return w["hp"] < stats[w["t"]][1] if u[0]=="HEAL" else w["paralysis"] > 0
     q = v["pos"]
     return v["act"] and q in x["B"] and x["B"][q][0] != v["p"]
 ```
@@ -168,6 +188,12 @@ def legal(T,x,u):
 复制旧状态后只改列出的字段。移动用路径判断可达性，冲锋用原点到终点的曼哈顿距离。占领先保存旧归属，再判断胜负。设 C 为剩余点数，H 为单位血量，M 为建筑上限。若 H<C 则 C′=C−H，否则 C′=M。事件伤害始终为 H。旧加速位同时决定下一步的移动权、行动权和刷新位。
 
 ```python
+def consume(v):
+    b = v["haste"]
+    v.update(move=b, act=b, refreshed=b, haste=False)
+    if b:
+        v.update(moved=False, origin=v["pos"], distance=0)
+
 def step(x,u):
     if not legal(T,x,u):
         return x, (0, (), obs(x))
@@ -198,18 +224,26 @@ def step(x,u):
             D = abs(c-a)+abs(d-b)
             v.update(pos=u[2], moved=True, move=False, distance=D, refreshed=False)
             event = (q,u[2],D)
+        elif u[0] in ("HEAL","CURE"):
+            w = s["V"][u[2]]
+            if u[0]=="HEAL":
+                d = min(7,stats[w["t"]][1]-w["hp"])
+                w["hp"] += d
+                event = (d,)
+            else:
+                w.update(paralysis=0,move=True,act=True)
+                event = (True,)
+            consume(v)
         else:
             O,C,_ = x["B"][q]
-            H,P,B = v["hp"],v["p"],v["haste"]
+            H,P = v["hp"],v["p"]
             take = H >= C
             win = take and T[q] == "h" and O is not None
             newC = cap[T[q]] if take else C-H
             s["B"][q] = [P if take else O, newC, False]
             if win:
                 s["z"] = (P,"hq_capture")
-            v.update(move=B, act=B, refreshed=B, haste=False)
-            if B:
-                v.update(moved=False, origin=q, distance=0)
+            consume(v)
             event = (H,newC,take,win)
     return s, (1,event,obs(s))
 ```
@@ -329,4 +363,31 @@ for p in (1,2):
         assert r["z"] == (h.winner,h.end_reason) and r["E"] == h.eliminated_players
         assert not h.units and not r["V"]
         assert all(h.grid.get_tile(*q).player == row[0] for q,row in r["B"].items())
+```
+
+### 牧师差分测试
+
+```python
+from itertools import product
+for cmd,d,hp,par,fast in product(("HEAL","CURE"),(0,1,3,4),(7,8,14,15),(0,2),(False,True)):
+    g,T,s = fixture()
+    a = g.place_unit("C",1,2,1)
+    b = g.place_unit("W",1+d,2,1) if d else a
+    a.is_hasted = fast
+    if d:
+        b.health,b.paralyzed_turns = hp,par
+        b.can_move = b.can_attack = not par
+    def fields(v):
+        return (v.health,v.paralyzed_turns,v.can_move,v.can_attack,v.is_hasted,v.haste_refreshed)
+    keys = ("hp","paralysis","move","act","haste","refreshed")
+    for v in g.units:
+        row = unit(v.player,v.type,(v.x,v.y))
+        row.update(zip(keys,fields(v)))
+        s["V"][v.unit_id] = row
+    s["n"] = len(g.units)
+    r,y = step(s,(cmd,a.unit_id,b.unit_id))
+    actual = getattr(g,cmd.lower())(a,b)
+    assert y[:2] == (int(bool(actual)),(actual,) if actual else ())
+    for v in g.units:
+        assert tuple(r["V"][v.unit_id][k] for k in keys) == fields(v)
 ```
