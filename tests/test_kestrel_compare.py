@@ -31,3 +31,22 @@ class ComparisonTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 copy_once(src,dest)
             self.assertNotEqual(dest.read_bytes(),src.read_bytes())
+
+class ScoreboardTests(unittest.TestCase):
+    def test_only_matched_seeds_at_shared_step(self):
+        from bots.rl.kestrel_bot.scoreboard import matched,ARMS
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            games=[dict(opponent=b,seed=s,seat=p,result="win")
+                   for b in ("AdvancedBot","MasterBot") for s in range(54001,54005) for p in (1,2)]
+            report=dict(board="valley",mode="progress",limit=4096,steps=123,games=games)
+            for arm in ARMS:
+                self.assertFalse(matched(root,"progress"))
+                folder=root/"compare-1-2"/arm
+                folder.mkdir(parents=True)
+                path=folder/"progress-123-4096.json"
+                path.write_text(json.dumps(report))
+            self.assertEqual(set(matched(root,"progress")),{123})
+            games[-1]["seed"]=2000
+            path.write_text(json.dumps(report))
+            self.assertFalse(matched(root,"progress"))
