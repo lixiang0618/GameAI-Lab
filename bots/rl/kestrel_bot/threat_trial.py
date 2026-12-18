@@ -59,14 +59,17 @@ class Threat(Pressure):
         return state if state is not None else train.setup(seed, seat, "K", VALLEY)
 
 
-def run(tempo=False):
+def run(tempo=False, credit=False):
+    if tempo and credit:
+        raise ValueError("Change only one factor")
+    lam = .999 if credit else .995
     seed = SOURCE / "step3323904.pt"
     if not torch.cuda.is_available() or hashlib.sha256(seed.read_bytes()).hexdigest() != PIN:
         raise ValueError("Require CUDA and verified checkpoint")
-    base = ROOT / ("tempo6492" if tempo else "threat6492")
+    base = ROOT / ("credit6492" if credit else "tempo6492" if tempo else "threat6492")
     base.mkdir(exist_ok=False)
     os.environ["KESTREL_ANCHOR"] = "step3241984.pt"
-    arms = (("ordinary", Pressure),) if tempo else (("ordinary", Pressure), ("threat", Threat))
+    arms = (("ordinary", Pressure),) if tempo or credit else (("ordinary", Pressure), ("threat", Threat))
     for label, factory in arms:
         mode = "tempo_v1" if tempo else "control_v1"
         train.OUT = dest = base / label / mode
@@ -82,10 +85,12 @@ def run(tempo=False):
         else:
             copy_once(seed, dest/"latest.pt")
         print("START", label, flush=True)
-        train.run(END-START, 512, lam=.995, long_duels=True, device="cuda",
+        train.run(END-START, 512, lam=lam, long_duels=True, device="cuda",
                   save_every=4, champion="step1815552.pt", league_factory=factory)
         rows = list(map(json.loads, (dest/"metrics.jsonl").read_text().splitlines()))
         validate(rows, mode, START+1, END)
+        if any(row["gae_lambda"] != lam for row in rows):
+            raise ValueError("Unexpected GAE lambda")
         manifest = audit(dest, rows[-1]["archive"].split("/")[1], START+1, END)
         copy_once(dest/"latest.pt", dest/f"step{END*512}.pt")
         with (dest/f"audit{END}.json").open("x") as f:
@@ -96,5 +101,7 @@ def run(tempo=False):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--tempo", action="store_true")
-    run(parser.parse_args().tempo)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--tempo", action="store_true")
+    group.add_argument("--credit", action="store_true")
+    run(**vars(parser.parse_args()))

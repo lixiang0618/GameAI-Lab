@@ -60,8 +60,12 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--threat", action="store_true")
     group.add_argument("--tempo", action="store_true")
+    group.add_argument("--credit", action="store_true")
     args = parser.parse_args()
-    if args.tempo:
+    if args.credit:
+        base = reports("threat6492/ordinary", args.first, 3364864)
+        aligned = reports("credit6492/ordinary", args.first, 3364864)
+    elif args.tempo:
         base = reports("threat6492/ordinary", args.first, 3364864)
         aligned = reports("tempo6492/ordinary", args.first, 3364864, "tempo_v1")
     elif args.threat:
@@ -72,6 +76,6 @@ if __name__ == "__main__":
     for condition in CONDITIONS:
         a, b = base[condition], aligned[condition]
         print(condition, summarize(a), summarize(b))
-        if args.tempo:
+        if args.tempo or args.credit:
             print(paired_tempo(a, b))
         print(Counter((a[k]["result"], b[k]["result"]) for k in a))
