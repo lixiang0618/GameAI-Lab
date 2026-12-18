@@ -373,3 +373,9 @@ opening.py 对 51511–51512 两组各四局在 512 和 1024 动作核对双方�
 3241984 对冠军 1815552 在 51541–51542 换手四胜，第 123、89、96、81 轮歼灭。Advanced/Master 4096 各 5、3 胜，其余 8 局延长后全胜。原版和冠军均保留，样本不足以晋级。报告回收至 ccnu/pilot6454。
 
 anchor_trial.py 以核对 SHA 的原版策略为起点，独立 anchor_v1/control_v1，原快照无 Adam 状态，新建优化器 lr 1e-5，稀疏终局与超时，6332→6412。PID 170761，CUDA 已确认，面板显示进度。训练后对原版及冠军各四局、progress 短长预算。监控命令 `ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/anchor6332.log"`
+
+### 2026-12-18 · 强旧版微调 3282944 完成，进入独立验收
+
+anchor6332.tar SHA256 961d154d713eaf6f8cac94e5aa965ed03d49ce0a00a98ae90d9b56c7d161519f 已回收，80 个快照 audit 重算通过，14 个非零奖励。微调版对原版 4 胜，对冠军 4 胜。但按 4096 预算，前者有 3 场胜利、后者有 1 场发生在截断之后。对原版的胜局结束时均有 50 单位，HP 630–684。Advanced 和 Master 开发集短预算由 8 胜升至 14 胜，两局延长后均获胜。不能根据这些小样本晋级。
+
+formal56101.sh PID 174678 已启动。两候选对冠军各 40 局新种子换手，随后各 2×80 局正式基线，均限 4096。原版和微调共享验收种子，同一批不用于调参。面板已验证显示正式评测阶段。监控命令 `ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/formal56101.log"`

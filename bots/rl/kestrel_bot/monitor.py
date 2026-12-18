@@ -47,6 +47,8 @@ def sync():
         cmd=[f"cd {REMOTE} || exit 1",
              "if ps -p $(cat compare.pid) -o args= | grep -q bots.rl.kestrel_bot.compare; "
              "then echo active; "
+             "elif test -s formal56101.pid && ps -p $(cat formal56101.pid) -o args= | grep -q 'formal56101[.]sh'; then "
+             "echo formal $(grep -E '^(CHAMPION|BASELINE) ' formal56101.log | tail -1); "
              "elif test -s anchor6332.pid && ps -p $(cat anchor6332.pid) -o args= | grep -q 'anchor6332[.]sh'; then "
              "if grep -q '^VERIFIED anchor_v1 ' anchor6332.log; then echo anchor_eval; "
              "elif test -s anchor_v1/control_v1/metrics.jsonl; then "
@@ -88,6 +90,10 @@ def sync():
             pilot=f"强旧版微调 · 训练 {int(phase.split()[1])}/80"
         if phase==b"anchor_eval":
             pilot="强旧版微调 · 换手评测中"
+        if phase.startswith(b"formal "):
+            candidate="微调版" if b"anchor_v1" in phase else "原版"
+            stage="冠军换手" if b"CHAMPION" in phase else "基线复验" if b"repeat" in phase else "基线初验"
+            pilot=f"正式评测 · {candidate} · {stage}"
         running=phase==b"active" or phase.startswith((b"pilot ", b"anchor "))
         verified=sections[0].strip()==b"verified" and len({len(s) for s in streams.values()})==1
         status="SSH 已同步"
