@@ -1,12 +1,45 @@
 # TempoForge DTSS · 逐动作状态转移与输出函数
 
-一次调用 `next_state, output = step(state, command)`。以下定义标准双人无雾下的 **购买、移动、占领**。未定义的战斗、技能、回合结算和投降会显式报错。三个动作均不抽随机数。
+一次调用 `next_state, output = step(state, command)`。以下定义标准双人无雾下的 **购买、移动、撤销移动、占领、投降**。未定义的战斗、技能、回合结算和等待会显式报错。五个动作均不抽随机数。
 
 | 输入 u | 允许条件（详见下方代码） | δ 写入的状态 | λ 返回的事件 |
 |---|---|---|---|
 | BUY(p,t,q) | 当前玩家、空置己方兵营、人数和金币合格 | 金币减价格，加入满血新兵，编号加一 | 新兵编号、花费、余额 |
 | MOVE(i,q) | 有移动权，空终点在可达集合内 | 坐标、已移动位、移动权、冲锋距离、刷新位 | 起点、终点、冲锋距离 |
 | SEIZE(i) | 有行动权，脚下是非己方建筑 | 建筑点数、归属、恢复位、终局、行动权限 | 伤害、结算后点数、是否转属、是否获胜 |
+| CANCEL(i) | 本人已移动、仍有行动权、原点无其他单位 | 回原位，恢复移动权，清除已移动位和距离 | 撤销前后位置 |
+| RESIGN(p) | 玩家在局且尚未终局 | 移除该方单位、标记淘汰、对手胜 | 投降方、胜方 |
+
+## 从原始规则反查函数
+
+**尚未完备。** 下表逐段列出原始规则，其中“缺”表示不能用本文件推算该分支。“已写”仅表示找到对应代码，测试范围另列。行号对应固定版本 [Game Mechanics](https://github.com/kuds/reinforce-tactics/blob/77e0a549bfaabc0b6c5803cbbadb8c935c454c71/docs-site/docs/game-mechanics.md) 和 [README 174–180](https://github.com/kuds/reinforce-tactics/blob/77e0a549bfaabc0b6c5803cbbadb8c935c454c71/README.md#L174-L180)。研究对象为标准双人无雾引擎。策略建议不作为强制约束。
+
+| 原文行 | 必须检查的条件和结果 | 函数与缺口 |
+|---|---|---|
+| 11–102 | 八兵种价格、生命、步数、攻防、射程、特技 | stats 已写前三项，缺后三项 |
+| 103–115 | 总部、兵营、塔上限 50/40/30，收入 150/100/50 | cap 已写，缺收入 |
+| 117–125、133 | 脚下可占且非己方，扣当前血量，过零转属回满，敌总部胜，中立总部不胜 | legal、step.SEIZE 已写 |
+| 126–127、265–270 | 最后一兵死亡触发淘汰，初始零兵不触发 | 缺死亡事件，不能以单位数为零直接判负 |
+| 129–132 | 离开后回合末空置回满；阵亡后每回合末恢复上限一半，站人停止 | 缺死亡、回合末处理，SEIZE 只清恢复位 |
+| 135–138、145 | 初金 250，己方空兵营，扣费 | initial、legal、step.BUY 已写 |
+| 140–144、284–287 | 先手首回合跳过；之后依序更新计时、权限、收入、付费治疗、换方衔接 | 缺 END_TURN，含轮次上限平局分支 |
+| 149–158、299–302 | 敌方、射程、防御减伤封顶、存活反击、反击射程与兵种、麻痹禁止、0.8 取整 | 缺 ATTACK 和反击 |
+| 162–169 | 麻痹射程、重复施放、冷却、写入 3、受害方回合开始递减、解麻痹恢复行动 | 缺 PARALYZE、CURE 和计时；legal 仅检查现有麻痹 |
+| 170–174 | 友方距离 1–3，治疗 7，不超满血 | 缺 HEAL |
+| 175–180 | 本人其他单位、距离 1–2、非麻痹、用过行动时立即刷新、冷却 2 | 缺 HASTE 和 WAIT，SEIZE 仅实现消耗加速 |
+| 181–190 | 攻防增益可自施，距离 0–2，持续 3，冷却 2，伤害倍率 1.5 或 0.5 | 缺两种增益及战斗应用 |
+| 193–205、208–219 | 骑士位移至少 3；盗贼侧击、反击闪避 15% 或森林 30%；山地弓手射程 | MOVE 仅记录位移，缺伤害、射程和随机源推进 |
+| 220–234、293–297 | 默认每格一步，四邻，水域禁行，穿友不穿敌，空终点，移动保留行动权 | destinations、step.MOVE 已写 |
+| 289–291 | 移动后尚可行动且原位可回，伏击不可撤销 | legal、step.CANCEL 已写，无雾不产生伏击 |
+| 271–283、README | 投降、淘汰、单位移除、建筑归属、跳过淘汰方 | 双人 RESIGN 已写，缺战斗淘汰 |
+| 224–262、271–283 | 可选地形代价、路径冲锋、迷雾视野与记忆、伏击、多人队伍、旧回放 | 当前参数域外，未实现 |
+
+**引擎补充条件**。下列入口见 [game_state.py](https://github.com/kuds/reinforce-tactics/blob/77e0a549bfaabc0b6c5803cbbadb8c935c454c71/reinforcetactics/core/game_state.py)。
+
+- _may_create 逐项拒绝终局、非当前玩家、已淘汰、未知兵种、未启用、己方已有 50 个单位、非法生产格、钱不够。恰好够钱允许。E 为淘汰集合，enabled 为启用兵种集合，默认空集和全部八种。
+- _may_act 检查终局、在场、行动方、存活、麻痹、对应权限和动作专属条件。CANCEL 单独走 can_cancel_move，不能套用移动权判断。
+- CANCEL 成功时 (位置,移动权,已移动,距离)′=(原点,1,0,0)。无雾下无需最近一步。日志不在观测域内。
+- RESIGN 允许显式指定仍在局的另一方。E′=E∪{p}，删除 p 的所有单位，胜方为 3−p。README 概述称建筑中立化，但 _eliminate_player 仅在仍有多个阵营继续对战时执行中立化。实测 new_game(7) 中 2 方投降后 (6,3) 总部仍属 2。此处以双人终局实际状态为准。
 
 ## 逐分量方程
 
@@ -53,7 +86,7 @@ $$
 
 恢复位清零。若 $b=1$ 则原点改为当前位置。若 $W=1$ 则胜者为 $p$，游戏结束。本步事件为 $(H,C',A,W)$。
 
-**输出轨迹**。输入按顺序执行，令 $e_k$ 为上面对应事件，拒绝时为空。观测投影为 $\pi(x)=(p,g,B,V,z)$。从 $x_0$ 开始，每步同时计算
+**输出轨迹**。输入按顺序执行，令 $e_k$ 为上面对应事件，拒绝时为空。观测投影为 $\pi(x)=(p,g,B,V,z,E,enabled)$。从 $x_0$ 开始，每步同时计算
 
 $$
 x_{k+1}=\delta(x_k,u_k),\qquad y_k=(L(x_k,u_k),e_k,\pi(x_{k+1})).
@@ -65,7 +98,7 @@ $$
 
 玩家给出候选命令 u。合法性函数 L(x,u) 返回 0 或 1，合法输入集为所有返回 1 的命令。策略选择留给玩家。拒绝时 δ(x,u)=x，λ(x,u)=(0,空元组,obs(x))。接受时 λ(x,u)=(1,事件,obs(δ(x,u)))。决策前读 obs(x)，决策后读 λ 的第三项。事件是本模型统一的接口。
 
-**状态 x** 为 (p,g,n,B,V,z)。p∈{1,2} 是行动方，g 是两方非负整数余额，n 是下一编号，B 按坐标索引建筑，V 按编号索引单位，z 为 None 或 (胜方,原因)。固定地图 T 按 (列,行) 索引。建筑为 [归属,剩余点数,恢复位]，归属 None 表示中立。单位字段按构造函数排列，origin 是本次移动的计距原点，move 和 act 是两个独立权限。状态只投影这三个动作涉及的字段。其他游戏字段保持原值。
+**状态 x** 为 (p,g,n,B,V,z,E,enabled)。p∈{1,2} 是行动方，g 是两方非负整数余额，n 是下一编号，B 按坐标索引建筑，V 按编号索引单位，z 为 None 或 (胜方,原因)。固定地图 T 按 (列,行) 索引。建筑为 [归属,剩余点数,恢复位]，归属 None 表示中立。单位字段按构造函数排列，origin 是本次移动的计距原点，move 和 act 是两个独立权限。状态只投影这五个动作涉及的字段。其他游戏字段保持原值。
 
 下列 Python 代码块按顺序拼接即可运行，无需引擎。
 
@@ -79,7 +112,7 @@ cap = dict(h=50, b=40, t=30)
 
 def initial(T, owners):
     B = {q:[owners.get(q), cap[t], False] for q,t in T.items() if t in cap}
-    return dict(p=1, g={1:250,2:250}, n=0, B=B, V={}, z=None)
+    return dict(p=1, g={1:250,2:250}, n=0, B=B, V={}, z=None, E=set(), enabled=set(stats))
 
 def unit(p,t,q):
     return dict(p=p, t=t, pos=q, origin=q, hp=stats[t][1], paralysis=0,
@@ -87,7 +120,7 @@ def unit(p,t,q):
                 haste=False, refreshed=False)
 
 def obs(x):
-    return deepcopy((x["p"], x["g"], x["B"], x["V"], x["z"]))
+    return deepcopy((x["p"], x["g"], x["B"], x["V"], x["z"], x["E"], x["enabled"]))
 ```
 
 ## 2　移动的可达集合与合法输入
@@ -104,18 +137,24 @@ def destinations(T,x,v):
     return R - {a["pos"] for a in x["V"].values()}
 
 def legal(T,x,u):
-    if u[0] not in ("BUY","MOVE","SEIZE"):
+    if u[0] not in ("BUY","MOVE","SEIZE","CANCEL","RESIGN"):
         raise NotImplementedError(u[0])
     if x["z"] is not None:
         return False
+    if u[0] == "RESIGN":
+        return u[1] in (1,2) and u[1] not in x["E"]
     V = x["V"]
     if u[0] == "BUY":
         _,p,t,q = u
-        return (p == x["p"] and t in stats and T.get(q) == "b"
+        return (p == x["p"] and p not in x["E"] and t in stats
+                and t in x["enabled"] and T.get(q) == "b"
                 and x["B"][q][0] == p and all(a["pos"] != q for a in V.values())
                 and sum(a["p"] == p for a in V.values()) < 50
                 and x["g"][p] >= stats[t][0])
     v = V.get(u[1])
+    if u[0] == "CANCEL":
+        return bool(v and v["p"] == x["p"] and v["moved"] and v["act"]
+                    and all(j == u[1] or a["pos"] != v["origin"] for j,a in V.items()))
     if not v or v["p"] != x["p"] or v["hp"] <= 0 or v["paralysis"] > 0:
         return False
     if u[0] == "MOVE":
@@ -133,7 +172,13 @@ def step(x,u):
     if not legal(T,x,u):
         return x, (0, (), obs(x))
     s = deepcopy(x)
-    if u[0] == "BUY":
+    if u[0] == "RESIGN":
+        p = u[1]
+        s["V"] = {i:v for i,v in s["V"].items() if v["p"] != p}
+        s["E"].add(p)
+        s["z"] = (3-p,"resign")
+        event = (p,3-p)
+    elif u[0] == "BUY":
         _,p,t,q = u
         i = x["n"]
         cost = stats[t][0]
@@ -144,7 +189,10 @@ def step(x,u):
     else:
         v = s["V"][u[1]]
         q = v["pos"]
-        if u[0] == "MOVE":
+        if u[0] == "CANCEL":
+            v.update(pos=v["origin"], move=True, moved=False, distance=0)
+            event = (q,v["pos"])
+        elif u[0] == "MOVE":
             a,b = v["origin"]
             c,d = u[2]
             D = abs(c-a)+abs(d-b)
@@ -201,3 +249,84 @@ for haste in (False,True):
 
 引擎依据见[规则与源码索引](docs/game_rules.md)，版本 77e0a549。对应 core/game_state.py 的 create_unit、move_unit、seize、_consume_action，core/unit.py 的 move_to 及 core/legal_actions.py 的 move_paths。上述例子验证局部转移，未证明人工初态从标准开局可达。
 
+## 5　可重复的对照测试
+
+在项目根目录、已按 README 配置上游的环境中，接续运行以下代码。购买比较接受位、余额和下一编号；撤销比较位置、权限和距离；投降比较终局、淘汰集合、单位和总部归属。其余分支仍需独立测试。
+
+```python
+from arena import new_game
+
+def fixture():
+    g = new_game(7)
+    tiles = [a for row in g.grid.tiles for a in row]
+    board = {(a.x,a.y):a.type for a in tiles}
+    s = initial(board,{(a.x,a.y):a.player for a in tiles})
+    return g,board,s
+
+for case in ("exact","poor","out","disabled","occupied","wrong","enemy","hq","off","full","done","unknown"):
+    g,T,s = fixture()
+    p,t,q = 1,"W",(1,1)
+    if case == "exact": g.player_gold[1] = s["g"][1] = 200
+    if case == "poor": g.player_gold[1] = s["g"][1] = 199
+    if case == "out":
+        g.eliminated_players.add(1)
+        s["E"].add(1)
+    if case == "disabled":
+        g.set_enabled_units(["M"])
+        s["enabled"] = {"M"}
+    if case == "occupied":
+        a = g.place_unit("W",*q,1)
+        s["V"][0],s["n"] = unit(1,t,q),1
+    if case == "wrong": p,q = 2,(5,3)
+    if case == "enemy": q = (5,3)
+    if case == "hq": q = (6,3)
+    if case == "off": q = (-1,1)
+    if case == "full":
+        import numpy as np
+        from arena import GameState
+        board = np.full((8,8),"p",dtype=object)
+        board[0,0],board[1,1],board[7,7] = "h_1","b_1","h_2"
+        g = GameState(board,num_players=2,seed=7)
+        T = {(a.x,a.y):a.type for row in g.grid.tiles for a in row}
+        s = initial(T,{(0,0):1,(1,1):1,(7,7):2})
+        for j in range(50):
+            pos = ((j+10)%8,(j+10)//8)
+            g.place_unit("W",*pos,1)
+            s["V"][j] = unit(1,t,pos)
+        s["n"] = 50
+    if case == "done":
+        g.resign(2)
+        s,_ = step(s,("RESIGN",2))
+    if case == "unknown": t = "?"
+    r,y = step(s,("BUY",p,t,q))
+    a = g.create_unit(t,*q,player=p)
+    assert y[0] == (a is not None) == (case=="exact"), case
+    assert (r["g"],r["n"]) == (g.player_gold,g._next_unit_id)
+    if not y[0]: assert r == s
+
+for block in (False,True):
+    g,T,s = fixture()
+    a = g.place_unit("W",1,2,1)
+    v = unit(1,"W",(1,2))
+    v.update(move=True,act=True)
+    s["V"][0],s["n"] = v,1
+    assert g.move_unit(a,2,2)
+    s,y = step(s,("MOVE",0,(2,2)))
+    assert y[0]
+    if block:
+        g.place_unit("W",1,2,1)
+        s["V"][1],s["n"] = unit(1,"W",(1,2)),2
+    r,y = step(s,("CANCEL",0))
+    assert y[0] == g.cancel_move(a) == (not block)
+    v = r["V"][0]
+    assert (v["pos"],v["move"],v["distance"]) == ((a.x,a.y),a.can_move,a.distance_moved)
+for p in (1,2):
+        h,T,b = fixture()
+        h.place_unit("W",2,2,p)
+        b["V"][0],b["n"] = unit(p,"W",(2,2)),1
+        h.resign(p)
+        r,y = step(b,("RESIGN",p))
+        assert r["z"] == (h.winner,h.end_reason) and r["E"] == h.eliminated_players
+        assert not h.units and not r["V"]
+        assert all(h.grid.get_tile(*q).player == row[0] for q,row in r["B"].items())
+```
