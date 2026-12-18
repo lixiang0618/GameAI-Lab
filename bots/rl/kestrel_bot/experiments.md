@@ -544,3 +544,8 @@ threat6492-eval、probe58301 两包 SHA256 前缀 7e99b625c9ad、ef7bae756da1 �
 
 - mixed6492.tar SHA256 4d83248cad75b4d938834f3a312b4d1b5eea5e1514fa9fc52d85cc2752066d22，已核对四路版本、20 份历史、结算与配对。60801 多对手 1 胜 7 负。60901 两组各 4 胜 4 负。61001 单一/混合在原图、镜像、对齐镜像各 16 局分别赢 12/13、2/5、13/13。60701 延长逐路 7 胜 8 未完，四路 9 胜 6 未完。
 - 61101–61301 复验后延长 61001，监控用 ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/mixcheck61101.log"。
+
+### 2026-12-19 06:35 多对手复验及消耗战
+
+- mixcheck61101.tar SHA256 212a704df32883a1b652ec4872dceab7ba793b83a31199ae1e7a0d1ed122eb78。stream_review.py --mixed --first 61101 通过，61301 原图、原生镜像、对齐镜像单一/混合分别赢 11/12、3/3、12/13。延长 61001 两组 14+11 局逐一核对，13 胜 12 未完，全部不超过 200 轮，见 D15。
+- late61001 对 61001、61301 镜像未完局进行冻结输入对齐试验。监控用 ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/late61001.log"。
