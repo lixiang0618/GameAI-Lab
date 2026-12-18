@@ -1,6 +1,6 @@
 # TempoForge DTSS · 逐动作状态转移与输出函数
 
-一次调用 `next_state, output = step(state, command)`。以下定义标准双人无雾下的 **购买、移动、撤销移动、占领、投降、治疗、解除麻痹、施加麻痹、加速、等待**。未定义的战斗、其他技能、回合结算会显式报错。十个动作均不抽随机数。
+一次调用 `next_state, output = step(state, command)`。以下定义标准双人无雾下的 **购买、移动、撤销移动、占领、投降、治疗、解除麻痹、施加麻痹、加速、等待、攻击增益、防御增益**。未定义的战斗与回合结算会显式报错。十二个动作均不抽随机数。
 
 | 输入 u | 允许条件（详见下方代码） | δ 写入的状态 | λ 返回的事件 |
 |---|---|---|---|
@@ -8,6 +8,7 @@
 | MOVE(i,q) | 有移动权，空终点在可达集合内 | 坐标、已移动位、移动权、冲锋距离、刷新位 | 起点、终点、冲锋距离 |
 | SEIZE(i) | 有行动权，脚下是非己方建筑 | 建筑点数、归属、恢复位、终局、行动权限 | 伤害、结算后点数、是否转属、是否获胜 |
 | CANCEL(i) | 本人已移动、仍有行动权、原点无其他单位 | 回原位，恢复移动权，清除已移动位和距离 | 撤销前后位置 |
+| ATTACK_BUFF / DEFENCE_BUFF(i,j) | 术士、同方存活、距离 0–2、对应冷却及目标同类增益为零 | 对应持续 3、冷却 2、消耗行动 | 成功位 |
 | HASTE(i,j) | 术士、本人其他存活单位、距离 1–2、无麻痹和加速 | 冷却 2，按目标权限选择立即或延迟刷新 | 成功位 |
 | PARALYZE(i,j) | 法师冷却为零，敌方存活且未麻痹，距离 1 或 2 | 目标计时 3，施法者冷却 2，消耗行动 | 成功位 |
 | HEAL(i,j) | 牧师治疗受伤友军 | 增加目标血量，消耗施法者行动 | 实际恢复量 |
@@ -35,7 +36,7 @@
 | 167、21 | 仅解除麻痹，目标即刻恢复移动与行动 | step.CURE，测试满血麻痹与受伤未麻痹 |
 | 177、302 | 施法消耗行动，旧加速位决定刷新 | consume，测试加速位 0 和 1 |
 | 175–180 | 本人其他单位、距离 1–2、非麻痹、用过行动时立即刷新、冷却 2 | HASTE、WAIT 已写（控制器接口） |
-| 181–190 | 攻防增益可自施，距离 0–2，持续 3，冷却 2，伤害倍率 1.5 或 0.5 | 缺两种增益及战斗应用 |
+| 181–190 | 攻防增益可自施，距离 0–2，持续 3，冷却 2，伤害倍率 1.5 或 0.5 | 施放已写，缺战斗应用及回合递减 |
 | 193–205、208–219 | 骑士位移至少 3；盗贼侧击、反击闪避 15% 或森林 30%；山地弓手射程 | MOVE 仅记录位移，缺伤害、射程和随机源推进 |
 | 220–234、293–297 | 默认每格一步，四邻，水域禁行，穿友不穿敌，空终点，移动保留行动权 | destinations、step.MOVE 已写 |
 | 289–291 | 移动后尚可行动且原位可回，伏击不可撤销 | legal、step.CANCEL 已写，无雾不产生伏击 |
@@ -48,6 +49,14 @@
 - _may_act 检查终局、在场、行动方、存活、麻痹、对应权限和动作专属条件。CANCEL 单独走 can_cancel_move，不能套用移动权判断。
 - CANCEL 成功时 (位置,移动权,已移动,距离)′=(原点,1,0,0)。无雾下无需最近一步。日志不在观测域内。
 - RESIGN 允许显式指定仍在局的另一方。E′=E∪{p}，删除 p 的所有单位，胜方为 3−p。README 概述称建筑中立化，但 _eliminate_player 仅在仍有多个阵营继续对战时执行中立化。实测 new_game(7) 中 2 方投降后 (6,3) 总部仍属 2。此处以双人终局实际状态为准。
+
+## 增益施放与可行序列
+
+README 169，Game Mechanics 181–189，rules.py 186–190、202–203，mechanics.py 666–750，game_state.py 1282–1321。令 b 为攻击或防御，K 为对应技能冷却，D 为对应增益计时，均按单位和类型分别保存，初值 0。
+
+- 公共行动守卫通过且术士有行动权，要求 K(i,b)=0，目标在场、同方、存活，曼哈顿距离 0–2，D(j,b)=0。允许自施、目标麻痹以及另一种增益已生效。
+- 接受时 K′(i,b)=2，D′(j,b)=3，其他增益字段不变，施法者执行 consume。事件为 (True,)，拒绝沿用统一自环。此时不改血量。伤害倍率与回合递减尚未接入。
+- 人工初态中术士 0 已加速，友军 1 麻痹，术士 2 同样在范围内。输入依次为 0 加攻击、2 重复加攻击、0 加防御，目标均为 1。接受位 101，最终目标两种计时均为 3。交换攻防顺序也成立。因此不能用单一冷却或单一增益标志过滤候选动作。
 
 ## WAIT 的控制器语义
 
@@ -138,7 +147,7 @@ $$
 
 玩家给出候选命令 u。合法性函数 L(x,u) 返回 0 或 1，合法输入集为所有返回 1 的命令。策略选择留给玩家。拒绝时 δ(x,u)=x，λ(x,u)=(0,空元组,obs(x))。接受时 λ(x,u)=(1,事件,obs(δ(x,u)))。决策前读 obs(x)，决策后读 λ 的第三项。事件是本模型统一的接口。
 
-**状态 x** 为 (p,g,n,B,V,z,E,enabled)。p∈{1,2} 是行动方，g 是两方非负整数余额，n 是下一编号，B 按坐标索引建筑，V 按编号索引单位，z 为 None 或 (胜方,原因)。固定地图 T 按 (列,行) 索引。建筑为 [归属,剩余点数,恢复位]，归属 None 表示中立。单位字段按构造函数排列，origin 是本次移动的计距原点，move 和 act 是两个独立权限。状态只投影这十个动作涉及的字段。其他游戏字段保持原值。
+**状态 x** 为 (p,g,n,B,V,z,E,enabled)。p∈{1,2} 是行动方，g 是两方非负整数余额，n 是下一编号，B 按坐标索引建筑，V 按编号索引单位，z 为 None 或 (胜方,原因)。固定地图 T 按 (列,行) 索引。建筑为 [归属,剩余点数,恢复位]，归属 None 表示中立。单位字段按构造函数排列，origin 是本次移动的计距原点，move 和 act 是两个独立权限。状态只投影这十二个动作涉及的字段。其他游戏字段保持原值。
 
 下列 Python 代码块按顺序拼接即可运行，无需引擎。
 
@@ -156,6 +165,7 @@ def initial(T, owners):
 
 def unit(p,t,q):
     return dict(p=p, t=t, pos=q, origin=q, hp=stats[t][1], paralysis=0, cooldown=0, haste_cd=0,
+                attack_buff_turns=0, defence_buff_turns=0, attack_buff_cooldown=0, defence_buff_cooldown=0,
                 move=False, act=False, moved=False, distance=0,
                 haste=False, refreshed=False)
 
@@ -177,7 +187,7 @@ def destinations(T,x,v):
     return R - {a["pos"] for a in x["V"].values()}
 
 def legal(T,x,u):
-    if u[0] not in ("BUY","MOVE","SEIZE","CANCEL","RESIGN","HEAL","CURE","PARALYZE","HASTE","WAIT"):
+    if u[0] not in ("BUY","MOVE","SEIZE","CANCEL","RESIGN","HEAL","CURE","PARALYZE","HASTE","WAIT","ATTACK_BUFF","DEFENCE_BUFF"):
         raise NotImplementedError(u[0])
     if x["z"] is not None:
         return False
@@ -201,6 +211,11 @@ def legal(T,x,u):
         return v["act"]
     if u[0] == "MOVE":
         return v["move"] and u[2] in destinations(T,x,v)
+    if u[0] in ("ATTACK_BUFF","DEFENCE_BUFF"):
+        b,w = u[0].lower(), V.get(u[2])
+        return bool(v["act"] and v["t"]=="S" and v[b+"_cooldown"]==0 and w
+                    and w["p"]==v["p"] and w["hp"]>0 and w[b+"_turns"]==0
+                    and sum(abs(a-c) for a,c in zip(v["pos"],w["pos"]))<=2)
     if u[0] == "HASTE":
         w = V.get(u[2])
         return bool(v["act"] and v["t"]=="S" and v["haste_cd"]==0 and w
@@ -269,6 +284,12 @@ def step(x,u):
             if not R:
                 v.update(move=H,act=H,haste=False,moved=False,distance=0,origin=q)
             event = (R or H,)
+        elif u[0] in ("ATTACK_BUFF","DEFENCE_BUFF"):
+            b = u[0].lower()
+            s["V"][u[2]][b+"_turns"] = 3
+            v[b+"_cooldown"] = 2
+            consume(v)
+            event = (True,)
         elif u[0] == "HASTE":
             w = s["V"][u[2]]
             w["haste"] = True
@@ -462,7 +483,7 @@ for cmd,d,hp,par,fast in product(("HEAL","CURE"),(0,1,3,4),(7,8,14,15),(0,2),(Fa
 | M3 | 候选命令与引擎实际接受位的混淆矩阵及合并 Jaccard，未枚举全部输入 |
 | M4、M5 | 每步从引擎投影重新出发，分别比较所有已定义字段、事件和观测 |
 | M6 | 至少两步的轨迹独立推进，记录首个偏离的用例号与步号 |
-| M7 | 金币、占领点数、治疗距离、缺血量、麻痹计时、施法距离、法师冷却、加速距离与冷却、等待标记组合十类登记值的执行率 |
+| M7 | 金币、占领点数、治疗距离、缺血量、麻痹计时、施法距离、法师冷却、加速距离与冷却、等待标记组合、两种增益的距离、冷却与持续计时共十六类登记值的执行率 |
 | M8 | 逐步检查位置唯一且在图内、血量、金币、建筑点数、拒绝不改变状态 |
 
 每次均将购买门槛故意从大于等于改成严格大于，必须检测出错误。与上次通过的样本总数、轨迹数、登记边界数和动作集合比较，缩减会失败。新动作须同时增加测试和参考适配器。种子 7，当前未验证完整对局。

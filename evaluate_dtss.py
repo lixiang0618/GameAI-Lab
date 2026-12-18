@@ -18,10 +18,19 @@ BOUNDARIES = {"wait_flags":[0,1,2,3],"haste_cd":[0,1,2],"haste_range":[0,1,2,3],
               "missing":[0,1,7,8], "paralysis":[0,1,2]}
 
 
+BUFFS = ("attack_buff","defence_buff")
+for skill in BUFFS:
+    BOUNDARIES[skill+"_range"] = [0,1,2,3]
+    BOUNDARIES[skill+"_cooldown"] = [0,1,2]
+    BOUNDARIES[skill+"_turns"] = [0,1,3]
+
+
 def project(g):
     V = {}
     for a in g.units:
         V[a.unit_id] = dict(p=a.player,t=a.type,pos=(a.x,a.y),origin=(a.original_x,a.original_y),
+            attack_buff_turns=a.attack_buff_turns,defence_buff_turns=a.defence_buff_turns,
+            attack_buff_cooldown=a.attack_buff_cooldown,defence_buff_cooldown=a.defence_buff_cooldown,
             hp=a.health,paralysis=a.paralyzed_turns,cooldown=a.paralyze_cooldown,haste_cd=a.haste_cooldown,move=a.can_move,act=a.can_attack,
             moved=a.has_moved,distance=a.distance_moved,haste=a.is_hasted,refreshed=a.haste_refreshed)
     B = {(t.x,t.y):[t.player,t.health,t.regenerating] for row in g.grid.tiles
@@ -62,7 +71,7 @@ def reference(g,u):
             r = g.seize(a)
             if "damage" in r:
                 event = tuple(r[f] for f in ("damage","remaining_hp","captured","game_over"))
-        elif k in ("HEAL","CURE","PARALYZE","HASTE"):
+        elif k in ("HEAL","CURE","PARALYZE","HASTE","ATTACK_BUFF","DEFENCE_BUFF"):
             result = getattr(g,k.lower())(a,units[args[0]])
             if result:
                 event = (result,)
@@ -71,6 +80,28 @@ def reference(g,u):
 
 
 def cases():
+    for skill,other in (BUFFS,BUFFS[::-1]):
+        cmd = skill.upper()
+        for suffix in ("_range","_cooldown","_turns"):
+            key = skill+suffix
+            for n in BOUNDARIES[key]:
+                g = new_game(7)
+                a = g.place_unit("S",1,2,1)
+                d = n if suffix=="_range" else 1
+                b = g.place_unit("W",1+d,2,1) if d else a
+                if suffix!="_range":
+                    setattr(a if suffix=="_cooldown" else b,key,n)
+                yield g,[(cmd,0,b.unit_id)],(key,n)
+        for tag in ("enemy","stunned","caster_stunned","wrong","spent","ready"):
+            g = new_game(7)
+            a = g.place_unit("W" if tag=="wrong" else "S",1,2,1)
+            b = g.place_unit("W",2,2,2 if tag=="enemy" else 1)
+            g.place_unit("S",3,2,1)
+            a.is_hasted = True
+            if tag=="spent": a.can_attack = False
+            if tag=="stunned": b.paralyzed_turns = 2
+            if tag=="caster_stunned": a.paralyzed_turns = 1
+            yield g,[(cmd,0,1),(cmd,2,1),(other.upper(),0,1)],None
     for flags in BOUNDARIES["wait_flags"]:
         g = new_game(7)
         a = g.place_unit("W",2,2,1)
@@ -193,6 +224,7 @@ def rule_probes(m):
 def evaluate(m):
     counts = Counter()
     errors,seen,covered = [],set(),set()
+    pairs = {b+k:{} for b in BUFFS for k in ("_turns","_cooldown")}
     wait_pair = {}
     haste_pair = {}
     cooldown_pair = {}
@@ -218,6 +250,11 @@ def evaluate(m):
                 covered.add(u[0])
             if t==1 and label:
                 seen.add(label)
+            if t==1 and label and label[0] in pairs and label[1] in (0,1):
+                field,n = label
+                hidden = deepcopy(before)
+                assert hidden["V"][int(field.endswith("_turns"))].pop(field)==n
+                pairs[field][n] = (hidden,event[0])
             if t==1 and label in (("wait_flags",0),("wait_flags",2)):
                 hidden = deepcopy(before)
                 wait_pair[hidden["V"][0].pop("refreshed")] = (hidden,event[1])
@@ -237,6 +274,7 @@ def evaluate(m):
             checks["invariant"] = (len({a["pos"] for a in v})==len(v)
                 and all(a["pos"] in T and 0<a["hp"]<=g.unit_data[a["t"]]["health"] for a in v)
                 and all(0<=a["haste_cd"]<=2 and 0<=a["cooldown"]<=2 and 0<=a["paralysis"]<=3 for a in v)
+                and all(0<=a[b+"_turns"]<=3 and 0<=a[b+"_cooldown"]<=2 for a in v for b in BUFFS)
                 and min(x["g"].values())>=0
                 and all(0<row[1]<=g.grid.get_tile(*q).max_health for q,row in x["B"].items())
                 and (event[0] or one==before))
@@ -262,7 +300,7 @@ def evaluate(m):
     union = counts["TP"]+counts["FP"]+counts["FN"]
     # No estimate of global rule coverage until a full rule inventory exists.
     return dict(first_divergence=first_errors,M1=dict(actions=sorted(covered),missing=sorted(inventory-covered),rule_coverage=None),
-        M2=dict(wait_bit_required=wait_pair[False][0]==wait_pair[True][0] and wait_pair[False][1]!=wait_pair[True][1],haste_cd_required=haste_pair[0][0]==haste_pair[1][0] and haste_pair[0][1]!=haste_pair[1][1],cooldown_counterexample=cd,repeated_pairs=total-len(transitions),collisions=collisions,haste_counterexample=ablation,sufficiency=None),
+        M2=dict(buff_fields={k:v[0][0]==v[1][0] and v[0][1]!=v[1][1] for k,v in pairs.items()},wait_bit_required=wait_pair[False][0]==wait_pair[True][0] and wait_pair[False][1]!=wait_pair[True][1],haste_cd_required=haste_pair[0][0]==haste_pair[1][0] and haste_pair[0][1]!=haste_pair[1][1],cooldown_counterexample=cd,repeated_pairs=total-len(transitions),collisions=collisions,haste_counterexample=ablation,sufficiency=None),
         M3=dict(**{k:counts[k] for k in ("TP","FP","FN","TN")},micro_jaccard=counts["TP"]/union),
         M4=[counts["state"],total],M5=[counts["output"],total],
         M6=[counts["exact"],counts["runs"]],M7=[len(seen),sum(map(len,BOUNDARIES.values()))],
@@ -321,7 +359,7 @@ def main():
         exec(block,m)
     for name in ("test_game_rules.py","test_dtfs.py"):
         subprocess.run([sys.executable,"-m","unittest","discover","-s","tests","-p",name],cwd=ROOT,check=True)
-    failed = (not report["M2"]["wait_bit_required"] or not report["M2"]["haste_cd_required"] or not report["M2"]["cooldown_counterexample"] or not all(report["M1"]["buy_probes"].values()) or report["errors"] or report["regression"] or report["M2"]["collisions"]
+    failed = (not all(report["M2"]["buff_fields"].values()) or not report["M2"]["wait_bit_required"] or not report["M2"]["haste_cd_required"] or not report["M2"]["cooldown_counterexample"] or not all(report["M1"]["buy_probes"].values()) or report["errors"] or report["regression"] or report["M2"]["collisions"]
               or not report["mutation_caught"] or not report["M2"]["haste_counterexample"]
               or report["M7"][0]!=report["M7"][1] or report["M4"][1]<79
               or report["M6"][1]<7 or report["M7"][1]<17 or len(report["M1"]["actions"])<7)
