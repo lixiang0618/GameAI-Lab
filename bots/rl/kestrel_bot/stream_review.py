@@ -8,8 +8,9 @@ import math
 from paired_review import ROOT, reports, summarize, paired_tempo
 
 
-def audit(width):
-    root = ROOT / "streams6492" / f"batch{width*512}"
+def audit(width, arm="streams6492"):
+    versions = [3241984,1815552,3241984,3323904] if arm=="mixed6492" else [3241984]*4
+    root = ROOT / arm / f"batch{width*512}"
     hashes = json.loads((root/"audit.json").read_bytes())
     rows = list(map(json.loads, (root/"metrics.jsonl").read_text().splitlines()))
     if len(rows) != 80//width or len(hashes) != len(rows):
@@ -28,7 +29,7 @@ def audit(width):
             games = r["completed"]
             reward = sum({"win":2,"loss":-2,"draw":-1,"open":-1}[g["result"]] for g in games)
             if (r["continued"] != bool(ages[j]) or reward != r["reward_sum"]
-                    or len(games) != r["reward_nonzero"] or r["version"] != "step3241984.pt"
+                    or len(games) != r["reward_nonzero"] or any(g["version"] != f"step{versions[j]}.pt" for g in [r,*games])
                     or r["gae_lambda"] != .995 or r["reward_mode"] != "control_v1"):
                 raise ValueError((step,j))
             ages[j] += 512-sum(g["age"] for g in games)
@@ -41,8 +42,8 @@ def audit(width):
                                for k in ("sample_s","update_s","save_s")})
 
 
-def duel(batch, reference, first):
-    ck = f"streams6492/batch{batch}/step3364864.pt"
+def duel(batch, reference, first, arm="streams6492"):
+    ck = f"{arm}/batch{batch}/step3364864.pt"
     f, = (ROOT/ck).parent.glob(f"duel-*-{first}-4-8192.json")
     d = json.loads(f.read_bytes())
     games = d["games"]
@@ -50,7 +51,7 @@ def duel(batch, reference, first):
             or d["board"] != "valley" or d["round_limit"] is not None
             or [(g["seed"],g["seat"]) for g in games] != list(product(range(first, first+4),(1,2)))):
         raise ValueError(f)
-    print(first,batch,Counter(g["result"] for g in games),
+    print(first,arm,batch,Counter(g["result"] for g in games),
           sum(g["position"]["rounds"]>200 for g in games),
           [g["position"] for g in games if g["result"]=="open"])
 
@@ -58,11 +59,15 @@ def duel(batch, reference, first):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--first",type=int,default=60201)
-    first = p.parse_args().first
-    for width in (1,4):
-        audit(width)
-        duel(width*512,"control_v1/step3241984.pt",first+100)
-    duel(2048,"streams6492/batch512/step3364864.pt",first)
-    a,b = (reports("streams6492",first+200,3364864,f"batch{x}") for x in (512,2048))
+    p.add_argument("--mixed",action="store_true")
+    args = p.parse_args()
+    first = args.first
+    arms = [("streams6492",4 if args.mixed else 1),
+            ("mixed6492" if args.mixed else "streams6492",4)]
+    for arm,width in arms:
+        audit(width,arm)
+        duel(width*512,"control_v1/step3241984.pt",first+100,arm)
+    duel(2048,f"streams6492/batch{512*arms[0][1]}/step3364864.pt",first,arms[1][0])
+    a,b = (reports(arm,first+200,3364864,f"batch{w*512}") for arm,w in arms)
     for k in a:
         print(k,summarize(a[k]),summarize(b[k]),paired_tempo(a[k],b[k]))

@@ -539,3 +539,8 @@ threat6492-eval、probe58301 两包 SHA256 前缀 7e99b625c9ad、ef7bae756da1 �
 
 - streamcheck60501.tar SHA256 d06f520361af7d94162ff917fe4c27ea01d326d45d5b423abe3835fb34b9782b。stream_review.py --first 60501 通过。逐路与四路 60701 原图 15/13 胜，原生镜像各 1 胜，对齐镜像 11/13 胜，每项 16 局。原生镜像未完局 HP 差中位数 +583/+615，轮次 108/102。详见 D13。
 - mixed6492 四路已验证 CUDA 3328000。60801 混合对单一，60901 强旧版，61001 跨图。最后延长 60701 两组镜像未完局。监控用 ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/mixed6492.log"。
+
+### 2026-12-19 05:33 多对手首测和镜像延长
+
+- mixed6492.tar SHA256 4d83248cad75b4d938834f3a312b4d1b5eea5e1514fa9fc52d85cc2752066d22，已核对四路版本、20 份历史、结算与配对。60801 多对手 1 胜 7 负。60901 两组各 4 胜 4 负。61001 单一/混合在原图、镜像、对齐镜像各 16 局分别赢 12/13、2/5、13/13。60701 延长逐路 7 胜 8 未完，四路 9 胜 6 未完。
+- 61101–61301 复验后延长 61001，监控用 ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/mixcheck61101.log"。
