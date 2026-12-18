@@ -47,6 +47,11 @@ def sync():
         cmd=[f"cd {REMOTE} || exit 1",
              "if ps -p $(cat compare.pid) -o args= | grep -q bots.rl.kestrel_bot.compare; "
              "then echo active; "
+             "elif test -s anchor6332.pid && ps -p $(cat anchor6332.pid) -o args= | grep -q 'anchor6332[.]sh'; then "
+             "if grep -q '^VERIFIED anchor_v1 ' anchor6332.log; then echo anchor_eval; "
+             "elif test -s anchor_v1/control_v1/metrics.jsonl; then "
+             "echo anchor $(wc -l < anchor_v1/control_v1/metrics.jsonl); "
+             "else echo anchor 0; fi; "
              "elif test -s pilot6454.pid && ps -p $(cat pilot6454.pid) -o args= | grep -q 'pilot6454[.]sh'; then "
              "if grep -q '^EVAL ' pilot6454.log; then echo testing; "
              "elif test -s adaptive_v1/control_v1/metrics.jsonl; then "
@@ -79,7 +84,11 @@ def sync():
         pilot={b"testing":"自适应联赛 · 换手评测中",b"queued":"自适应联赛 · 排队中"}.get(phase,"")
         if phase.startswith(b"pilot "):
             pilot=f"自适应联赛 · 训练 {int(phase.split()[1])}/80"
-        running=phase==b"active" or phase.startswith(b"pilot ")
+        if phase.startswith(b"anchor "):
+            pilot=f"强旧版微调 · 训练 {int(phase.split()[1])}/80"
+        if phase==b"anchor_eval":
+            pilot="强旧版微调 · 换手评测中"
+        running=phase==b"active" or phase.startswith((b"pilot ", b"anchor "))
         verified=sections[0].strip()==b"verified" and len({len(s) for s in streams.values()})==1
         status="SSH 已同步"
     except (OSError,ValueError,KeyError,subprocess.SubprocessError):

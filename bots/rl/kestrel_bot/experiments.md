@@ -365,3 +365,11 @@ pilot6454 完成，归档 bbb428dc25b97d98b6ab6b861229843012eb646f7ebc4b8e3a5976
 下一次先看 reference6534.log（PID 169191），回收 control_v1 下 extended-progress-3241984 和 duel-3241984-1815552 报告，等 DONE 后继续。优先比较旧版与新分支在前 1024 动作的生产、行动、伤亡和资源差异，区分对手克制与普遍退化，再试可回退对照。已归档的 pilot6454 和三组 6534 不重复运行。
 
 监控命令 `ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/reference6534.log"`
+
+### 2026-12-18 · 将强历史策略作为独立起点
+
+opening.py 对 51511–51512 两组各四局在 512 和 1024 动作核对双方步数、轮次、兵力和 HP。自适应与旧版分别购买 200/194，牧师 34/19，攻击 306/336，治疗 87/69，剩余兵力 52/61，HP 641/760，金币 950/1296。固定组与旧版购买 187/194，攻击 320/307，剩余兵力 59/71。购买量及攻击数都不能单独解释胜负。
+
+3241984 对冠军 1815552 在 51541–51542 换手四胜，第 123、89、96、81 轮歼灭。Advanced/Master 4096 各 5、3 胜，其余 8 局延长后全胜。原版和冠军均保留，样本不足以晋级。报告回收至 ccnu/pilot6454。
+
+anchor_trial.py 以核对 SHA 的原版策略为起点，独立 anchor_v1/control_v1，原快照无 Adam 状态，新建优化器 lr 1e-5，稀疏终局与超时，6332→6412。PID 170761，CUDA 已确认，面板显示进度。训练后对原版及冠军各四局、progress 短长预算。监控命令 `ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/anchor6332.log"`
