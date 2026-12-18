@@ -47,6 +47,8 @@ def sync():
         cmd=[f"cd {REMOTE} || exit 1",
              "if ps -p $(cat compare.pid) -o args= | grep -q bots.rl.kestrel_bot.compare; "
              "then echo active; "
+             "elif test -s repeat59401.pid && ps -p $(cat repeat59401.pid) -o args= | grep -q 'repeat59401[.]sh'; then "
+             "echo repeat $(grep -E '^(DUEL|NATIVE |REFLECT |HISTORY )' repeat59401.log | tail -1); "
              "elif test -s credit6492.pid && ps -p $(cat credit6492.pid) -o args= | grep -q 'credit6492[.]sh'; then "
              "echo credit $(grep -E '^(START |NATIVE |REFLECT |DUEL )' credit6492.log | tail -1); "
              "elif test -s recheck59001.pid && ps -p $(cat recheck59001.pid) -o args= | grep -q 'recheck59001[.]sh'; then "
@@ -130,6 +132,8 @@ def sync():
             pilot=f"{variant} · {stage}"
         if phase.startswith(b"reflect"):
             pilot="镜像坐标复测 · "+("总部势差" if b"hq_v1" in phase else "稀疏奖励" if b"control_v1" in phase else "排队中")
+        if phase.startswith(b"repeat"):
+            pilot="长局复验 · "+("直接对战" if b"DUEL" in phase else "强旧版换手" if b"HISTORY" in phase else "冻结评测")
         if phase.startswith(b"credit"):
             running=b"START" in phase
             pilot="长局信用分配 · "+("训练" if running else "直接对战" if b"DUEL" in phase else "冻结评测")
