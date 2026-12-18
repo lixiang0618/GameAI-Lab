@@ -20,13 +20,13 @@ class Lane:
         return "self", self.enemy, "anchor"
 
 
-def init():
+def init(opponent="step3241984.pt"):
     global lane, policy, carry
     torch.set_num_threads(1)
     policy, _ = load(ROOT+"step3323904.pt")
     lane = Lane()
-    lane.enemy, _ = load(ROOT+"step3241984.pt")
-    lane.enemy.version = "step3241984.pt"
+    lane.enemy, _ = load(ROOT+opponent)
+    lane.enemy.version = opponent
     carry = {}
 
 

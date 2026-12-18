@@ -17,7 +17,7 @@ from .threat_trial import PIN
 START = 3323904
 
 
-def run(width):
+def run(width, mixed=False):
     if width not in (1, 4):
         raise ValueError(width)
     os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
@@ -26,7 +26,10 @@ def run(width):
     seed = train.OUT/ROOT/f"step{START}.pt"
     if not torch.cuda.is_available() or hashlib.sha256(seed.read_bytes()).hexdigest() != PIN:
         raise RuntimeError("Require CUDA and pinned seed")
-    dest = train.OUT/"streams6492"/f"batch{512*width}"
+    opponents = ["step3241984.pt"]*4
+    if mixed:
+        opponents[1::2] = ["step1815552.pt", "step3323904.pt"]
+    dest = train.OUT/("mixed6492" if mixed else "streams6492")/f"batch{512*width}"
     dest.mkdir(parents=True, exist_ok=False)
     archive = dest/"league"
     archive.mkdir()
@@ -41,7 +44,7 @@ def run(width):
     print("START", width, flush=True)
     with ExitStack() as stack:
         workers = [stack.enter_context(ProcessPoolExecutor(1, initializer=init,
-                   mp_context=mp.get_context("spawn"))) for _ in ages]
+                   initargs=(opponent,), mp_context=mp.get_context("spawn"))) for opponent in opponents]
         for f in [w.submit(torch.get_num_threads) for w in workers]:
             if f.result() != 1:
                 raise RuntimeError("Unexpected CPU threads")
@@ -57,7 +60,7 @@ def run(width):
                 for i,r in enumerate(stats, first):
                     ages[i] += 512 - sum(g["age"] for g in r["completed"])
                     if (ages[i] != (r["age"] if r["cut"] else 0)
-                            or r["version"] != "step3241984.pt" or r["gae_lambda"] != .995
+                            or r["version"] != opponents[i] or r["gae_lambda"] != .995
                             or r["reward_nonzero"] != len(r["completed"])):
                         raise ValueError("Invalid trajectory")
                 mid = perf_counter()
@@ -97,5 +100,8 @@ def run(width):
 
 
 if __name__ == "__main__":
-    import sys
-    run(int(sys.argv[1]))
+    import argparse
+    p = argparse.ArgumentParser()
+    p.add_argument("width", type=int, choices=[1,4])
+    p.add_argument("--mixed", action="store_true")
+    run(**vars(p.parse_args()))

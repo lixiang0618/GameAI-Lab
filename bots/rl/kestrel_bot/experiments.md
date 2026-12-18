@@ -534,3 +534,8 @@ threat6492-eval、probe58301 两包 SHA256 前缀 7e99b625c9ad、ef7bae756da1 �
 - streams6492.tar SHA256 52c1bc3eedb63df54a08ebf613a606781c34b1a2cf174aee8cf119c0d37dbb54，已回收。stream_review.py 核对 100 版 SHA、跨批年龄、奖励、断点与配对。逐路采样/优化/保存 343.27/63.26/31.15 秒，四路 142.16/65.13/17.45 秒。
 - 60201 四路 6 胜 1 负 1 未完，2 局超过 200 轮。60301 对 3241984 逐路 5 胜四路 6 胜。60401 逐路与四路原图共同胜 9 局，四路 6 局更快，决策差中位数 −294。原生镜像丢掉 3 个原胜局。未晋级。
 - 独立冻结复验 60501–60701 已启动。监控用 ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/streamcheck60501.log"。
+
+### 2026-12-19 04:33 四路复验与历史版本分流
+
+- streamcheck60501.tar SHA256 d06f520361af7d94162ff917fe4c27ea01d326d45d5b423abe3835fb34b9782b。stream_review.py --first 60501 通过。逐路与四路 60701 原图 15/13 胜，原生镜像各 1 胜，对齐镜像 11/13 胜，每项 16 局。原生镜像未完局 HP 差中位数 +583/+615，轮次 108/102。详见 D13。
+- mixed6492 四路已验证 CUDA 3328000。60801 混合对单一，60901 强旧版，61001 跨图。最后延长 60701 两组镜像未完局。监控用 ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/mixed6492.log"。

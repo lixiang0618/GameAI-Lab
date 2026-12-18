@@ -47,6 +47,8 @@ def sync():
         cmd=[f"cd {REMOTE} || exit 1",
              "if ps -p $(cat compare.pid) -o args= | grep -q bots.rl.kestrel_bot.compare; "
              "then echo active; "
+             "elif test -s mixed6492.pid && ps -p $(cat mixed6492.pid) -o args= | grep -q 'mixed6492[.]sh'; then "
+             "echo mixed $(grep -E '^(START |DUEL|NATIVE |REFLECT |HISTORY |EXTENDING)' mixed6492.log | tail -1); "
              "elif test -s streamcheck60501.pid && ps -p $(cat streamcheck60501.pid) -o args= | grep -q 'streamcheck60501[.]sh'; then "
              "echo streamcheck $(grep -E '^(DUEL|NATIVE |REFLECT |HISTORY )' streamcheck60501.log | tail -1); "
              "elif test -s streams6492.pid && ps -p $(cat streams6492.pid) -o args= | grep -q 'streams6492[.]sh'; then "
@@ -140,6 +142,9 @@ def sync():
             pilot=f"{variant} · {stage}"
         if phase.startswith(b"reflect"):
             pilot="镜像坐标复测 · "+("总部势差" if b"hq_v1" in phase else "稀疏奖励" if b"control_v1" in phase else "排队中")
+        if phase.startswith(b"mixed"):
+            running=b"START" in phase
+            pilot="四路多对手 · "+("训练" if running else "镜像长局" if b"EXTENDING" in phase else "换手评测")
         if phase.startswith(b"streamcheck"):
             pilot="并行复验 · "+("直接对战" if b"DUEL" in phase else "强旧版换手" if b"HISTORY" in phase else "跨图评测")
         if phase.startswith(b"streams"):
