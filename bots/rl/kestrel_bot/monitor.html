@@ -36,7 +36,12 @@ details{margin-top:14px;padding:16px 26px;border-radius:14px}summary{cursor:poin
 <svg id="chart" role="img" aria-label="三个方案随训练步数的变化，移动指针查看各组数值"></svg>
 <div id="point"></div><p id="note"></p>
 </section>
-<details open><summary>镜像残局 · 25 局延长后 13 胜，12 局仍未完</summary>
+<details open><summary>镜像残局 · 对齐输入后 51 局全部歼灭获胜</summary>
+<table><thead><tr><th>第 4096 步仍未完</th><th>原生续局</th><th>对齐后续局</th></tr></thead><tbody>
+<tr><td>首批</td><td><meter max="25" value="13"></meter> 13/25</td><td><meter max="25" value="25"></meter> 25/25</td></tr>
+<tr><td>复验</td><td><meter max="26" value="17"></meter> 17/26</td><td><meter max="26" value="26"></meter> 26/26</td></tr>
+</tbody></table><p>仅统计已知镜像的未完局，双方总预算均为 8192 步。两种方式都赢的 30 局中，28 局对齐后更快。</p></details>
+<details><summary>镜像残局 · 25 局延长后 13 胜，12 局仍未完</summary>
 <table><thead><tr><th>4096 → 8192 步</th><th>转胜</th><th>仍未完</th></tr></thead><tbody>
 <tr><td>骑士策略 K</td><td><meter max="16" value="5"></meter> 5/16</td><td>11</td></tr>
 <tr><td>固定对手 B</td><td><meter max="9" value="8"></meter> 8/9</td><td>1</td></tr>
