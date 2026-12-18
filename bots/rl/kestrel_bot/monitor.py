@@ -149,7 +149,7 @@ def sync():
             pilot="镜像坐标复测 · "+("总部势差" if b"hq_v1" in phase else "稀疏奖励" if b"control_v1" in phase else "排队中")
         if phase==b"latecheck":
             pilot="镜像对齐复验 · Advanced / Master"
-        if phase.startswith(b"late"):
+        if phase.startswith(b"late "):
             pilot="镜像残局 · "+("切换朝向" if b"--align" in phase else "原生对照")
         if phase.startswith(b"mixcheck"):
             pilot="多对手复验 · "+("镜像消耗战" if b"EXTENDING" in phase else "换手评测")
