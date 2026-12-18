@@ -3,6 +3,7 @@ import argparse
 from collections import Counter
 from copy import deepcopy
 import json
+import math
 import os
 from pathlib import Path
 from random import Random
@@ -19,6 +20,20 @@ MIRROR = [row[::-1] for row in VALLEY]
 OUT = Path("outputs/kestrel")
 POOL = ("RandomBot","SimpleBot","SimpleBot","MediumBot","MediumBot","AdvancedBot","K","K")
 PAYOFF = {"win":2., "loss":-2., "draw":-1.}
+
+
+def potential(game,seat):
+    margin=sum(u.health if u.player==seat else -u.health for u in game.units)
+    return .2*math.tanh(margin/100.)
+
+
+def finish_reward(status,age,before,after):
+    # Undiscounted potential differences cancel, including the final reset.
+    if status!="open":
+        return PAYOFF[status]-before,True
+    if age>=8192:
+        return -1.-before,True
+    return after-before,False
 
 
 def check():
@@ -126,7 +141,7 @@ def position_stats(g,seat):
                 hp=[sum(int(u.health) for u in g.units if u.player==p) for p in (seat,3-seat)])
 
 
-def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=False,league=None):
+def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=False,league=None,finish_reward_v1=False):
     data=[]
     segment=0
     rewards=[]
@@ -156,7 +171,7 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
     for i in range(n):
         if i%64==0:
             check()
-        if g is None or g.game_over:
+        if g is None or g.game_over or (ends and ends[-1]):
             segment=i
             age=0
             snapshot=frozen
@@ -179,22 +194,29 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
             encounters[("finish:" if warm else "")+name]+=1
             respond(g,seat,enemy,snapshot)
         boards[board]+=1
+        if finish_reward_v1:
+            before=potential(g,seat)
         data.append(net.act(g))
         age+=1
         respond(g,seat,enemy,snapshot)
         status=outcome(g,seat)
-        ends.append(g.game_over)
-        rewards.append(PAYOFF.get(status,0.))
-        if g.game_over:
-            completed.append(dict(segment=action_stats(data[segment:]),position=position_stats(g,seat),group=group,version=getattr(snapshot,"version",name),board=board,opponent=name,seat=seat,age=age,finish=warm,result=status))
+        reward,done=(finish_reward(status,age,before,potential(g,seat))
+                     if finish_reward_v1 else (PAYOFF.get(status,0.),g.game_over))
+        ends.append(done)
+        rewards.append(reward)
+        if done:
+            completed.append(dict(reason=g.end_reason if g.game_over else "training_budget",
+                segment=action_stats(data[segment:]),position=position_stats(g,seat),group=group,version=getattr(snapshot,"version",name),board=board,opponent=name,seat=seat,age=age,finish=warm,result=status))
             results[status]+=1
             split[("finish:" if warm else "full:")+status]+=1
     with torch.no_grad():
-        last=0. if g.game_over else net([encode(g)[0]])[1].item()
+        last=0. if ends[-1] else net([encode(g)[0]])[1].item()
     # GAE already bootstraps incomplete segments. Carry only engine state,
     # never stale policy samples. Leave the next curriculum start available.
     limit=8192 if long_duels and group=="recovery" else continuation_limit(name,long_duels)
-    retained=carry is not None and "game" not in carry and not g.game_over and not warm and age<limit
+    if finish_reward_v1:
+        limit=8192
+    retained=carry is not None and "game" not in carry and not ends[-1] and not warm and age<limit
     if due and carry is not None:
         carry["due"]=True
     if retained:
@@ -202,10 +224,12 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
         carry["board"]=board
         carry["game"]=(g,seat,name,enemy,snapshot,age)
     states,acts,logp,vals=zip(*data)
-    adv=gae(rewards,vals,ends,last,lam=lam)
+    adv=gae(rewards,vals,ends,last,gamma=1. if finish_reward_v1 else .999,lam=lam)
     return (states,torch.tensor(acts),torch.tensor(logp),adv,adv+torch.tensor(vals)),dict(
-        segment=None if g.game_over else action_stats(data[segment:]),
-        position=position_stats(g,seat),seat=seat,group=group,version=getattr(snapshot,"version",name),board_steps=dict(boards),continuation_limit=limit,practice_pending=due,completed=completed,gae_lambda=lam,outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not g.game_over),continued=continued,retained=retained,age=age)
+        reward_mode="finish_v1" if finish_reward_v1 else "sparse",
+        reward_sum=sum(rewards),reward_nonzero=sum(abs(x)>1e-9 for x in rewards),
+        segment=None if ends[-1] else action_stats(data[segment:]),
+        position=position_stats(g,seat),seat=seat,group=group,version=getattr(snapshot,"version",name),board_steps=dict(boards),continuation_limit=limit,practice_pending=due,completed=completed,gae_lambda=lam,outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not ends[-1]),continued=continued,retained=retained,age=age)
 
 
 def optimize(net,opt,batch):
@@ -284,7 +308,7 @@ def run(updates,n,lam=0.98,lr=None,long_duels=False,mix_maps=False,device="cuda"
             league.recent.version=version
         if u and u%20==0:
             frozen=deepcopy(sampler).eval()
-        batch,stats=collect(sampler,frozen,u,n,carry,lam,long_duels,mix_maps,league)
+        batch,stats=collect(sampler,frozen,u,n,carry,lam,long_duels,mix_maps,league,finish_reward_v1=OUT.name=="finish")
         sampled=perf_counter()
         loss=optimize(net,opt,batch)
         trained=perf_counter()
@@ -315,12 +339,14 @@ if __name__=="__main__":
     p.add_argument("--steps",type=int,default=512)
     p.add_argument("--gae-lambda",type=float,default=0.98)
     p.add_argument("--lr",type=float)
-    p.add_argument("--branch",choices=["slow","mixed"])
+    p.add_argument("--branch",choices=["slow","mixed","finish"])
     p.add_argument("--long-duels",action="store_true")
     p.add_argument("--device",choices=["cuda"],default="cuda")
     p.add_argument("--save-every",type=int,default=1)
     p.add_argument("--champion",help="Enable league with a pinned branch-relative checkpoint")
     args=p.parse_args()
+    if args.branch=="finish" and not (args.long_duels and args.champion):
+        p.error("finish requires --long-duels and --champion")
     if args.branch:
         OUT=OUT/args.branch
         if not (OUT/"latest.pt").is_file():

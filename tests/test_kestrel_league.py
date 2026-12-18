@@ -11,6 +11,34 @@ from bots.rl.kestrel_bot.train import collect
 
 
 class LeagueTests(unittest.TestCase):
+    def test_finish_reward_telescopes_and_real_win_has_priority(self):
+        from bots.rl.kestrel_bot.train import finish_reward
+        for result,expected in [("win",2),("draw",-1),("loss",-2),("open",-1)]:
+            path=[0.,.15,-.08,.15]
+            total=sum(finish_reward("open",i,a,b)[0] for i,(a,b) in enumerate(zip(path,path[1:])))
+            reward,done=finish_reward(result,8192,path[-1],.19)
+            self.assertTrue(done)
+            self.assertAlmostEqual(total+reward,expected)
+
+    def test_finish_budget_no_double_count_or_bootstrap(self):
+        from bots.rl.kestrel_bot.train import setup,potential
+        from bots.rl.kestrel_bot.league_stats import summarize
+        torch.set_num_threads(1)
+        net=KestrelBot()
+        g,_=setup(81,1,"self")
+        carry={"game":(g,1,"self",None,net,8190)}
+        with patch("bots.rl.kestrel_bot.train.check"):
+            _,a=collect(net,net,1,1,carry,finish_reward_v1=True)
+            self.assertTrue(a["retained"])
+            self.assertFalse(a["completed"])
+            before=potential(g,1)
+            batch,b=collect(net,net,1,1,carry,finish_reward_v1=True)
+        self.assertAlmostEqual(batch[-1].item(),-1-before,places=5)
+        self.assertFalse(b["retained"])
+        self.assertFalse(b["cut"])
+        self.assertEqual(b["completed"][0]["reason"],"training_budget")
+        self.assertEqual(summarize([dict(b,archive="a")])["groups"]["standard"],{"open":1})
+
     def test_stratified_cycle(self):
         from random import Random
         league=League.__new__(League)
