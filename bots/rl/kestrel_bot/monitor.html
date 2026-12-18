@@ -36,6 +36,14 @@ details{margin-top:14px;padding:16px 26px;border-radius:14px}summary{cursor:poin
 <svg id="chart" role="img" aria-label="三个方案随训练步数的变化，移动指针查看各组数值"></svg>
 <div id="point"></div><p id="note"></p>
 </section>
+<details><summary>微调版基线验收 · 128 胜　9 负　23 未完　未通过</summary>
+<table><thead><tr><th>批次</th><th>胜局</th><th>负局</th><th>未完（上限 4）</th></tr></thead>
+<tbody>
+<tr><td>初验</td><td><meter min="0" max="80" value="58"></meter> 58</td><td>6</td><td>16</td></tr>
+<tr><td>复验</td><td><meter min="0" max="80" value="70"></meter> 70</td><td>3</td><td>7</td></tr>
+</tbody></table>
+<p>9 局失利全部因总部被占。23 局在 4096 步时兵力和总生命值均领先，仍未结束。</p>
+</details>
 <details><summary>冠军换手 · 微调版 40/40 胜　原版 39/40 胜</summary>
 <p>对手为冠军 1815552。20 个新种子各打先后手，每方最多 4096 个动作。均值只统计获胜对局。</p>
 <table><thead><tr><th>版本</th><th>胜局</th><th>平均轮次</th><th>己方平均动作</th></tr></thead>
