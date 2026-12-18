@@ -8,58 +8,69 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3] / "outputs/kestrel"
-CACHE = ROOT / "ccnu/monitor.jsonl"
-REMOTE = "/workspace/home/TempoForge/outputs/kestrel/slow"
-LOCK = threading.Lock()
-status = "缓存"
-last_sync = 0
-last_try = 0
+if __package__:
+    from .scoreboard import ARMS, SUITES, matched
+else:
+    from scoreboard import ARMS, SUITES, matched
+
+REMOTE="/workspace/home/TempoForge/outputs/kestrel"
+LOCK=threading.Lock()
+status="本地快照"
+last_sync=last_try=0
+running=None
 
 
 def read(path):
     if not path.exists():
         return []
-    rows = []
-    for line in path.read_bytes().splitlines():
-        try:
-            rows.append(json.loads(line))
-        except (ValueError, UnicodeError):
-            continue
-    return rows
+    return [json.loads(line) for line in path.read_bytes().splitlines(keepends=True)
+            if line.endswith(b"\n")]
+
+
+def cached(arm):
+    sources=[ROOT/"ccnu"/arm/"live.jsonl",*(ROOT/"ccnu").glob(f"compare-*/{arm}/metrics.jsonl")]
+    return max((read(p) for p in sources),key=len,default=[])
+
+
+def validate(arm,rows):
+    for i,r in enumerate(rows,5707):
+        if r["update"]!=i or r["steps"]!=512*i or r["reward_mode"]!=arm:
+            raise ValueError("Mixed or discontinuous arm")
 
 
 def sync():
-    global status, last_sync, last_try
-    if time.time()-last_try < 14:
-        return
-    last_try = time.time()
-    # Only download new lines. Ignore any partial final record until next poll.
-    offset = len(read(CACHE))
-    cmd = (f"cd {REMOTE} && wc -l < metrics.jsonl && "
-           f"sed -n '{offset+1},$p' metrics.jsonl")
+    global status,last_sync,running
     try:
-        raw = subprocess.check_output(
-            ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8",
-             "ccnu-l40s", cmd], timeout=14, stderr=subprocess.DEVNULL)
-        count, _, data = raw.partition(b"\n")
-        n = int(count)
-        if n < offset:
-            status = "远端日志已缩短，保留缓存"
-            return
-        lines = data.splitlines()[:n-offset]
-        if len(lines) != n-offset:
-            raise ValueError
-        for line in lines:
-            if not isinstance(json.loads(line)["update"], int):
-                raise ValueError
-        if lines:
-            CACHE.parent.mkdir(exist_ok=True, parents=True)
-            with CACHE.open("ab") as out:
-                out.write(b"\n".join(lines)+b"\n")
-        last_sync = time.time()
-        status = "SSH 已连接"
-    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
-        status = "同步失败 · 显示缓存，请检查 VPN"
+        streams={a:cached(a) for a in ARMS}
+        cmd=[f"cd {REMOTE} || exit 1",
+             "if ps -p $(cat compare.pid) -o args= | grep -q bots.rl.kestrel_bot.compare; then echo active; else echo idle; fi"]
+        for a in ARMS:
+            cmd.extend([f"echo ARM-{a}",f"wc -l < {a}/metrics.jsonl",
+                        f"sed -n '{len(streams[a])+1},$p' {a}/metrics.jsonl"])
+        data=subprocess.check_output(["ssh","-o","BatchMode=yes","-o","ConnectTimeout=15",
+            "ccnu-l40s","; ".join(cmd)],timeout=35,stderr=subprocess.DEVNULL)
+        sections=data.split(b"ARM-")
+        for a,section in zip(ARMS,sections[1:],strict=True):
+            name,count,raw=section.split(b"\n",2)
+            n=int(count)-len(streams[a])
+            if name.decode()!=a or n<0 or len(raw.splitlines())<n:
+                raise ValueError("Remote log inconsistent")
+            streams[a].extend(json.loads(x) for x in raw.splitlines()[:n])
+            validate(a,streams[a])
+        for arm,rows in streams.items():
+            path=ROOT/"ccnu"/arm/"live.jsonl"
+            path.parent.mkdir(parents=True,exist_ok=True)
+            tmp=path.with_suffix(".tmp")
+            tmp.write_bytes(b"".join(json.dumps(r).encode()+b"\n" for r in rows))
+            tmp.replace(path)
+        last_sync=time.time()
+        running=sections[0].strip()==b"active"
+        status="SSH 已同步"
+    except (OSError,ValueError,KeyError,subprocess.SubprocessError):
+        status="同步失败 · 本地缓存"
+        running=None
+    finally:
+        LOCK.release()
 
 
 def events(rows):
@@ -94,18 +105,50 @@ def benchmarks():
     return sorted(results.items())
 
 
+def evaluations():
+    reports={}
+    for mode,(bots,_,_) in SUITES.items():
+        for limit in (4096,8192):
+            series=[]
+            for step,arms in matched(ROOT/"ccnu",mode,limit==8192).items():
+                scores={a:{b:Counter(v for k,v in games.items() if b=="all" or k[0]==b)
+                           for b in (*bots,"all")} for a,games in arms.items()}
+                series.append(dict(step=step,scores=scores))
+            reports[mode+str(limit)]=series
+    duels={}
+    for a in ARMS:
+        for p in (ROOT/"ccnu").glob(f"compare-*/{a}/duel-*-3241984-*-valley-*-8192.json"):
+            d=json.loads(p.read_text())
+            if d.get("round_limit") or d["limit"]!=8192:
+                continue
+            keys={(g["seed"],g["seat"]) for g in d["games"]}
+            expected={(s,t) for s in range(d["first"],d["first"]+d["pairs"]) for t in (1,2)}
+            if keys!=expected or len(keys)!=len(d["games"]):
+                continue
+            key=(int(p.name.split("-")[1]),d["first"],d["pairs"])
+            duels.setdefault(key,{})[a]=Counter(g["result"] for g in d["games"])
+    return reports,[dict(step=k[0],first=k[1],pairs=k[2],scores=v)
+                    for k,v in sorted(duels.items(),reverse=True) if len(v)==3]
+
+
 def snapshot():
-    with LOCK:
-        sync()
-        remote = read(CACHE) or read(ROOT/"ccnu/metrics.jsonl")
-        rows = read(ROOT/"slow/metrics.jsonl")+remote
-        by_update = {r["update"]:r for r in rows}
-        rows = [by_update[i] for i in sorted(by_update)]
-        recent = rows[-50:]
-        means = [round(sum(r[k] for r in recent)/max(len(recent),1),3)
-                 for k in ("collect_s","optimize_s","seconds")]
-        return dict(status=status,sync=last_sync,latest=rows[-1] if rows else {},
-                    games=events(rows),bench=benchmarks(),means=means)
+    global last_try
+    if time.time()-last_try>=25 and LOCK.acquire(blocking=False):
+        last_try=time.time()
+        threading.Thread(target=sync,daemon=True).start()
+    streams={a:cached(a) for a in ARMS}
+    common=min(map(len,streams.values()))
+    arms={}
+    for a,s in streams.items():
+        validate(a,s)
+        games=[[r["steps"],g["group"] if g["opponent"]=="self" else g["opponent"],g["result"]]
+               for r in s for g in r["completed"] if not g["finish"]]
+        arms[a]=dict(latest=s[-1]["steps"] if s else 2921472,games=games,
+                     signals=sum(r["reward_nonzero"] for r in s[:common]),
+                     seconds=round(sum(r["seconds"] for r in s[-30:])/max(1,len(s[-30:])),2))
+    reports,duels=evaluations()
+    return dict(status=status,sync=last_sync,running=running,common=2921472+512*common,
+                arms=arms,reports=reports,duels=duels,legacy=benchmarks())
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -127,6 +170,10 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__=="__main__":
-    server=ThreadingHTTPServer(("127.0.0.1",8765),Handler)
-    print("http://127.0.0.1:8765",flush=True)
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--port",type=int,default=8765)
+    port=parser.parse_args().port
+    server=ThreadingHTTPServer(("127.0.0.1",port),Handler)
+    print(f"http://127.0.0.1:{port}",flush=True)
     server.serve_forever()

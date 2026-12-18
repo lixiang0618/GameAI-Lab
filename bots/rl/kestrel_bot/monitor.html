@@ -13,27 +13,44 @@ table{width:100%;border-collapse:collapse;text-align:right;font-size:14px}td,th{
 #diagnosis{padding:12px 15px;background:#e7f5f2;border-radius:9px;margin-top:12px}
 #tip{min-height:22px;color:#234a66}strong{color:#007d71}em{font-style:normal;color:#bc5d0c}
 @media(max-width:740px){.grid{grid-template-columns:1fr 1fr;gap:7px}main{padding:14px 9px}section,.card{padding:13px 10px}b{font-size:22px}table{font-size:12px}svg{height:205px}}
+
+.grid{grid-template-columns:repeat(3,1fr)}.card{border-top:4px solid var(--accent)}.card b{font-size:26px}
+#summary{background:#e6f5ef;padding:12px 16px;border-radius:10px;margin-top:15px}
+#live{color:#08584f} .scroll{overflow:auto}summary{cursor:pointer;font-weight:600}
+td,th{white-space:nowrap}.num{font-size:14px;color:#354c67}section h2{margin:0 0 5px}
+select{margin:3px 0} .meta{margin-top:8px} #compare tr:nth-child(3n+1){background:#f1f6f8}
+@media(max-width:740px){.grid{grid-template-columns:1fr}.card{margin-top:5px}section{margin-top:12px}}
 </style><main>
-<header><div><small>GAMEAI LAB　 /　 PPO　 /　 CCNU L40S</small><h1>KestrelBot 训练观察</h1></div><div id="live">正在读取远程日志…</div></header>
-<div class="grid" id="cards"></div><p id="league"></p>
-<section><div class="flex"><h2>训练趋势　<small>Valley · 常规开局</small></h2><div>
+<header><div><small>GAMEAI LAB　 /　 PPO　 /　 CCNU L40S</small><h1>KestrelBot · 三组奖励对照</h1></div><div id="live">读取本地快照…</div></header>
+<p class="meta" id="progress"></p>
+<section><div class="flex"><h2>固定对手评测</h2><div>
+<select id="suite" aria-label="评测对手"><option value="dev">基础组 · 含骑士优先</option><option value="progress">强基线 · Advanced / Master</option></select>
+<select id="limit" aria-label="评测预算"><option>4096</option><option>8192</option></select> 步</div></div>
+<p id="summary"></p>
+<div id="cards" class="grid"></div>
+<div class="scroll"><table id="compare"></table></div>
+<p id="caption" class="meta"></p></section>
+<section><h2>历史强敌 · 3,241,984 步版本</h2>
+<p>每方最多 8,192 步。同一种子交换先后手。这个版本已从更新 6091 起加入训练池。</p>
+<div class="scroll"><table id="duels"></table></div></section>
+<section><div class="flex"><h2>训练进度 · 三组轮换</h2><select id="scope" aria-label="统计区间"><option value="matched">截至共同步数</option><option value="latest">各组实时进度</option></select></div>
+<div class="scroll"><table id="training"></table></div>
+<p>各组最新步数始终实时显示。战绩和趋势按所选区间统计。对手随训练变化，训练胜率不能直接用来排名。</p></section>
+<section><div class="flex"><h2>训练趋势</h2><div>
+<select id="arm" aria-label="实验组"></select>
 <select id="opp" aria-label="训练对手"><option value="">全部训练对手</option></select>
-<select id="windowSize" aria-label="滚动窗口"><option>20</option><option selected>50</option><option>100</option></select> 局</div></div>
-<p><strong>● 滚动胜率</strong>　<em>● 未决率</em>　横轴为累计决策步数，含迁移前同一分支历史</p>
+<select id="windowSize" aria-label="滚动窗口"><option>10</option><option selected>20</option><option>50</option><option>100</option></select> 局</div></div>
+<p><strong>● 滚动胜率</strong>　<em>● 未完率</em>　横轴为累计决策步数，含未完局，不含仍在进行中的对局。</p>
 <svg id="chart"></svg><p id="tip"></p>
-<p>胜率分母包括胜、平、负和达到续局上限的未决局。排除残局练习、跨批续局和重启丢失的局面。对手构成和自博弈版本会变化。</p>
+<div class="scroll"><table><thead><tr><th>对手 · 最近一个窗口</th><th>胜</th><th>平</th><th>负</th><th>未完</th><th>胜率</th></tr></thead><tbody id="details"></tbody></table></div>
 </section>
-<section><h2>固定评测 · 是否遇到瓶颈？</h2>
-<div id="diagnosis"></div>
-<p>每个冻结版本在原图与 Simple、Medium、Advanced、骑士优先各打 4 局。相同种子换手，4096 步未结束记未决。只在完成评测后新增记录。</p>
-<table><thead><tr><th>训练步数</th><th>胜</th><th>平</th><th>负</th><th>未决</th><th>胜率</th></tr></thead><tbody id="bench"></tbody></table>
-<p>提示规则：最近三次胜率极差 ≤ 6.25 个百分点时提示趋稳，若均 ≥ 90% 则提示评测可能太容易。最新较上次下降 ≥ 12.5 个百分点时优先提示复测。每组只有 16 局，不能据此断定已到上限。</p></section>
-<section><h2>按对手看最近战绩</h2><p>每个对手独立取最近一个窗口，不随上方对手筛选变化。</p><table><thead><tr><th>对手</th><th>胜</th><th>平</th><th>负</th><th>未决</th><th>胜率</th></tr></thead><tbody id="details"></tbody></table></section>
-<section><h2>运行效率</h2><div id="speed"></div><p>近 50 批平均耗时，其他包含资源检查和保存。每 15 秒查询一次，关掉网页即停止轮询。SSH 连接状态不代表训练进程存活。</p></section>
+<section><details><summary>已停训 · 旧 slow 分支固定评测</summary>
+<p>旧分支停在 5,288,960 步。以下历史记录不计入三组新实验。</p>
+<table><thead><tr><th>累计步数</th><th>胜</th><th>平</th><th>负</th><th>未完</th><th>胜率</th></tr></thead><tbody id="legacy"></tbody></table></details></section>
 </main><script>
 const el=id=>document.getElementById(id),fmt=n=>n.toLocaleString('en-US'),pct=x=>(x*100).toFixed(1)+'%';
-let data,last=0,changed=Date.now();
-const names={K:'骑士优先',self:'自博弈',SimpleBot:'Simple',MediumBot:'Medium',AdvancedBot:'Advanced',RandomBot:'Random'};
+let data;
+const names={K:'骑士优先',recent:'近期版本',history:'随机历史',anchor:'固定强敌',champion:'原冠军',SimpleBot:'Simple',MediumBot:'Medium',AdvancedBot:'Advanced',RandomBot:'Random'};
 function score(a){let c={win:0,draw:0,loss:0,open:0};for(let g of a)c[g[2]]++;return c}
 function tr(label,c){let n=['win','draw','loss','open'].map(k=>c[k]||0);return '<tr><td>'+label+'</td>'+n.map(v=>'<td>'+v+'</td>').join('')+'<td>'+pct(n[0]/n.reduce((a,b)=>a+b,0))+'</td></tr>'}
 function draw(a,N){
@@ -49,23 +66,42 @@ function draw(a,N){
  function show(p){el('guide').setAttribute('d','M'+p[0]+' 15v'+h);el('tip').textContent=fmt(p[3])+' 步　胜率 '+pct(p[1])+'　未决 '+pct(p[2])+'　· 移动指针查看历史'}
  show(pts.at(-1));svg.onpointermove=e=>{let x=e.clientX-svg.getBoundingClientRect().left;show(pts.reduce((p,q)=>Math.abs(p[0]-x)<Math.abs(q[0]-x)?p:q))};svg.onpointerleave=()=>show(pts.at(-1))
 }
+const arms=['control_v1','manual_v1','learned_v1'],labels=['终局与超时','人工势函数','学习势函数'],colors=['#315d98','#007d71','#7654aa'];
+const cells=c=>[c.win||0,c.draw||0,c.loss||0,c.open||0],record=c=>cells(c).join(' / ');
+const rate=c=>pct((c.win||0)/cells(c).reduce((a,b)=>a+b,0));
+const table=(id,head,rows)=>el(id).innerHTML='<thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody>';
 function render(){
- if(!data)return;let {games,bench,latest:r,means:m}=data,N=+el('windowSize').value,o=el('opp').value;
- let a=games.filter(g=>!o||g[1]===o),b=a.slice(-N),c=score(b),prev=a.slice(-2*N,-N);
- const card=(label,v,n)=>'<div class="card"><small>'+label+'</small><b>'+v+'</b><small>'+n+'</small></div>';
- let delta=prev.length===N?((c.win-score(prev).win)*100/N).toFixed(1)+' 个百分点':'样本不足';
- el('cards').innerHTML=card('累计决策',fmt(r.steps||0),'第 '+fmt(r.update||0)+' 批')+card('近期训练胜率',b.length?pct(c.win/b.length):'—',b.length+' 局 · '+(names[o]||'全部对手'))+card('较前一窗口',delta.split(' ')[0],prev.length===N?'个百分点':'暂无对照')+card('近期未决',c.open+' 局',c.win+' 胜 '+c.draw+' 平 '+c.loss+' 负');
- const groups={recent:'近期快照',champion:'已验收冠军',history:'历史版本',baseline:'传统基线'};
- el('league').textContent=groups[r.group]?'联赛训练 · 本批最后对手为'+groups[r.group]+' · '+r.version.split('/').pop()+'　每次更新单独归档':'';
- draw(a,N);el('details').innerHTML=Object.keys(names).map(k=>{let g=games.filter(x=>x[1]===k).slice(-N);return g.length?tr(names[k],score(g)):''}).join('');
- el('bench').innerHTML=bench.slice().reverse().map(([s,c])=>tr(fmt(s),c)).join('');
- let v=bench.slice(-3).map(t=>(t[1].win||0)/16);
- el('diagnosis').textContent=v.length<3?'可比评测不足三次':Math.max(v[0],v[1])-v[2]>=.125?'建议复测 · 比前两次最高胜率低 '+((Math.max(v[0],v[1])-v[2])*100).toFixed(1)+' 个百分点，先检查未决局。':Math.max(...v)-Math.min(...v)<=.0625?(Math.min(...v)>=.9?'接近评测上限 · 建议换更强对手或新地图。':'近期趋稳 · 可能进入平台期，需要扩大独立测试。'):'最近三次仍有波动，尚无明确平台期信号。';
- el('speed').textContent='采样 '+m[0]+' s　优化 '+m[1]+' s　其他 '+Math.max(0,m[2]-m[0]-m[1]).toFixed(2)+' s　每批合计 '+m[2]+' s';
+ if(!data)return;
+ const {common,arms:streams}=data,mode=el('suite').value,limit=el('limit').value;
+ const reports=data.reports[mode+limit],latest=reports[0],prev=reports[1];
+ el('progress').textContent='训练共同进度 '+fmt(common)+' 步　·　回退起点 2,921,472 步　·　每 30 秒同步';
+ el('summary').textContent=latest?'最近三组完整评测 '+fmt(latest.step)+' 步　·　每组 16 局　·　'+(prev?'对比 '+fmt(prev.step)+' 步':'目前仅一个可比版本'):'等待三组完成相同评测';
+ el('cards').innerHTML=latest?arms.map((a,i)=>{
+   let c=latest.scores[a].all,diff=prev?(c.win||0)-(prev.scores[a].all.win||0):null;
+   return '<div class="card" style="--accent:'+colors[i]+'"><strong style="color:'+colors[i]+'">'+labels[i]+'</strong><b>'+rate(c)+'</b><div class="num">'+(c.win||0)+' 胜 · '+(c.loss||0)+' 负 · '+(c.open||0)+' 未完</div><small>'+(diff===null?'暂无同组对照':diff===0?'胜场持平':'较上次'+(diff>0?'多':'少')+Math.abs(diff)+' 胜')+'</small></div>'
+ }).join(''):'';
+ const bots=mode==='dev'?['SimpleBot','MediumBot','AdvancedBot','K']:['AdvancedBot','MasterBot'];
+ table('compare',['评测步数','奖励',...bots.map(k=>names[k]),'合计'],reports.flatMap(r=>arms.map((a,i)=>[fmt(r.step),labels[i],...bots.concat('all').map(k=>record(r.scores[a][k]))])));
+ el('caption').textContent='战绩顺序为胜 / 平 / 负 / 未完。胜率包含未完局。'+(mode==='dev'?'种子 1001–1002':'种子 54001–54004')+' 换手，Valley 地图。'+(limit==='8192'?'仅替换 4096 步未完成的对局，三组补测齐全后显示。':'达到己方 4096 次决策仍未结束记未完。');
+ table('duels',['评测步数','起始种子','每组局数',...labels],data.duels.map(d=>[fmt(d.step),d.first,d.pairs*2,...arms.map(a=>record(d.scores[a]))]));
+ const subset=a=>streams[a].games.filter(g=>el('scope').value==='latest'||g[0]<=common);
+ table('training',['奖励','最新步数','胜 / 平 / 负 / 未完','训练局数','秒 / 更新'],arms.map((a,i)=>[labels[i],fmt(streams[a].latest),record(score(subset(a))),subset(a).length,streams[a].seconds]));
+ const games=subset(el('arm').value),o=el('opp').value,N=+el('windowSize').value;
+ draw(games.filter(g=>!o||g[1]===o),N);
+ el('details').innerHTML=Object.keys(names).map(k=>{let g=games.filter(x=>x[1]===k).slice(-N);return g.length?tr(names[k],score(g)):''}).join('');
+ el('legacy').innerHTML=data.legacy.slice().reverse().map(([s,c])=>tr(fmt(s),c)).join('');
 }
+arms.forEach((a,i)=>el('arm').add(new Option(labels[i],a)));
 for(let k of Object.keys(names))el('opp').add(new Option(names[k],k));
-async function refresh(){try{data=await(await fetch('/data')).json();if(last!==data.latest.steps){changed=Date.now();last=data.latest.steps}
- el('live').textContent=data.status+' · '+(data.sync?new Date(data.sync*1000).toLocaleTimeString():'未同步')+(Date.now()-changed>120000?' · 超过 2 分钟无新批次':'');render()
- }catch(e){el('live').textContent='本机服务异常，请重新启动看板'}finally{setTimeout(refresh,15000)}}
-el('opp').onchange=el('windowSize').onchange=window.onresize=render;refresh()
+async function refresh(){
+ try{
+  const res=await fetch('/data',{cache:'no-store'});if(!res.ok)throw Error();
+  data=await res.json();
+  el('live').textContent=data.status+' · '+(data.running===null?'进程待核实':data.running?'训练进程运行中':'训练进程未运行')+(data.sync?' · '+new Date(data.sync*1000).toLocaleTimeString():'');
+  render()
+ }catch(e){el('live').textContent='暂时无法刷新，保留上次数据'}
+ finally{setTimeout(refresh,data?.sync?15000:5000)}
+}
+document.querySelectorAll('select').forEach(s=>s.onchange=render);
+window.onresize=render;refresh()
 </script></html>

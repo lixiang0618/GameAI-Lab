@@ -2,7 +2,10 @@
 import json
 from collections import Counter
 from pathlib import Path
-from .compare_status import ARMS
+if __package__:
+    from .compare_status import ARMS
+else:
+    from compare_status import ARMS
 
 SUITES={"dev":(("SimpleBot","MediumBot","AdvancedBot","K"),1001,2),
         "progress":(("AdvancedBot","MasterBot"),54001,4)}

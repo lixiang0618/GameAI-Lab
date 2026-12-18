@@ -84,3 +84,7 @@ echo $! > outputs/kestrel/compare.pid
 ~~~
 
 每段远端执行 .venv/bin/python bots/rl/kestrel_bot/compare_status.py --package 5710 5806 一次。下载 outputs/kestrel/compare-5710-5806.tar 和对应日志到本机 outputs/kestrel/ccnu/compare-5710-5806，校验包摘要并按分支解包。对每个分支复核 audit 和 metrics，冻结评测在各自目录，禁止把相同步数合并。失败重启前检查段内部分进度，未对齐则先独立归档诊断。
+
+### 实时看板（2026-12-18 起）
+
+从项目根目录启动 `python bots/rl/kestrel_bot/monitor.py`，打开 http://127.0.0.1:8765/ 。三组实时训练进度和已完成的同种子固定评测分开显示。看板动态读取本地 outputs/kestrel/ccnu/compare-*/分支 的评测文件；三组评测放入该目录后无需重启。旧 slow 只作为历史对照。每次更换服务代码需重启本机看板并刷新页面。
