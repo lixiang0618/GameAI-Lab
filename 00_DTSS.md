@@ -1,61 +1,203 @@
-# TempoForge 游戏建模研究进展
+# TempoForge DTSS · 逐动作状态转移与输出函数
 
-**第 2 轮 · 标准双人无迷雾对局 · 确定性离散时间系统（DTSS）**
+一次调用 `next_state, output = step(state, command)`。以下定义标准双人无雾下的 **购买、移动、占领**。未定义的战斗、技能、回合结算和投降会显式报错。三个动作均不抽随机数。
 
-目前已验证占领动作的局部模型。最重要的发现是，两个单位第一次占领造成的伤害相同，第二次却可能一个获胜、一个被拒绝。要预测后续局面，必须记录加速效果或能还原它的信息。
+| 输入 u | 允许条件（详见下方代码） | δ 写入的状态 | λ 返回的事件 |
+|---|---|---|---|
+| BUY(p,t,q) | 当前玩家、空置己方兵营、人数和金币合格 | 金币减价格，加入满血新兵，编号加一 | 新兵编号、花费、余额 |
+| MOVE(i,q) | 有移动权，空终点在可达集合内 | 坐标、已移动位、移动权、冲锋距离、刷新位 | 起点、终点、冲锋距离 |
+| SEIZE(i) | 有行动权，脚下是非己方建筑 | 建筑点数、归属、恢复位、终局、行动权限 | 伤害、结算后点数、是否转属、是否获胜 |
 
-| 已检查 | 结果 |
-|---|---|
-| 36 组总部占领边界场景 | 模型与引擎的状态投影、事件一致 |
-| 普通与加速两条连续占领轨迹 | 两步均与引擎一致 |
-| 完整对局 | 尚未闭合，下面的例子使用人工初态 |
+## 逐分量方程
 
-[直接看两步实验](#两步实验) · [游戏规则与源码依据](docs/game_rules.md)
+沿用 MH6501 第四讲课堂题 6、7、9 的顺序，先定状态空间，再从给定初态逐步求输出。以下公式与后面的程序使用相同变量。省略时间下标，撇号代表下一步，方括号代表条件成立取 1，否则取 0。以下各式仅在命令合法时执行，未列分量原值复制。
 
-下文提到的 Python 模型与测试保存在本地研究工作区，本次仅发布研究文档。
+**购买**。用 $c_t$ 表示价格，$h_t$ 表示满血，$q$ 是目标格。对每位玩家 $j$，余额、下一个编号、新兵的血量和权限分别为
 
-## 第 1 轮 · 确定性离散时间模型
+$$
+g'_j=g_j-[j=p]c_t,\quad n'=n+1,\quad
+(H'_n,m'_n,a'_n)=(h_t,0,0).
+$$
 
-研究边界为固定版本 77e0a549 的 GameState，标准双人、无雾、无规则覆盖。一次提交原子指令算一步，拒绝也占一个研究步，轮次只按游戏规则推进。双方轮流提供输入，策略在系统外。下文是局部规格，全局尚未闭合。
+新兵放在 $q$，归属 $p$。本步事件为 $(n,c_t,g_p-c_t)$，返回旧编号。
 
-## 接口与初值
+**移动**。令 $F$ 为所有可走且没有敌军的格子，$Q$ 为全部单位占用格，$r_t$ 为步数。以当前位置 $q_i$ 为起点，目标为 $d$，原点为 $o_i$。
 
-基准取 arena.new_game(7)，双方各 250 金，1 先行，零单位，未结束。固定地图、兵种表、回合上限为参数。动态状态至少保留当前玩家、轮次、双方金币、逐格建筑所有者与点数及恢复标志、按引擎顺序的单位和行动字段、终局三元组及引擎伪随机发生器当前内部状态。仅存初始种子无法表示中途消耗。占领不取随机数。后续需核对战斗取样条件和发生器推进。
+$$
+R_0=\{q_i\},\quad R_{k+1}=R_k\cup\{b\in F:\exists a\in R_k,\ \|a-b\|_1=1\}.
+$$
 
-模型定义决策前观测为上述游戏字段的逐项拷贝，去掉随机发生器，保留固定地图和规则供查询。此为研究接口，尚未证明与 Gym 编码等价。动作输出为本步事件及更新后的观测。日志、缓存和界面选择不在输出内。
+目标须满足 $d\in R_{r_t}\setminus Q$。位置、移动权、行动权、已移动位和冲锋距离更新为
 
-## SEIZE 的完整局部计算
+$$
+(q'_i,m'_i,a'_i,f'_i,D'_i)=(d,0,a_i,1,\|d-o_i\|_1).
+$$
 
-输入 SEIZE(id) 按在场单位唯一编号查找，目标固定为脚下格。查无此人时研究接口原样返回状态和 unknown_actor。代码 dtfs.seize 覆盖已解析到在场单位的情况，观测投影见 SeizeState。布尔量取 0 或 1，玩家取 1 或 2，中立取 None，点数、血量、距离及计时均取整数。
+刷新标记归零。本步事件为 $(q_i,d,D'_i)$。
 
-1. 已终局、非当前玩家、血量 H≤0、麻痹剩余>0、行动权为零、脚下格非 h/b/t 或归己时拒绝。所有字段保持，事件只返回 captured=false、game_over=false 和 structure_type=格子类型。事件中的 game_over 不可替代状态中的终局位。
-2. 否则记旧点数 C、上限 M、旧所有者 O、行动方 P。令 A=[H≥C]。清除恢复标志。若 A=0，点数改为 C−H，保持 O。若 A=1，点数改为 M，所有者改为 P。单位不扣血。
-3. 胜利位 V=A 且类型为 h 且 O 非中立。V 成立时终局三元组改为 (true,P,hq_capture)。取旧所有者是必要条件。
-4. 即使获胜也消耗行动。令 B 为旧 is_hasted。新 can_move、can_attack、haste_refreshed 均等于 B，is_hasted 清零。B=1 时另清 has_moved 和 distance_moved，原点改为当前位置。原点不在本轮测试投影内。其余模型字段保持。
-5. 合法事件返回 (captured=A, game_over=V, structure_type=格子类型, damage=H, remaining_hp=新点数)。例如 5 血占剩 4 点的敌方总部，输出伤害 5、剩余 50、获胜。换成中立总部则同样转属且回满，但继续游戏。
+**占领**。用 $O,C,M$ 表示建筑旧归属、点数、上限，$H$ 是占领者血量，$b$ 是旧加速位。定义转属位 $A$ 和胜利位 $W$。
 
-依据为 core/game_state.py 的 _may_act、_may_seize、543–557、826–854、1326–1376，core/legal_actions.py 的 can_seize 和 core/mechanics.py 818–845。应以外层终局裁决修正底层对任何总部均报结束的结果。
+$$
+A=[H\ge C],\quad W=A[\mathrm{type}=h][O\ne\mathrm{None}].
+$$
 
-## 验证与缺口
+$$
+C'=\begin{cases}C-H&H<C\\M&H\ge C\end{cases}
+\qquad
+O'=\begin{cases}O&H<C\\p&H\ge C\end{cases}
+$$
 
-运行 python -m unittest discover -s tests -p test_dtfs.py。36 组人工总部局面交叉覆盖三种归属、低于/等于/高于 5 的点数、加速位及行动权，逐字段比较下一投影和事件。人工边界不保证自然可达。下轮先复核非总部和拒绝分支，再补购买与编号分配。待完成移动、战斗、技能、结束回合、投降、全局输入分派和多步轨迹验证。尚不声称状态最小或充分。
+$$
+(m',a',b',\mathrm{refreshed}')=(b,b,0,b),\quad D'=(1-b)D,\quad f'=(1-b)f.
+$$
 
-## 第 2 轮 · 从 MH6501 第四讲到可区分性实验
+恢复位清零。若 $b=1$ 则原点改为当前位置。若 $W=1$ 则胜者为 $p$，游戏结束。本步事件为 $(H,C',A,W)$。
 
-依据课程讲解中 P7–8 的状态和观测、P12–14 的轨迹、P16–18 的输入空间。页码取自对话，未核对 PDF。采用 DTSS 术语，保留原文件名。以下是游戏扩展。
+**输出轨迹**。输入按顺序执行，令 $e_k$ 为上面对应事件，拒绝时为空。观测投影为 $\pi(x)=(p,g,B,V,z)$。从 $x_0$ 开始，每步同时计算
 
-固定上面的局部环境，T 为非负整数。X 为 SeizeState 满足约束的元组集合，例如总部点数 C∈{1,…,50}，终局胜者与原因必须一致。字段域的直积还包含不可达组合。固定在场单位 i 后，尝试输入集 U={SEIZE(i)}，合法子集按第 1 条决定，可能为空。拒绝自环使 δ 对尝试输入仍有定义。初值 x₀ 作为独立实验条件。
+$$
+x_{k+1}=\delta(x_k,u_k),\qquad y_k=(L(x_k,u_k),e_k,\pi(x_{k+1})).
+$$
 
-为检查时序，选取比完整接口更窄的观测。令 L 为通过第 1 条的布尔值，D=H 若 L 成立，否则 D=⊥（无 damage 键）。定义 λ(x,u)=(C,D,C′,V)，其中 C′ 在拒绝时等于 C，合法时按第 2 条计算，V 为本步触发胜利的布尔值，拒绝时为 0。总部输出域可取 {1,…,50} × (正整数∪{⊥}) × {1,…,50} × {0,1}。一次计算同时返回 δ 和 λ，避免为读输出再次推进引擎。n 个输入对应 n+1 个状态和 n 个事件输出。
+三个输入产生四个状态和三个输出。第 4 节加速示例的接受位轨迹为 111，普通分支为 110。
 
-### 两步实验
+## 1　输入函数和输出函数
 
-受控初态为 1 方 5 血战士站在 2 方剩 10 点的总部，可行动，唯一差异是加速位。连续两次输入 SEIZE(i)，中间不换回合。下表状态只列 (点数,行动权,加速位,终局位)。
+玩家给出候选命令 u。合法性函数 L(x,u) 返回 0 或 1，合法输入集为所有返回 1 的命令。策略选择留给玩家。拒绝时 δ(x,u)=x，λ(x,u)=(0,空元组,obs(x))。接受时 λ(x,u)=(1,事件,obs(δ(x,u)))。决策前读 obs(x)，决策后读 λ 的第三项。事件是本模型统一的接口。
 
-| 分支 | x₀ | y₀ | x₁ | y₁ | x₂ |
-|---|---|---|---|---|---|
-| 普通 | (10,1,0,0) | (10,5,5,0) | (5,0,0,0) | (5,⊥,5,0) | (5,0,0,0) |
-| 加速 | (10,1,1,0) | (10,5,5,0) | (5,1,0,0) | (5,5,50,1) | (50,0,0,1) |
+**状态 x** 为 (p,g,n,B,V,z)。p∈{1,2} 是行动方，g 是两方非负整数余额，n 是下一编号，B 按坐标索引建筑，V 按编号索引单位，z 为 None 或 (胜方,原因)。固定地图 T 按 (列,行) 索引。建筑为 [归属,剩余点数,恢复位]，归属 None 表示中立。单位字段按构造函数排列，origin 是本次移动的计距原点，move 和 act 是两个独立权限。状态只投影这三个动作涉及的字段。其他游戏字段保持原值。
 
-第一步输出相同，第二步可区分。若删去初始加速信息且不以其他字段等价编码，单靠其余初态与输入无法重建这两条输出轨迹。这个反例适用于允许人工初态的实验域。标准开局的可达性仍需构造合法前缀。见 test_two_step_observation。下一轮继续核对非总部、拒绝条件及购买。
+下列 Python 代码块按顺序拼接即可运行，无需引擎。
+
+```python
+from copy import deepcopy
+
+# 价格、满血、移动步数
+stats = dict(W=(200,15,3), M=(300,10,2), C=(200,10,3), B=(400,20,5),
+             A=(250,15,3), K=(350,18,4), R=(350,12,4), S=(350,12,2))
+cap = dict(h=50, b=40, t=30)
+
+def initial(T, owners):
+    B = {q:[owners.get(q), cap[t], False] for q,t in T.items() if t in cap}
+    return dict(p=1, g={1:250,2:250}, n=0, B=B, V={}, z=None)
+
+def unit(p,t,q):
+    return dict(p=p, t=t, pos=q, origin=q, hp=stats[t][1], paralysis=0,
+                move=False, act=False, moved=False, distance=0,
+                haste=False, refreshed=False)
+
+def obs(x):
+    return deepcopy((x["p"], x["g"], x["B"], x["V"], x["z"]))
+```
+
+## 2　移动的可达集合与合法输入
+
+从起点集合 R₀={当前位置} 出发。每次将 R 中每格的四邻并入 R，排除越界、水域、海洋和敌军所在格。迭代次数等于兵种步数。最后一次性剔除所有有单位的格子，所以可穿过友军但不能停在友军格。道路每格仍耗一步。
+
+```python
+def destinations(T,x,v):
+    R = {v["pos"]}
+    enemy = {a["pos"] for a in x["V"].values() if a["p"] != v["p"]}
+    for _ in range(stats[v["t"]][2]):
+        R |= {q for a,b in R for q in ((a,b-1),(a,b+1),(a-1,b),(a+1,b))
+              if q in T and T[q] not in ("w","o") and q not in enemy}
+    return R - {a["pos"] for a in x["V"].values()}
+
+def legal(T,x,u):
+    if u[0] not in ("BUY","MOVE","SEIZE"):
+        raise NotImplementedError(u[0])
+    if x["z"] is not None:
+        return False
+    V = x["V"]
+    if u[0] == "BUY":
+        _,p,t,q = u
+        return (p == x["p"] and t in stats and T.get(q) == "b"
+                and x["B"][q][0] == p and all(a["pos"] != q for a in V.values())
+                and sum(a["p"] == p for a in V.values()) < 50
+                and x["g"][p] >= stats[t][0])
+    v = V.get(u[1])
+    if not v or v["p"] != x["p"] or v["hp"] <= 0 or v["paralysis"] > 0:
+        return False
+    if u[0] == "MOVE":
+        return v["move"] and u[2] in destinations(T,x,v)
+    q = v["pos"]
+    return v["act"] and q in x["B"] and x["B"][q][0] != v["p"]
+```
+
+## 3　状态转移 δ 与事件 λ 的联合求值
+
+复制旧状态后只改列出的字段。移动用路径判断可达性，冲锋用原点到终点的曼哈顿距离。占领先保存旧归属，再判断胜负。设 C 为剩余点数，H 为单位血量，M 为建筑上限。若 H<C 则 C′=C−H，否则 C′=M。事件伤害始终为 H。旧加速位同时决定下一步的移动权、行动权和刷新位。
+
+```python
+def step(x,u):
+    if not legal(T,x,u):
+        return x, (0, (), obs(x))
+    s = deepcopy(x)
+    if u[0] == "BUY":
+        _,p,t,q = u
+        i = x["n"]
+        cost = stats[t][0]
+        s["g"][p] -= cost
+        s["V"][i] = unit(p,t,q)
+        s["n"] = i+1
+        event = (i,cost,s["g"][p])
+    else:
+        v = s["V"][u[1]]
+        q = v["pos"]
+        if u[0] == "MOVE":
+            a,b = v["origin"]
+            c,d = u[2]
+            D = abs(c-a)+abs(d-b)
+            v.update(pos=u[2], moved=True, move=False, distance=D, refreshed=False)
+            event = (q,u[2],D)
+        else:
+            O,C,_ = x["B"][q]
+            H,P,B = v["hp"],v["p"],v["haste"]
+            take = H >= C
+            win = take and T[q] == "h" and O is not None
+            newC = cap[T[q]] if take else C-H
+            s["B"][q] = [P if take else O, newC, False]
+            if win:
+                s["z"] = (P,"hq_capture")
+            v.update(move=B, act=B, refreshed=B, haste=False)
+            if B:
+                v.update(moved=False, origin=q, distance=0)
+            event = (H,newC,take,win)
+    return s, (1,event,obs(s))
+```
+
+## 4　可手算的输入、状态和输出轨迹
+
+以下固定一张三格局部测试地图。第二个实验直接构造有行动权的单位，独立于购买实验。新兵在购买当步没有移动权。
+
+```python
+T = {(0,0):"b", (1,0):"p", (2,0):"h"}
+x = initial(T,{(0,0):1,(2,0):2})
+s,y = step(x,("BUY",1,"W",(0,0)))
+assert y[:2] == (1,(0,200,50))
+assert step(s,("MOVE",0,(1,0)))[1][0] == 0
+
+for haste in (False,True):
+    s = deepcopy(x)
+    s["V"][0] = unit(1,"W",(1,0))
+    s["n"] = 1
+    s["V"][0].update(hp=5, move=True, act=True, haste=haste)
+    s["B"][(2,0)][1] = 10
+    s,y = step(s,("MOVE",0,(2,0)))
+    assert y[:2] == (1,((1,0),(2,0),1))
+    s,y = step(s,("SEIZE",0))
+    assert y[:2] == (1,(5,5,False,False))
+    s,y = step(s,("SEIZE",0))
+    assert y[:2] == ((1,(5,50,True,True)) if haste else (0,()))
+```
+
+| 输入后 | 普通分支（点数，移动权，行动权） | 加速分支（点数，移动权，行动权） |
+|---|---|---|
+| MOVE | 10, 0, 1 | 10, 0, 1 |
+| SEIZE | 5, 0, 0 | 5, 1, 1 |
+| SEIZE | 5, 0, 0，拒绝 | 50, 0, 0，玩家 1 胜 |
+
+第一次占领的事件相同，完整观测中的行动权不同。第二次输入把这个差异变成胜负差异。若初始总部中立，则最后一步仍回满 50 点并转属，但 z 保持 None。
+
+引擎依据见[规则与源码索引](docs/game_rules.md)，版本 77e0a549。对应 core/game_state.py 的 create_unit、move_unit、seize、_consume_action，core/unit.py 的 move_to 及 core/legal_actions.py 的 move_paths。上述例子验证局部转移，未证明人工初态从标准开局可达。
 
