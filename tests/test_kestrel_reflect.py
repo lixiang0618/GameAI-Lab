@@ -1,11 +1,24 @@
 import unittest
 import torch
 from bots.rl.kestrel_bot import encode
-from bots.rl.kestrel_bot.reflect_eval import reflect
+from bots.rl.kestrel_bot.reflect_eval import reflect, undo_clockwise
+from bots.rl.kestrel_bot.evaluate import BOARDS
 from bots.rl.kestrel_bot.train import setup, MIRROR, VALLEY
 
 
 class ReflectionTests(unittest.TestCase):
+    def test_rotated_map_and_legal_edges(self):
+        for seat in (1, 2):
+            original, rotated = [setup(23, seat, "self", b)[0] for b in (VALLEY, BOARDS["rotate"])]
+            for game, x, y in ((original, 4, 3), (rotated, 11, 4)):
+                game.place_unit("W", x, y, seat)
+                game.current_player = seat
+            expected = encode(original)[0]
+            actual = undo_clockwise(encode(rotated)[0])
+            torch.testing.assert_close(actual[0], expected[0])
+            torch.testing.assert_close(actual[1], expected[1])
+            self.assertEqual(sorted(actual[2].tolist()), sorted(expected[2].tolist()))
+
     def test_real_board_and_legal_edges(self):
         for seat in (1, 2):
             games = [setup(23, seat, "self", b)[0] for b in (VALLEY, MIRROR)]
