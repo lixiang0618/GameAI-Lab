@@ -47,6 +47,8 @@ def sync():
         cmd=[f"cd {REMOTE} || exit 1",
              "if ps -p $(cat compare.pid) -o args= | grep -q bots.rl.kestrel_bot.compare; "
              "then echo active; "
+             "elif test -s pool6492.pid && ps -p $(cat pool6492.pid) -o args= | grep -q 'pool6492[.]sh'; then "
+             "echo pool $(grep -E '^(WAITING|START |VERIFIED |DUEL |NATIVE |REFLECT )' pool6492.log | tail -1); "
              "elif test -s repeat59401.pid && ps -p $(cat repeat59401.pid) -o args= | grep -q 'repeat59401[.]sh'; then "
              "echo repeat $(grep -E '^(DUEL|NATIVE |REFLECT |HISTORY )' repeat59401.log | tail -1); "
              "elif test -s credit6492.pid && ps -p $(cat credit6492.pid) -o args= | grep -q 'credit6492[.]sh'; then "
@@ -132,6 +134,13 @@ def sync():
             pilot=f"{variant} · {stage}"
         if phase.startswith(b"reflect"):
             pilot="镜像坐标复测 · "+("总部势差" if b"hq_v1" in phase else "稀疏奖励" if b"control_v1" in phase else "排队中")
+        if phase.startswith(b"pool"):
+            running=b"START" in phase
+            stage=("长局复验中，联赛排队" if b"WAITING" in phase else
+                   "PFSP 训练" if running and b"pfsp" in phase else
+                   "均匀自博弈训练" if running else "换手对战" if b"DUEL" in phase else
+                   "训练已核验" if b"VERIFIED" in phase else "跨图评测")
+            pilot="对手池 · "+stage
         if phase.startswith(b"repeat"):
             pilot="长局复验 · "+("直接对战" if b"DUEL" in phase else "强旧版换手" if b"HISTORY" in phase else "冻结评测")
         if phase.startswith(b"credit"):
