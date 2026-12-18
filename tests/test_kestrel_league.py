@@ -172,6 +172,9 @@ class RoundBudgetTests(unittest.TestCase):
             r=match(KestrelBot(),"SimpleBot",54001,seat,100,round_limit=1)
             self.assertEqual((r["stop"],r["result"],r["completed_rounds"]),("rounds","open",1))
             self.assertEqual(r["taken"]["end_turn"],1)
+            self.assertEqual(r["position"]["rounds"],r["completed_rounds"])
+            self.assertEqual(r["potential_samples"][0]["step"],0)
+            self.assertEqual(len(r["potential_samples"][0]["features"]),4)
 
 class LongLeagueTests(unittest.TestCase):
     def test_long_self_play_is_not_a_draw(self):

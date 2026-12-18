@@ -9,6 +9,8 @@ import torch
 from . import KestrelBot, KINDS, TYPES
 from decision_space.valley import VALLEY
 from .train import MIRROR, OUT, setup, respond, outcome, check, REV
+from .train import position_stats
+from .potentials import features
 
 
 class TurnCoverage:
@@ -75,11 +77,14 @@ def match(net,name,seed,seat,limit,board="valley",round_limit=None):
     captures=Counter()
     movement={"before4096":Counter(),"after4096":Counter()}
     checkpoints=[]
+    potential_samples=[]
     coverage=TurnCoverage()
     t=perf_counter()
     while not g.game_over and steps<limit and (round_limit is None or g.turn_number<round_limit):
         if steps%128==0:
             check()
+            potential_samples.append(dict(step=steps,features=features(g,seat),
+                                          **position_stats(g,seat)))
         if steps%512==0:
             checkpoints.append(dict(step=steps,round=g.turn_number+1,
                 own=sum(u.player==seat for u in g.units),
@@ -111,6 +116,7 @@ def match(net,name,seed,seat,limit,board="valley",round_limit=None):
     stop=None if g.game_over else ("rounds" if round_limit is not None and
                                     g.turn_number>=round_limit else "decisions")
     return dict(stop=stop,completed_rounds=g.turn_number,checkpoints=checkpoints,opponent=name,seed=seed,seat=seat,result=outcome(g,seat),
+                position=position_stats(g,seat),potential_samples=potential_samples,
                 movement=movement,taken=dict(taken),offered=dict(offered),first=first,units=dict(units),
                 captures=dict(captures),turns_taken=dict(coverage.taken),turns_offered=dict(coverage.offered),
                 reason=g.end_reason,decisions=steps,round=g.turn_number+1,
