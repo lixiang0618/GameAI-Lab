@@ -1,6 +1,6 @@
 # TempoForge DTSS · 逐动作状态转移与输出函数
 
-一次调用 `next_state, output = step(state, command)`。以下定义标准双人无雾下的 **购买、移动、撤销移动、占领、投降、治疗、解除麻痹、施加麻痹、加速、等待、攻击增益、防御增益**。未定义的战斗与回合结算会显式报错。十二个动作均不抽随机数。
+一次调用 `next_state, output = step(state, command)`。以下定义标准双人无雾下的 **购买、移动、撤销移动、占领、投降、治疗、解除麻痹、施加麻痹、加速、等待、攻击增益、防御增益、结束回合**。未定义的攻击与反击会显式报错。十三个动作均不抽随机数。
 
 | 输入 u | 允许条件（详见下方代码） | δ 写入的状态 | λ 返回的事件 |
 |---|---|---|---|
@@ -13,6 +13,7 @@
 | PARALYZE(i,j) | 法师冷却为零，敌方存活且未麻痹，距离 1 或 2 | 目标计时 3，施法者冷却 2，消耗行动 | 成功位 |
 | HEAL(i,j) | 牧师治疗受伤友军 | 增加目标血量，消耗施法者行动 | 实际恢复量 |
 | CURE(i,j) | 牧师解除友军麻痹 | 清计时、开放目标两项权限，消耗施法者行动 | 成功位 |
+| END_TURN() | 未终局 | 建筑恢复、换方、计时、经济和治疗 | 收入、恢复血量、支出 |
 | WAIT(i) | 本方可行动单位 | 清刷新保护，按旧加速位处理权限 | 是否仍能行动 |
 | RESIGN(p) | 玩家在局且尚未终局 | 移除该方单位、标记淘汰、对手胜 | 投降方、胜方 |
 
@@ -23,20 +24,20 @@
 | 原文行 | 必须检查的条件和结果 | 函数与缺口 |
 |---|---|---|
 | 11–102 | 八兵种价格、生命、步数、攻防、射程、特技 | stats 已写前三项，缺后三项 |
-| 103–115 | 总部、兵营、塔上限 50/40/30，收入 150/100/50 | cap 已写，缺收入 |
+| 103–115 | 总部、兵营、塔上限 50/40/30，收入 150/100/50 | cap、finish_turn 已写 |
 | 117–125、133 | 脚下可占且非己方，扣当前血量，过零转属回满，敌总部胜，中立总部不胜 | legal、step.SEIZE 已写 |
 | 126–127、265–270 | 最后一兵死亡触发淘汰，初始零兵不触发 | 缺死亡事件，不能以单位数为零直接判负 |
-| 129–132 | 离开后回合末空置回满；阵亡后每回合末恢复上限一半，站人停止 | 缺死亡、回合末处理，SEIZE 只清恢复位 |
+| 129–132 | 离开后回合末空置回满；阵亡后每回合末恢复上限一半，站人停止 | 已写回合末处理，缺死亡触发，SEIZE 只清恢复位 |
 | 135–138、145 | 初金 250，己方空兵营，扣费 | initial、legal、step.BUY 已写 |
-| 140–144、284–287 | 先手首回合跳过；之后依序更新计时、权限、收入、付费治疗、换方衔接 | 缺 END_TURN，含轮次上限平局分支 |
+| 140–144、284–287 | 先手首回合跳过；之后依序更新计时、权限、收入、付费治疗、换方衔接 | 已写 END_TURN，含轮次上限平局分支 |
 | 149–158、299–302 | 敌方、射程、防御减伤封顶、存活反击、反击射程与兵种、麻痹禁止、0.8 取整 | 缺 ATTACK 和反击 |
-| 162–169 | 麻痹射程、重复施放、冷却、写入 3、受害方回合开始递减、解麻痹恢复行动 | PARALYZE、CURE 已写，缺回合计时与反击 |
+| 162–169 | 麻痹射程、重复施放、冷却、写入 3、受害方回合开始递减、解麻痹恢复行动 | PARALYZE、CURE 已写，缺反击 |
 | 21、52、171 | 牧师、在场存活友方、曼哈顿距离 1–3 | legal，共用守卫，测试距离 0、1、3、4 |
 | 172–173 | 只治疗受伤者，实际增量至多 7 | step.HEAL，测试缺 0、1、7、8 点 |
 | 167、21 | 仅解除麻痹，目标即刻恢复移动与行动 | step.CURE，测试满血麻痹与受伤未麻痹 |
 | 177、302 | 施法消耗行动，旧加速位决定刷新 | consume，测试加速位 0 和 1 |
 | 175–180 | 本人其他单位、距离 1–2、非麻痹、用过行动时立即刷新、冷却 2 | HASTE、WAIT 已写（控制器接口） |
-| 181–190 | 攻防增益可自施，距离 0–2，持续 3，冷却 2，伤害倍率 1.5 或 0.5 | 施放已写，缺战斗应用及回合递减 |
+| 181–190 | 攻防增益可自施，距离 0–2，持续 3，冷却 2，伤害倍率 1.5 或 0.5 | 施放已写，缺战斗应用 |
 | 193–205、208–219 | 骑士位移至少 3；盗贼侧击、反击闪避 15% 或森林 30%；山地弓手射程 | MOVE 仅记录位移，缺伤害、射程和随机源推进 |
 | 220–234、293–297 | 默认每格一步，四邻，水域禁行，穿友不穿敌，空终点，移动保留行动权 | destinations、step.MOVE 已写 |
 | 289–291 | 移动后尚可行动且原位可回，伏击不可撤销 | legal、step.CANCEL 已写，无雾不产生伏击 |
@@ -50,12 +51,22 @@
 - CANCEL 成功时 (位置,移动权,已移动,距离)′=(原点,1,0,0)。无雾下无需最近一步。日志不在观测域内。
 - RESIGN 允许显式指定仍在局的另一方。E′=E∪{p}，删除 p 的所有单位，胜方为 3−p。README 概述称建筑中立化，但 _eliminate_player 仅在仍有多个阵营继续对战时执行中立化。实测 new_game(7) 中 2 方投降后 (6,3) 总部仍属 2。此处以双人终局实际状态为准。
 
+## END_TURN 的计算顺序
+
+固定双人，README 176 的多人跳过淘汰方在此不触发。Game Mechanics 129–145、285，rules.py 134–136、151，game_state.py 1378–1606，mechanics.py 767–794、846–893。round 从 0 开始，limit 为整轮上限，默认无限，arena 测试采用其实际配置。
+
+1. 当前方已移动且离开原点，若原点为空且是受损建筑，立即回满。随后所有标记恢复的建筑若有人则清标记，否则增加上限的一半，封顶清标记。
+2. 新方 = 3 − 旧方。仅从 2 切回 1 时轮次加一。达到上限直接平局，事件 (0,0,0)，不发收入。
+3. 仅新方相关计时器更新为 max(0,旧值−1)，再按麻痹是否归零同时设置移动权与行动权。移动原点归位，清移动和加速记录。
+4. 先收 150×总部数 + 100×兵营数 + 50×塔数。己方建筑上的伤员按距首个敌总部的曼哈顿距离升序，同距按单位插入顺序。塔最多补 1，其他补 2。按缺口和预算取最大可付血量 h，费用 round(价格/满血×h)，采用 Python 舍入。事件只投影总收入、总恢复、总费用。
+5. 例：后手初金 0，拥有总部和兵营，总部战士缺 2 血，兵营空置。换方先收 250，再付 27，余额 223。若据毛收入规划，价格 250 的弓手会被误判为买得起。
+
 ## 增益施放与可行序列
 
 README 169，Game Mechanics 181–189，rules.py 186–190、202–203，mechanics.py 666–750，game_state.py 1282–1321。令 b 为攻击或防御，K 为对应技能冷却，D 为对应增益计时，均按单位和类型分别保存，初值 0。
 
 - 公共行动守卫通过且术士有行动权，要求 K(i,b)=0，目标在场、同方、存活，曼哈顿距离 0–2，D(j,b)=0。允许自施、目标麻痹以及另一种增益已生效。
-- 接受时 K′(i,b)=2，D′(j,b)=3，其他增益字段不变，施法者执行 consume。事件为 (True,)，拒绝沿用统一自环。此时不改血量。伤害倍率与回合递减尚未接入。
+- 接受时 K′(i,b)=2，D′(j,b)=3，其他增益字段不变，施法者执行 consume。事件为 (True,)，拒绝沿用统一自环。此时不改血量。伤害倍率尚未接入。
 - 人工初态中术士 0 已加速，友军 1 麻痹，术士 2 同样在范围内。输入依次为 0 加攻击、2 重复加攻击、0 加防御，目标均为 1。接受位 101，最终目标两种计时均为 3。交换攻防顺序也成立。因此不能用单一冷却或单一增益标志过滤候选动作。
 
 ## WAIT 的控制器语义
@@ -80,7 +91,7 @@ README 164、Game Mechanics 20 和 162–168 规定失去两个己方回合。ru
 
 1. 公共守卫通过后，要求 i 是尚可行动的法师且冷却为零。j 必须在场、敌对、血量正、麻痹计时为零，曼哈顿距离在闭区间 [1,2]。冷却位不能由行动权推断，加速刷新行动权后仍可能在冷却中。
 2. 接受时目标麻痹计时 P′=2+1，法师冷却 K′=2，法师执行 consume，事件为 (True,)。拒绝按通用自环。目标两项权限原始位此刻保持不变，legal 另查 P，不能直接以权限位代表可行动性。
-3. 无解除时，受害方每次回合开始 P′=max(0,P−1)，依次为 2、1、0，行动资格依次为 0、0、1。法师自己的回合开始 K′=max(0,K−1)。此段由引擎轨迹核对，尚未接入完整 END_TURN。
+3. 无解除时，受害方每次回合开始 P′=max(0,P−1)，依次为 2、1、0，行动资格依次为 0、0、1。法师自己的回合开始 K′=max(0,K−1)。此段由引擎轨迹核对，已接入 END_TURN。
 
 ## 牧师的两种输入
 
@@ -135,7 +146,7 @@ $$
 
 恢复位清零。若 $b=1$ 则原点改为当前位置。若 $W=1$ 则胜者为 $p$，游戏结束。本步事件为 $(H,C',A,W)$。
 
-**输出轨迹**。输入按顺序执行，令 $e_k$ 为上面对应事件，拒绝时为空。观测投影为 $\pi(x)=(p,g,B,V,z,E,enabled)$。从 $x_0$ 开始，每步同时计算
+**输出轨迹**。输入按顺序执行，令 $e_k$ 为上面对应事件，拒绝时为空。观测投影为 $\pi(x)=(p,g,B,V,z,E,enabled,round,limit)$。从 $x_0$ 开始，每步同时计算
 
 $$
 x_{k+1}=\delta(x_k,u_k),\qquad y_k=(L(x_k,u_k),e_k,\pi(x_{k+1})).
@@ -147,7 +158,7 @@ $$
 
 玩家给出候选命令 u。合法性函数 L(x,u) 返回 0 或 1，合法输入集为所有返回 1 的命令。策略选择留给玩家。拒绝时 δ(x,u)=x，λ(x,u)=(0,空元组,obs(x))。接受时 λ(x,u)=(1,事件,obs(δ(x,u)))。决策前读 obs(x)，决策后读 λ 的第三项。事件是本模型统一的接口。
 
-**状态 x** 为 (p,g,n,B,V,z,E,enabled)。p∈{1,2} 是行动方，g 是两方非负整数余额，n 是下一编号，B 按坐标索引建筑，V 按编号索引单位，z 为 None 或 (胜方,原因)。固定地图 T 按 (列,行) 索引。建筑为 [归属,剩余点数,恢复位]，归属 None 表示中立。单位字段按构造函数排列，origin 是本次移动的计距原点，move 和 act 是两个独立权限。状态只投影这十二个动作涉及的字段。其他游戏字段保持原值。
+**状态 x** 为 (p,g,n,B,V,z,E,enabled,round,limit)。p∈{1,2} 是行动方，g 是两方非负整数余额，n 是下一编号，B 按坐标索引建筑，V 按编号索引单位，z 为 None 或 (胜方,原因)。固定地图 T 按 (列,行) 索引。建筑为 [归属,剩余点数,恢复位]，归属 None 表示中立。单位字段按构造函数排列，origin 是本次移动的计距原点，move 和 act 是两个独立权限。状态只投影这十三个动作涉及的字段。其他游戏字段保持原值。
 
 下列 Python 代码块按顺序拼接即可运行，无需引擎。
 
@@ -161,7 +172,7 @@ cap = dict(h=50, b=40, t=30)
 
 def initial(T, owners):
     B = {q:[owners.get(q), cap[t], False] for q,t in T.items() if t in cap}
-    return dict(p=1, g={1:250,2:250}, n=0, B=B, V={}, z=None, E=set(), enabled=set(stats))
+    return dict(p=1, g={1:250,2:250}, n=0, B=B, V={}, z=None, E=set(), enabled=set(stats),round=0,limit=None)
 
 def unit(p,t,q):
     return dict(p=p, t=t, pos=q, origin=q, hp=stats[t][1], paralysis=0, cooldown=0, haste_cd=0,
@@ -170,7 +181,7 @@ def unit(p,t,q):
                 haste=False, refreshed=False)
 
 def obs(x):
-    return deepcopy((x["p"], x["g"], x["B"], x["V"], x["z"], x["E"], x["enabled"]))
+    return deepcopy((x["p"], x["g"], x["B"], x["V"], x["z"], x["E"], x["enabled"], x["round"], x["limit"]))
 ```
 
 ## 2　移动的可达集合与合法输入
@@ -187,6 +198,8 @@ def destinations(T,x,v):
     return R - {a["pos"] for a in x["V"].values()}
 
 def legal(T,x,u):
+    if u[0]=="END_TURN":
+        return len(u)==1 and x["z"] is None
     if u[0] not in ("BUY","MOVE","SEIZE","CANCEL","RESIGN","HEAL","CURE","PARALYZE","HASTE","WAIT","ATTACK_BUFF","DEFENCE_BUFF"):
         raise NotImplementedError(u[0])
     if x["z"] is not None:
@@ -248,11 +261,65 @@ def consume(v):
     if b:
         v.update(moved=False, origin=v["pos"], distance=0)
 
+def finish_turn(s):
+    B,V,p = s["B"],s["V"],s["p"]
+    occupied = {v["pos"] for v in V.values()}
+    for v in V.values():
+        q = v["origin"]
+        if v["p"]==p and v["moved"] and q not in occupied and q in B and B[q][1]<cap[T[q]]:
+            B[q][1:] = [cap[T[q]],False]
+    for q,row in B.items():
+        if row[2]:
+            M = cap[T[q]]
+            if q not in occupied:
+                row[1] = min(M,row[1]+M//2)
+            row[2] = q not in occupied and row[1]<M
+    s["p"] = p = 3-p
+    if p==1:
+        s["round"] += 1
+        if s["limit"] is not None and s["round"]>=s["limit"]:
+            s["z"] = (None,"max_turns_draw")
+            return (0,0,0)
+    own = [v for v in V.values() if v["p"]==p]
+    for v in own:
+        keys = ["paralysis","attack_buff_turns","defence_buff_turns"]
+        if v["t"]=="M":
+            keys.append("cooldown")
+        if v["t"]=="S":
+            keys.extend(["haste_cd","attack_buff_cooldown","defence_buff_cooldown"])
+        for k in keys:
+            v[k] = max(0,v[k]-1)
+        ready = v["paralysis"]==0
+        v.update(move=ready,act=ready,origin=v["pos"],moved=False,distance=0,haste=False,refreshed=False)
+    income = sum(dict(h=150,b=100,t=50)[T[q]] for q,r in B.items() if r[0]==p)
+    s["g"][p] += income
+    enemy = min((q for q,r in B.items() if T[q]=="h" and r[0]==3-p),
+                key=lambda q:q[::-1],default=None)
+    if enemy:
+        own.sort(key=lambda v:sum(abs(a-b) for a,b in zip(v["pos"],enemy)))
+    healed = spent = 0
+    for v in own:
+        q = v["pos"]
+        if q not in B or B[q][0]!=p:
+            continue
+        price,M,_ = stats[v["t"]]
+        for h in range(min(M-v["hp"],1 if T[q]=="t" else 2),0,-1):
+            cost = round(price/M*h)
+            if cost<=s["g"][p]:
+                s["g"][p] -= cost
+                spent += cost
+                v["hp"] += h
+                healed += h
+                break
+    return (income,healed,spent)
+
 def step(x,u):
     if not legal(T,x,u):
         return x, (0, (), obs(x))
     s = deepcopy(x)
-    if u[0] == "RESIGN":
+    if u[0]=="END_TURN":
+        event = finish_turn(s)
+    elif u[0] == "RESIGN":
         p = u[1]
         s["V"] = {i:v for i,v in s["V"].items() if v["p"] != p}
         s["E"].add(p)
@@ -483,7 +550,7 @@ for cmd,d,hp,par,fast in product(("HEAL","CURE"),(0,1,3,4),(7,8,14,15),(0,2),(Fa
 | M3 | 候选命令与引擎实际接受位的混淆矩阵及合并 Jaccard，未枚举全部输入 |
 | M4、M5 | 每步从引擎投影重新出发，分别比较所有已定义字段、事件和观测 |
 | M6 | 至少两步的轨迹独立推进，记录首个偏离的用例号与步号 |
-| M7 | 金币、占领点数、治疗距离、缺血量、麻痹计时、施法距离、法师冷却、加速距离与冷却、等待标记组合、两种增益的距离、冷却与持续计时共十六类登记值的执行率 |
+| M7 | 金币、占领点数、治疗距离、缺血量、麻痹计时、施法距离、法师冷却、加速距离与冷却、等待标记组合、两种增益的距离、冷却与持续计时及轮次、恢复点数、缺血量共十九类登记值的执行率 |
 | M8 | 逐步检查位置唯一且在图内、血量、金币、建筑点数、拒绝不改变状态 |
 
 每次均将购买门槛故意从大于等于改成严格大于，必须检测出错误。与上次通过的样本总数、轨迹数、登记边界数和动作集合比较，缩减会失败。新动作须同时增加测试和参考适配器。种子 7，当前未验证完整对局。

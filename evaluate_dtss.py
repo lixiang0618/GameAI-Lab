@@ -14,7 +14,7 @@ from arena import new_game
 ROOT = Path(__file__).resolve().parent
 PIN = "77e0a549bfaabc0b6c5803cbbadb8c935c454c71"
 NAMES = dict(create_unit="BUY", move="MOVE", seize="SEIZE", heal="HEAL", cure="CURE")
-BOUNDARIES = {"wait_flags":[0,1,2,3],"haste_cd":[0,1,2],"haste_range":[0,1,2,3],"spell_range":[1,2,3],"cooldown":[0,1,2],"gold": [199,200,201], "points":[4,5,6], "range":[0,1,3,4],
+BOUNDARIES = {"round":[0,1],"regen":[1,24,25,26],"heal_gap":[0,1,2,3],"wait_flags":[0,1,2,3],"haste_cd":[0,1,2],"haste_range":[0,1,2,3],"spell_range":[1,2,3],"cooldown":[0,1,2],"gold": [199,200,201], "points":[4,5,6], "range":[0,1,3,4],
               "missing":[0,1,7,8], "paralysis":[0,1,2]}
 
 
@@ -37,11 +37,11 @@ def project(g):
          for t in row if t.is_capturable()}
     return dict(p=g.current_player,g=dict(g.player_gold),n=g._next_unit_id,B=B,V=V,
                 z=(g.winner,g.end_reason) if g.game_over else None,
-                E=set(g.eliminated_players),enabled=set(g.enabled_units))
+                E=set(g.eliminated_players),enabled=set(g.enabled_units),round=g.turn_number,limit=g.max_turns)
 
 
 def reference(g,u):
-    k,i,*args = u
+    k,i,*args = u if len(u)>1 else (u[0],None)
     units = {v.unit_id:v for v in g.units}
     event = ()
     if k == "BUY":
@@ -50,6 +50,10 @@ def reference(g,u):
         a = g.create_unit(t,*q,player=i)
         if a:
             event = (a.unit_id,old-g.player_gold[i],g.player_gold[i])
+    elif k == "END_TURN":
+        if not g.game_over:
+            r = g.end_turn()
+            event = (r["total"],r["healing"]["total_healed"],r["healing"]["total_cost"])
     elif k == "WAIT":
         # Controller contract, not a Gym action. False means action spent.
         a = units.get(i)
@@ -76,10 +80,46 @@ def reference(g,u):
             if result:
                 event = (result,)
     x = project(g)
-    return x,(int(bool(event)),event,tuple(x[f] for f in ("p","g","B","V","z","E","enabled")))
+    return x,(int(bool(event)),event,tuple(x[f] for f in ("p","g","B","V","z","E","enabled","round","limit")))
 
 
 def cases():
+    end = ("END_TURN",)
+    for n in BOUNDARIES["round"]:
+        g = new_game(7,2)
+        g.end_turn()
+        g.turn_number = n
+        yield g,[end]*4,("round",n)
+    for n in BOUNDARIES["regen"]:
+        g = new_game(7)
+        t = g.grid.get_tile(6,3)
+        t.health,t.regenerating = n,True
+        yield g,[end,end],("regen",n)
+    for gap in (0,2):
+        g = new_game(7)
+        g.player_gold[2] = 0
+        g.place_unit("W",6,3,2).health -= gap
+        yield g,[end,("BUY",2,"A",(5,3))],None
+    for n in BOUNDARIES["heal_gap"]:
+        g = new_game(7)
+        a = g.place_unit("W",5,3,2)
+        a.health -= n
+        g.player_gold[2] = 0
+        yield g,[end,end,end],("heal_gap",n)
+    g = new_game(7)
+    g.place_unit("M",1,2,1)
+    g.place_unit("W",2,2,2)
+    yield g,[("PARALYZE",0,1)]+[end]*5,None
+    for skill in BUFFS:
+        g = new_game(7)
+        g.place_unit("S",1,2,1)
+        yield g,[(skill.upper(),0,0)]+[end]*6,None
+    g = new_game(7)
+    g.place_unit("W",6,3,1)
+    yield g,[("SEIZE",0),end,end,("MOVE",0,(6,2)),end],None
+    g = new_game(7)
+    yield g,[("BUY",1,"W",(1,1)),end,end,("MOVE",0,(2,1)),("BUY",1,"W",(1,1))],None
+
     for skill,other in (BUFFS,BUFFS[::-1]):
         cmd = skill.upper()
         for suffix in ("_range","_cooldown","_turns"):
@@ -225,6 +265,7 @@ def evaluate(m):
     counts = Counter()
     errors,seen,covered = [],set(),set()
     pairs = {b+k:{} for b in BUFFS for k in ("_turns","_cooldown")}
+    rounds = {}
     wait_pair = {}
     haste_pair = {}
     cooldown_pair = {}
@@ -255,6 +296,9 @@ def evaluate(m):
                 hidden = deepcopy(before)
                 assert hidden["V"][int(field.endswith("_turns"))].pop(field)==n
                 pairs[field][n] = (hidden,event[0])
+            if t==1 and label and label[0]=="round":
+                hidden = deepcopy(before)
+                rounds[hidden.pop("round")] = (hidden,ref["z"])
             if t==1 and label in (("wait_flags",0),("wait_flags",2)):
                 hidden = deepcopy(before)
                 wait_pair[hidden["V"][0].pop("refreshed")] = (hidden,event[1])
@@ -278,6 +322,10 @@ def evaluate(m):
                 and min(x["g"].values())>=0
                 and all(0<row[1]<=g.grid.get_tile(*q).max_health for q,row in x["B"].items())
                 and (event[0] or one==before))
+            if u[0]=="END_TURN" and event[0]:
+                checks["invariant"] &= (x["p"]==3-before["p"] and
+                    x["round"]==before["round"]+int(before["p"]==2) and
+                    sum(x["g"].values())==sum(before["g"].values())+event[1][0]-event[1][2])
             if u[0]=="WAIT" and event[0]:
                 actor = x["V"][u[1]]
                 checks["invariant"] &= not actor["refreshed"] and actor["act"]==event[1][0]
@@ -300,7 +348,7 @@ def evaluate(m):
     union = counts["TP"]+counts["FP"]+counts["FN"]
     # No estimate of global rule coverage until a full rule inventory exists.
     return dict(first_divergence=first_errors,M1=dict(actions=sorted(covered),missing=sorted(inventory-covered),rule_coverage=None),
-        M2=dict(buff_fields={k:v[0][0]==v[1][0] and v[0][1]!=v[1][1] for k,v in pairs.items()},wait_bit_required=wait_pair[False][0]==wait_pair[True][0] and wait_pair[False][1]!=wait_pair[True][1],haste_cd_required=haste_pair[0][0]==haste_pair[1][0] and haste_pair[0][1]!=haste_pair[1][1],cooldown_counterexample=cd,repeated_pairs=total-len(transitions),collisions=collisions,haste_counterexample=ablation,sufficiency=None),
+        M2=dict(round_required=rounds[0][0]==rounds[1][0] and rounds[0][1]!=rounds[1][1],buff_fields={k:v[0][0]==v[1][0] and v[0][1]!=v[1][1] for k,v in pairs.items()},wait_bit_required=wait_pair[False][0]==wait_pair[True][0] and wait_pair[False][1]!=wait_pair[True][1],haste_cd_required=haste_pair[0][0]==haste_pair[1][0] and haste_pair[0][1]!=haste_pair[1][1],cooldown_counterexample=cd,repeated_pairs=total-len(transitions),collisions=collisions,haste_counterexample=ablation,sufficiency=None),
         M3=dict(**{k:counts[k] for k in ("TP","FP","FN","TN")},micro_jaccard=counts["TP"]/union),
         M4=[counts["state"],total],M5=[counts["output"],total],
         M6=[counts["exact"],counts["runs"]],M7=[len(seen),sum(map(len,BOUNDARIES.values()))],
@@ -359,7 +407,7 @@ def main():
         exec(block,m)
     for name in ("test_game_rules.py","test_dtfs.py"):
         subprocess.run([sys.executable,"-m","unittest","discover","-s","tests","-p",name],cwd=ROOT,check=True)
-    failed = (not all(report["M2"]["buff_fields"].values()) or not report["M2"]["wait_bit_required"] or not report["M2"]["haste_cd_required"] or not report["M2"]["cooldown_counterexample"] or not all(report["M1"]["buy_probes"].values()) or report["errors"] or report["regression"] or report["M2"]["collisions"]
+    failed = (not report["M2"]["round_required"] or not all(report["M2"]["buff_fields"].values()) or not report["M2"]["wait_bit_required"] or not report["M2"]["haste_cd_required"] or not report["M2"]["cooldown_counterexample"] or not all(report["M1"]["buy_probes"].values()) or report["errors"] or report["regression"] or report["M2"]["collisions"]
               or not report["mutation_caught"] or not report["M2"]["haste_counterexample"]
               or report["M7"][0]!=report["M7"][1] or report["M4"][1]<79
               or report["M6"][1]<7 or report["M7"][1]<17 or len(report["M1"]["actions"])<7)
