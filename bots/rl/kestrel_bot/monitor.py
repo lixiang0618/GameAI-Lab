@@ -49,6 +49,8 @@ def sync():
              "then echo active; "
              "elif test -s defense6412.pid && ps -p $(cat defense6412.pid) -o args= | grep -q 'defense6412[.]sh'; then "
              "echo defense $(grep -E '^(START |TRACE )' defense6412.log | tail -1); "
+             "elif test -s reflect57301.pid && ps -p $(cat reflect57301.pid) -o args= | grep -q 'reflect57301[.]sh'; then "
+             "echo reflect $(grep '^REFLECT ' reflect57301.log | tail -1); "
              "elif test -s hq57101.pid && ps -p $(cat hq57101.pid) -o args= | grep -q 'hq57101[.]sh'; then "
              "echo hq $(grep -E '^(HQ |REMATCH )' hq57101.log | tail -1); "
              "elif test -s formal56101.pid && ps -p $(cat formal56101.pid) -o args= | grep -q 'formal56101[.]sh'; then "
@@ -106,6 +108,8 @@ def sync():
             stage="训练" if running else "换手评测" if b"TRACE" in phase else "启动中"
             variant="总部势函数" if b"hq_v1" in phase else "稀疏奖励" if b"control_v1" in phase else "双图对照"
             pilot=f"{variant} · {stage}"
+        if phase.startswith(b"reflect"):
+            pilot="镜像坐标复测 · "+("总部势差" if b"hq_v1" in phase else "稀疏奖励" if b"control_v1" in phase else "排队中")
         verified=sections[0].strip()==b"verified" and len({len(s) for s in streams.values()})==1
         status="SSH 已同步"
     except (OSError,ValueError,KeyError,subprocess.SubprocessError):

@@ -36,6 +36,14 @@ details{margin-top:14px;padding:16px 26px;border-radius:14px}summary{cursor:poin
 <svg id="chart" role="img" aria-label="三个方案随训练步数的变化，移动指针查看各组数值"></svg>
 <div id="point"></div><p id="note"></p>
 </section>
+<details><summary>双图训练 · 镜像图占用两组各 80% 和 90% 的动作预算</summary>
+<table><thead><tr><th>奖励</th><th>镜像图动作占比</th><th>非零奖励次数</th><th>超时局</th></tr></thead>
+<tbody>
+<tr><td>稀疏</td><td><meter min="0" max="40960" value="32768"></meter> 80.0%</td><td>6</td><td>4/6</td></tr>
+<tr><td>总部势差</td><td><meter min="0" max="40960" value="36991"></meter> 90.3%</td><td>928</td><td>4/6</td></tr>
+</tbody></table>
+<p>各训练 40,960 步，均结算 6 局。镜像图长局消耗了大部分预算。非零奖励次数反映反馈频率，不能用来判断胜率。</p>
+</details>
 <details><summary>总部防守 · 失守前 32 个受威胁回合中，19 回合未直接攻击占领者</summary>
 <p>两版各对骑士和狂战士换手，共 64 局。仅统计 7 场失利中敌军已站上总部、且本回合至少一次可直接攻击该敌军的回合。</p>
 <table><thead><tr><th>版本</th><th>攻击占领者的回合</th><th>原图胜局</th><th>镜像胜局</th></tr></thead>
