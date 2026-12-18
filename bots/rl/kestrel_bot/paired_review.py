@@ -4,6 +4,7 @@ from collections import Counter
 from itertools import product
 import json
 from pathlib import Path
+from statistics import median
 
 ROOT = Path("outputs/kestrel/ccnu")
 CONDITIONS = (("valley", "hq"), ("mirror", "hq"), ("mirror", "reflected"))
@@ -41,6 +42,18 @@ def summarize(rows):
     return dict(counts)
 
 
+def paired_tempo(a, b):
+    """Compare closing speed only on shared wins and report lost opportunities separately."""
+    if a.keys() != b.keys():
+        raise ValueError("Mismatched games")
+    shared = [k for k in a if a[k]["result"] == b[k]["result"] == "win"]
+    changes = [b[k]["decisions"] - a[k]["decisions"] for k in shared]
+    return dict(shared=len(shared), faster=sum(d < 0 for d in changes),
+                median_delta=median(changes) if changes else None,
+                lost_wins=sum(a[k]["result"] == "win" and b[k]["result"] != "win" for k in a),
+                gained_wins=sum(a[k]["result"] != "win" and b[k]["result"] == "win" for k in a))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--first", type=int, default=57701)
@@ -59,4 +72,6 @@ if __name__ == "__main__":
     for condition in CONDITIONS:
         a, b = base[condition], aligned[condition]
         print(condition, summarize(a), summarize(b))
+        if args.tempo:
+            print(paired_tempo(a, b))
         print(Counter((a[k]["result"], b[k]["result"]) for k in a))

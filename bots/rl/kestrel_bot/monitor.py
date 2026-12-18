@@ -47,6 +47,8 @@ def sync():
         cmd=[f"cd {REMOTE} || exit 1",
              "if ps -p $(cat compare.pid) -o args= | grep -q bots.rl.kestrel_bot.compare; "
              "then echo active; "
+             "elif test -s recheck59001.pid && ps -p $(cat recheck59001.pid) -o args= | grep -q 'recheck59001[.]sh'; then "
+             "echo recheck $(grep -E '^(NATIVE |REFLECT |HISTORY )' recheck59001.log | tail -1); "
              "elif test -s tempo6492.pid && ps -p $(cat tempo6492.pid) -o args= | grep -q 'tempo6492[.]sh'; then "
              "echo tempo $(grep -E '^(START |NATIVE |REFLECT |DUEL )' tempo6492.log | tail -1); "
              "elif test -s validate58501.pid && ps -p $(cat validate58501.pid) -o args= | grep -q 'validate58501[.]sh'; then "
@@ -136,6 +138,8 @@ def sync():
             pilot="统一朝向 · "+("训练中" if running else "直接对战" if b"DUEL" in phase else "冻结评测")
         if phase.startswith(b"confirm"):
             pilot="训练朝向复验 · "+("直接对战" if b"DUEL" in phase else "镜像对齐" if b"REFLECT" in phase else "原生输入")
+        if phase.startswith(b"recheck"):
+            pilot="收尾奖励复验 · "+("强旧版换手" if b"HISTORY" in phase else "镜像对齐" if b"REFLECT" in phase else "原生输入")
         if phase.startswith(b"tempo"):
             running=b"START" in phase
             pilot="收尾奖励 · "+("训练" if running else "直接对战" if b"DUEL" in phase else "冻结评测")
