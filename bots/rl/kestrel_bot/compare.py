@@ -50,11 +50,14 @@ def validate(rows,arm,first,last):
         raise ValueError("Missing final save")
 
 
-def block(start,end):
+def block(start,end,challenge=False):
     if not START<=start<end:
         raise ValueError("Invalid block range")
     os.environ["KESTREL_STRATIFIED"]="1"
     os.environ.pop("KESTREL_ANCHOR",None)
+    if challenge:
+        os.environ["KESTREL_ANCHOR"]="step3241984.pt"
+        print("Fixed history slot",os.environ["KESTREL_ANCHOR"],flush=True)
     for arm in ARMS:
         train.OUT=d=ROOT/arm
         latest=d/"latest.pt"
@@ -83,10 +86,12 @@ if __name__=="__main__":
     parser.add_argument("start",type=int)
     parser.add_argument("ends",type=int,nargs="+")
     parser.add_argument("--init",action="store_true")
+    parser.add_argument("--challenge",action="store_true",
+                        help="Use the pinned strong snapshot once per ten fresh games")
     args=parser.parse_args()
     if args.init:
         initialize(ROOT)
     start=args.start
     for end in args.ends:
-        block(start,end)
+        block(start,end,args.challenge)
         start=end

@@ -61,7 +61,9 @@ class League:
                 return ("RandomBot","SimpleBot","MediumBot")[draw-10],None,"recovery"
         else:
             draw=rng.randrange(10)
-        if draw==3 and self.anchor is not None:
+        # Stratified cycles never draw 3. Replace only their first history
+        # slot, preserving both recent and both champion matches.
+        if draw==(4 if self.stratified else 3) and self.anchor is not None:
             return "self",self.anchor,"anchor"
         group=category(draw)
         if group=="baseline":

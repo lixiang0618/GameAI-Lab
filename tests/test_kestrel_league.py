@@ -43,6 +43,7 @@ class LeagueTests(unittest.TestCase):
         from random import Random
         league=League.__new__(League)
         league.stratified=True
+        league.anchor=None
         league.starts=0
         league.history=["old"]
         league.load=lambda path:path
@@ -55,6 +56,11 @@ class LeagueTests(unittest.TestCase):
                              dict(recovery=3,recent=2,history=2,champion=2,baseline=1))
             self.assertEqual([n for n,_,g in games if g=="recovery"],
                              ["RandomBot","SimpleBot","MediumBot"])
+        league.anchor="strong"
+        games=[league.choose(rng) for _ in range(10)]
+        self.assertEqual(games[1],("self","strong","anchor"))
+        self.assertEqual(Counter(g for _,_,g in games),
+                         dict(recovery=3,recent=2,history=1,anchor=1,champion=2,baseline=1))
 
     def test_anchor_only_replaces_one_recent_slot(self):
         from unittest.mock import Mock
