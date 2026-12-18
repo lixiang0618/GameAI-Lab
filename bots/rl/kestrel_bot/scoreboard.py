@@ -8,7 +8,7 @@ SUITES={"dev":(("SimpleBot","MediumBot","AdvancedBot","K"),1001,2),
         "progress":(("AdvancedBot","MasterBot"),54001,4)}
 
 
-def matched(root,mode):
+def matched(root,mode,extended=False):
     bots,first,n=SUITES[mode]
     expected={(b,s,p) for b in bots for s in range(first,first+n) for p in (1,2)}
     found={}
@@ -21,6 +21,19 @@ def matched(root,mode):
             results={(g["opponent"],g["seed"],g["seat"]):g["result"] for g in d["games"]}
             if len(d["games"])!=len(expected) or results.keys()!=expected:
                 continue
+            if extended and "open" in results.values():
+                ext=path.with_name(f"extended-{path.stem}-8192.json")
+                if not ext.exists():
+                    continue
+                extra=json.loads(ext.read_text())
+                if (extra["steps"]!=d["steps"] or extra["limit"]!=8192 or
+                    Path(extra["source"]).name!=path.name):
+                    continue
+                replay={(g["opponent"],g["seed"],g["seat"]):g["result"] for g in extra["games"]}
+                if (len(replay)!=len(extra["games"]) or
+                    replay.keys()!={k for k,v in results.items() if v=="open"}):
+                    continue
+                results.update(replay)
             group=found.setdefault(d["steps"],{})
             if arm in group and group[arm]!=results:
                 raise ValueError(f"Conflicting results for {arm} at {d['steps']}")
@@ -30,19 +43,23 @@ def matched(root,mode):
 
 def render(root):
     lines=["# KestrelBot 三组冻结评测","",
-           "同一步数、同地图 valley、同种子换手。每格为胜 / 平 / 负 / 未完。己方最多 4096 次决策。只展示三组均完成的报告，训练胜率不参与排名。",""]
+           "同一步数、同地图 valley、同种子换手。每格为胜 / 平 / 负 / 未完。只展示三组均完成的报告。8192 列表仅替换 4096 预算下未完的对局，同一场不重复计数。",""]
     for mode,(bots,first,n) in SUITES.items():
-        lines.extend([f"## {mode} · 种子 {first}–{first+n-1}","",
-                      "| 步数 | 奖励 | "+" | ".join(bots)+" | 合计 |",
-                      "|---:|---|"+"---:|"*(len(bots)+1)])
-        for step,arms in matched(root,mode).items():
-            for arm,label in zip(ARMS,("终局与超时","人工势函数","学习势函数")):
-                cells=[]
-                for bot in (*bots,None):
-                    counts=Counter(v for k,v in arms[arm].items() if bot is None or k[0]==bot)
-                    cells.append(" / ".join(str(counts[k]) for k in ("win","draw","loss","open")))
-                lines.append(f"| {step} | {label} | "+" | ".join(cells)+" |")
-        lines.append("")
+        for limit in (4096,8192):
+            reports=matched(root,mode,limit==8192)
+            if not reports:
+                continue
+            lines.extend([f"## {mode} · 己方 {limit} 步 · 种子 {first}–{first+n-1}","",
+                          "| 步数 | 奖励 | "+" | ".join(bots)+" | 合计 |",
+                          "|---:|---|"+"---:|"*(len(bots)+1)])
+            for step,arms in reports.items():
+                for arm,label in zip(ARMS,("终局与超时","人工势函数","学习势函数")):
+                    cells=[]
+                    for bot in (*bots,None):
+                        counts=Counter(v for k,v in arms[arm].items() if bot is None or k[0]==bot)
+                        cells.append(" / ".join(str(counts[k]) for k in ("win","draw","loss","open")))
+                    lines.append(f"| {step} | {label} | "+" | ".join(cells)+" |")
+            lines.append("")
     return "\n".join(lines)
 
 
