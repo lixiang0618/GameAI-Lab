@@ -14,7 +14,7 @@ from arena import new_game
 ROOT = Path(__file__).resolve().parent
 PIN = "77e0a549bfaabc0b6c5803cbbadb8c935c454c71"
 NAMES = dict(create_unit="BUY", move="MOVE", seize="SEIZE", heal="HEAL", cure="CURE")
-BOUNDARIES = {"gold": [199,200,201], "points":[4,5,6], "range":[0,1,3,4],
+BOUNDARIES = {"spell_range":[1,2,3],"cooldown":[0,1,2],"gold": [199,200,201], "points":[4,5,6], "range":[0,1,3,4],
               "missing":[0,1,7,8], "paralysis":[0,1,2]}
 
 
@@ -22,7 +22,7 @@ def project(g):
     V = {}
     for a in g.units:
         V[a.unit_id] = dict(p=a.player,t=a.type,pos=(a.x,a.y),origin=(a.original_x,a.original_y),
-            hp=a.health,paralysis=a.paralyzed_turns,move=a.can_move,act=a.can_attack,
+            hp=a.health,paralysis=a.paralyzed_turns,cooldown=a.paralyze_cooldown,move=a.can_move,act=a.can_attack,
             moved=a.has_moved,distance=a.distance_moved,haste=a.is_hasted,refreshed=a.haste_refreshed)
     B = {(t.x,t.y):[t.player,t.health,t.regenerating] for row in g.grid.tiles
          for t in row if t.is_capturable()}
@@ -56,7 +56,7 @@ def reference(g,u):
             r = g.seize(a)
             if "damage" in r:
                 event = tuple(r[f] for f in ("damage","remaining_hp","captured","game_over"))
-        elif k in ("HEAL","CURE"):
+        elif k in ("HEAL","CURE","PARALYZE"):
             result = getattr(g,k.lower())(a,units[args[0]])
             if result:
                 event = (result,)
@@ -65,6 +65,23 @@ def reference(g,u):
 
 
 def cases():
+    for key in ("spell_range","cooldown"):
+        for n in BOUNDARIES[key]:
+            g = new_game(7)
+            a = g.place_unit("M",1,2,1)
+            a.paralyze_cooldown = n if key=="cooldown" else 0
+            a.is_hasted = True
+            g.place_unit("W",1+(n if key=="spell_range" else 1),2,2)
+            g.place_unit("W",1,3,2)
+            g.place_unit("M",2,1,1)
+            yield g,[("PARALYZE",0,1),("PARALYZE",0,2),("PARALYZE",3,1)],(key,n)
+    for tag in ("friend","wrong","spent","stunned"):
+        g = new_game(7)
+        a = g.place_unit("W" if tag=="wrong" else "M",1,2,1)
+        b = g.place_unit("W",2,2,1 if tag=="friend" else 2)
+        if tag=="spent": a.can_attack = False
+        if tag=="stunned": a.paralyzed_turns = 1
+        yield g,[("PARALYZE",0,1)],None
     for n in BOUNDARIES["gold"]:
         g = new_game(7)
         g.player_gold[1] = n
@@ -128,6 +145,7 @@ def rule_probes(m):
 def evaluate(m):
     counts = Counter()
     errors,seen,covered = [],set(),set()
+    cooldown_pair = {}
     witnesses,transitions = {},{}
     collisions = []
     first_errors = []
@@ -150,6 +168,9 @@ def evaluate(m):
                 covered.add(u[0])
             if t==1 and label:
                 seen.add(label)
+            if t==1 and label in (("cooldown",0),("cooldown",1)):
+                hidden = deepcopy(before)
+                cooldown_pair[hidden["V"][0].pop("cooldown")] = (hidden,event[0])
             if label==("points",6) and t==1:
                 hidden = deepcopy(before)
                 bit = hidden["V"][0].pop("haste")
@@ -159,6 +180,7 @@ def evaluate(m):
             v = list(x["V"].values())
             checks["invariant"] = (len({a["pos"] for a in v})==len(v)
                 and all(a["pos"] in T and 0<a["hp"]<=g.unit_data[a["t"]]["health"] for a in v)
+                and all(0<=a["cooldown"]<=2 and 0<=a["paralysis"]<=3 for a in v)
                 and min(x["g"].values())>=0
                 and all(0<row[1]<=g.grid.get_tile(*q).max_health for q,row in x["B"].items())
                 and (event[0] or one==before))
@@ -174,13 +196,14 @@ def evaluate(m):
         if len(seq)>1:
             counts["runs"] += 1
             counts["exact"] += int(first is None)
+    cd = cooldown_pair[0][0]==cooldown_pair[1][0] and cooldown_pair[0][1]!=cooldown_pair[1][1]
     ablation = witnesses[0][0]==witnesses[1][0] and witnesses[0][1]!=witnesses[1][1]
     inventory = {NAMES.get(k,k.upper()) for k in new_game(7).get_legal_actions()} | {"RESIGN","CANCEL","WAIT"}
     total = counts["steps"]
     union = counts["TP"]+counts["FP"]+counts["FN"]
     # No estimate of global rule coverage until a full rule inventory exists.
     return dict(first_divergence=first_errors,M1=dict(actions=sorted(covered),missing=sorted(inventory-covered),rule_coverage=None),
-        M2=dict(repeated_pairs=total-len(transitions),collisions=collisions,haste_counterexample=ablation,sufficiency=None),
+        M2=dict(cooldown_counterexample=cd,repeated_pairs=total-len(transitions),collisions=collisions,haste_counterexample=ablation,sufficiency=None),
         M3=dict(**{k:counts[k] for k in ("TP","FP","FN","TN")},micro_jaccard=counts["TP"]/union),
         M4=[counts["state"],total],M5=[counts["output"],total],
         M6=[counts["exact"],counts["runs"]],M7=[len(seen),sum(map(len,BOUNDARIES.values()))],
@@ -201,12 +224,22 @@ def main():
     for block in blocks[:3]:
         exec(block,m)
     report = evaluate(m)
+    g = new_game(7)
+    a = g.place_unit("M",1,2,1)
+    b = g.place_unit("W",2,2,2)
+    assert g.paralyze(a,b)
+    ticks = []
+    for _ in range(5):
+        g.end_turn()
+        ticks.append((b.paralyzed_turns,a.paralyze_cooldown,b.can_attack))
+    assert ticks==[(2,2,False),(2,1,False),(1,1,False),(1,0,False),(0,0,True)]
+    report["engine_only_ticks"] = ticks
     report.update(engine=pin,model_sha256=hashlib.sha256(doc.encode()).hexdigest(),seed=7)
     report["M1"]["buy_probes"] = rule_probes(m)
     # Negative control: the equality boundary must catch an incorrect strict comparison.
     mutant = {}
     exec("\n".join(blocks[:3]).replace('>= stats[t][0]','> stats[t][0]'),mutant)
-    report["mutation_caught"] = any(e["case"]==1 and "legal" in e["failed"] for e in evaluate(mutant)["errors"])
+    report["mutation_caught"] = any(e["command"][0]=="BUY" and "legal" in e["failed"] for e in evaluate(mutant)["errors"])
     out = ROOT/"outputs/dtss"
     out.mkdir(parents=True,exist_ok=True)
     path = out/"latest.json"
@@ -229,7 +262,7 @@ def main():
         exec(block,m)
     for name in ("test_game_rules.py","test_dtfs.py"):
         subprocess.run([sys.executable,"-m","unittest","discover","-s","tests","-p",name],cwd=ROOT,check=True)
-    failed = (not all(report["M1"]["buy_probes"].values()) or report["errors"] or report["regression"] or report["M2"]["collisions"]
+    failed = (not report["M2"]["cooldown_counterexample"] or not all(report["M1"]["buy_probes"].values()) or report["errors"] or report["regression"] or report["M2"]["collisions"]
               or not report["mutation_caught"] or not report["M2"]["haste_counterexample"]
               or report["M7"][0]!=report["M7"][1] or report["M4"][1]<79
               or report["M6"][1]<7 or report["M7"][1]<17 or len(report["M1"]["actions"])<7)

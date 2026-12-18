@@ -1,6 +1,6 @@
 # TempoForge DTSS · 逐动作状态转移与输出函数
 
-一次调用 `next_state, output = step(state, command)`。以下定义标准双人无雾下的 **购买、移动、撤销移动、占领、投降、治疗、解除麻痹**。未定义的战斗、其他技能、回合结算和等待会显式报错。七个动作均不抽随机数。
+一次调用 `next_state, output = step(state, command)`。以下定义标准双人无雾下的 **购买、移动、撤销移动、占领、投降、治疗、解除麻痹、施加麻痹**。未定义的战斗、其他技能、回合结算和等待会显式报错。八个动作均不抽随机数。
 
 | 输入 u | 允许条件（详见下方代码） | δ 写入的状态 | λ 返回的事件 |
 |---|---|---|---|
@@ -8,6 +8,7 @@
 | MOVE(i,q) | 有移动权，空终点在可达集合内 | 坐标、已移动位、移动权、冲锋距离、刷新位 | 起点、终点、冲锋距离 |
 | SEIZE(i) | 有行动权，脚下是非己方建筑 | 建筑点数、归属、恢复位、终局、行动权限 | 伤害、结算后点数、是否转属、是否获胜 |
 | CANCEL(i) | 本人已移动、仍有行动权、原点无其他单位 | 回原位，恢复移动权，清除已移动位和距离 | 撤销前后位置 |
+| PARALYZE(i,j) | 法师冷却为零，敌方存活且未麻痹，距离 1 或 2 | 目标计时 3，施法者冷却 2，消耗行动 | 成功位 |
 | HEAL(i,j) | 牧师治疗受伤友军 | 增加目标血量，消耗施法者行动 | 实际恢复量 |
 | CURE(i,j) | 牧师解除友军麻痹 | 清计时、开放目标两项权限，消耗施法者行动 | 成功位 |
 | RESIGN(p) | 玩家在局且尚未终局 | 移除该方单位、标记淘汰、对手胜 | 投降方、胜方 |
@@ -26,7 +27,7 @@
 | 135–138、145 | 初金 250，己方空兵营，扣费 | initial、legal、step.BUY 已写 |
 | 140–144、284–287 | 先手首回合跳过；之后依序更新计时、权限、收入、付费治疗、换方衔接 | 缺 END_TURN，含轮次上限平局分支 |
 | 149–158、299–302 | 敌方、射程、防御减伤封顶、存活反击、反击射程与兵种、麻痹禁止、0.8 取整 | 缺 ATTACK 和反击 |
-| 162–169 | 麻痹射程、重复施放、冷却、写入 3、受害方回合开始递减、解麻痹恢复行动 | 缺 PARALYZE 和计时；CURE 已写 |
+| 162–169 | 麻痹射程、重复施放、冷却、写入 3、受害方回合开始递减、解麻痹恢复行动 | PARALYZE、CURE 已写，缺回合计时与反击 |
 | 21、52、171 | 牧师、在场存活友方、曼哈顿距离 1–3 | legal，共用守卫，测试距离 0、1、3、4 |
 | 172–173 | 只治疗受伤者，实际增量至多 7 | step.HEAL，测试缺 0、1、7、8 点 |
 | 167、21 | 仅解除麻痹，目标即刻恢复移动与行动 | step.CURE，测试满血麻痹与受伤未麻痹 |
@@ -45,6 +46,14 @@
 - _may_act 检查终局、在场、行动方、存活、麻痹、对应权限和动作专属条件。CANCEL 单独走 can_cancel_move，不能套用移动权判断。
 - CANCEL 成功时 (位置,移动权,已移动,距离)′=(原点,1,0,0)。无雾下无需最近一步。日志不在观测域内。
 - RESIGN 允许显式指定仍在局的另一方。E′=E∪{p}，删除 p 的所有单位，胜方为 3−p。README 概述称建筑中立化，但 _eliminate_player 仅在仍有多个阵营继续对战时执行中立化。实测 new_game(7) 中 2 方投降后 (6,3) 总部仍属 2。此处以双人终局实际状态为准。
+
+## 麻痹的时序
+
+README 164、Game Mechanics 20 和 162–168 规定失去两个己方回合。rules.py 174–175、legal_actions.py 173–183、unit.py 339–341、mechanics.py 539–568、game_state.py 1200 的实现如下。
+
+1. 公共守卫通过后，要求 i 是尚可行动的法师且冷却为零。j 必须在场、敌对、血量正、麻痹计时为零，曼哈顿距离在闭区间 [1,2]。冷却位不能由行动权推断，加速刷新行动权后仍可能在冷却中。
+2. 接受时目标麻痹计时 P′=2+1，法师冷却 K′=2，法师执行 consume，事件为 (True,)。拒绝按通用自环。目标两项权限原始位此刻保持不变，legal 另查 P，不能直接以权限位代表可行动性。
+3. 无解除时，受害方每次回合开始 P′=max(0,P−1)，依次为 2、1、0，行动资格依次为 0、0、1。法师自己的回合开始 K′=max(0,K−1)。此段由引擎轨迹核对，尚未接入完整 END_TURN。
 
 ## 牧师的两种输入
 
@@ -111,7 +120,7 @@ $$
 
 玩家给出候选命令 u。合法性函数 L(x,u) 返回 0 或 1，合法输入集为所有返回 1 的命令。策略选择留给玩家。拒绝时 δ(x,u)=x，λ(x,u)=(0,空元组,obs(x))。接受时 λ(x,u)=(1,事件,obs(δ(x,u)))。决策前读 obs(x)，决策后读 λ 的第三项。事件是本模型统一的接口。
 
-**状态 x** 为 (p,g,n,B,V,z,E,enabled)。p∈{1,2} 是行动方，g 是两方非负整数余额，n 是下一编号，B 按坐标索引建筑，V 按编号索引单位，z 为 None 或 (胜方,原因)。固定地图 T 按 (列,行) 索引。建筑为 [归属,剩余点数,恢复位]，归属 None 表示中立。单位字段按构造函数排列，origin 是本次移动的计距原点，move 和 act 是两个独立权限。状态只投影这七个动作涉及的字段。其他游戏字段保持原值。
+**状态 x** 为 (p,g,n,B,V,z,E,enabled)。p∈{1,2} 是行动方，g 是两方非负整数余额，n 是下一编号，B 按坐标索引建筑，V 按编号索引单位，z 为 None 或 (胜方,原因)。固定地图 T 按 (列,行) 索引。建筑为 [归属,剩余点数,恢复位]，归属 None 表示中立。单位字段按构造函数排列，origin 是本次移动的计距原点，move 和 act 是两个独立权限。状态只投影这八个动作涉及的字段。其他游戏字段保持原值。
 
 下列 Python 代码块按顺序拼接即可运行，无需引擎。
 
@@ -128,7 +137,7 @@ def initial(T, owners):
     return dict(p=1, g={1:250,2:250}, n=0, B=B, V={}, z=None, E=set(), enabled=set(stats))
 
 def unit(p,t,q):
-    return dict(p=p, t=t, pos=q, origin=q, hp=stats[t][1], paralysis=0,
+    return dict(p=p, t=t, pos=q, origin=q, hp=stats[t][1], paralysis=0, cooldown=0,
                 move=False, act=False, moved=False, distance=0,
                 haste=False, refreshed=False)
 
@@ -150,7 +159,7 @@ def destinations(T,x,v):
     return R - {a["pos"] for a in x["V"].values()}
 
 def legal(T,x,u):
-    if u[0] not in ("BUY","MOVE","SEIZE","CANCEL","RESIGN","HEAL","CURE"):
+    if u[0] not in ("BUY","MOVE","SEIZE","CANCEL","RESIGN","HEAL","CURE","PARALYZE"):
         raise NotImplementedError(u[0])
     if x["z"] is not None:
         return False
@@ -172,6 +181,11 @@ def legal(T,x,u):
         return False
     if u[0] == "MOVE":
         return v["move"] and u[2] in destinations(T,x,v)
+    if u[0] == "PARALYZE":
+        w = V.get(u[2])
+        return bool(v["act"] and v["t"]=="M" and v["cooldown"]==0 and w
+                    and w["p"]!=v["p"] and w["hp"]>0 and w["paralysis"]==0
+                    and 1<=sum(abs(a-b) for a,b in zip(v["pos"],w["pos"]))<=2)
     if u[0] in ("HEAL","CURE"):
         w = V.get(u[2])
         if not (v["act"] and v["t"] == "C" and w and w["p"] == v["p"] and w["hp"] > 0):
@@ -224,6 +238,11 @@ def step(x,u):
             D = abs(c-a)+abs(d-b)
             v.update(pos=u[2], moved=True, move=False, distance=D, refreshed=False)
             event = (q,u[2],D)
+        elif u[0] == "PARALYZE":
+            s["V"][u[2]]["paralysis"] = 3
+            v["cooldown"] = 2
+            consume(v)
+            event = (True,)
         elif u[0] in ("HEAL","CURE"):
             w = s["V"][u[2]]
             if u[0]=="HEAL":
@@ -403,7 +422,7 @@ for cmd,d,hp,par,fast in product(("HEAL","CURE"),(0,1,3,4),(7,8,14,15),(0,2),(Fa
 | M3 | 候选命令与引擎实际接受位的混淆矩阵及合并 Jaccard，未枚举全部输入 |
 | M4、M5 | 每步从引擎投影重新出发，分别比较所有已定义字段、事件和观测 |
 | M6 | 至少两步的轨迹独立推进，记录首个偏离的用例号与步号 |
-| M7 | 金币、占领点数、治疗距离、缺血量、麻痹计时五类登记值的执行率 |
+| M7 | 金币、占领点数、治疗距离、缺血量、麻痹计时、施法距离、法师冷却七类登记值的执行率 |
 | M8 | 逐步检查位置唯一且在图内、血量、金币、建筑点数、拒绝不改变状态 |
 
 每次均将购买门槛故意从大于等于改成严格大于，必须检测出错误。与上次通过的样本总数、轨迹数、登记边界数和动作集合比较，缩减会失败。新动作须同时增加测试和参考适配器。种子 7，当前未验证完整对局。
