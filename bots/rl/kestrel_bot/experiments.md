@@ -782,3 +782,7 @@ probe63301.tar SHA256 6e619c91234a45e5e0a518d53557e7519997008234335cbff9c6a33dba
 hits63301.tar SHA256 b62c8ac4e4860a73a244180593ca9651936c49875c538e009ffe6d445fc0dad3。15 局核验见 D43。CCNU PID 442262，四个低优先级 CPU 进程，double_trial 仅回放 7 次总部失守。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/double63301.log"
+
+### 2026-12-20 · double63301 完成
+
+归档 SHA256 81a970a1d66053261134a65b1a6e82feca7e20f405cad831ae92776fd50b50bc。7 局受袭回合与 hits63301 一致，结果见 D44。
