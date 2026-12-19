@@ -7,9 +7,9 @@ from .eval_pool import ordered
 from .train import OUT
 
 
-def run(first=62001):
+def run(first=62001, prefix="seat"):
     torch.set_num_threads(1)
-    root = OUT / f"seat{first}"
+    root = OUT / f"{prefix}{first}"
     root.mkdir(exist_ok=False)
     for arm in ("streams6492", "mixed6492"):
         path = f"{arm}/batch2048/step3364864.pt"
@@ -20,7 +20,7 @@ def run(first=62001):
 
         def play(board, seed):
             game = duel(left, right, seed, 1, 8192, board)
-            return dict(game, board=board, checkpoint=path)
+            return dict(game, layout=prefix, board=board, checkpoint=path)
 
         jobs = product(("valley", "forward", "open"), range(first, first + 8))
         for game in ordered(play, jobs, first):

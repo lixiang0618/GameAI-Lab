@@ -596,3 +596,11 @@ outputs/kestrel/ccnu/direct61901.tar SHA256 2a5d8452bbad9b760c87e2517112376be53d
 CCNU PID 437750，seat_trial.py 四个低优先级 CPU 评测进程。两版各自同权重对局，62001–62008，计划 48 局。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/seat62001.log"
+
+### 2026-12-19 · seat62001 已归档，swapped62001 已启动
+
+outputs/kestrel/ccnu/seat62001.tar SHA256 af525843d2e932f3fb3916a19431d9049d7c7fc55de5cb64b5211deae797708f。python -m bots.rl.kestrel_bot.seat_review 核验 48 局。先手胜/负/未完，4096 为 6/16/26，200 轮为 11/27/10，8192 为 17/31/0，无总部失守。见 D20。
+
+CCNU PID 438212，swapped_trial.py 四个低优先级 CPU 评测进程。三图交换初始归属，62001–62008 配对复验。回收后同一审核命令输出配对结果。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/swapped62001.log"
