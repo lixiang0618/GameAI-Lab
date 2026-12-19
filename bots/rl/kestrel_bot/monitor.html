@@ -36,7 +36,13 @@ details{margin-top:14px;padding:16px 26px;border-radius:14px}summary{cursor:poin
 <svg id="chart" role="img" aria-label="三个方案随训练步数的变化，移动指针查看各组数值"></svg>
 <div id="point"></div><p id="note"></p>
 </section>
-<details open><summary>镜像残局 · 对齐输入后 51 局全部歼灭获胜</summary>
+<details open><summary>镜像完整对局 · 对齐后 32 局全胜，27 局在 4096 步内结束</summary>
+<table><thead><tr><th>两份模型合计</th><th>4096 步内胜</th><th>8192 步内胜</th></tr></thead><tbody>
+<tr><td>原生</td><td><meter max="32" value="12"></meter> 12/32</td><td>30/32</td></tr>
+<tr><td>延后对齐</td><td><meter max="32" value="12"></meter> 12/32</td><td>32/32</td></tr>
+<tr><td>全程对齐</td><td><meter max="32" value="27"></meter> 27/32</td><td>32/32</td></tr>
+</tbody></table><p>两份权重各对 Advanced、Master 换手 8 局。相同种子，原生组 2 局未完。</p></details>
+<details><summary>镜像残局 · 对齐输入后 51 局全部歼灭获胜</summary>
 <table><thead><tr><th>第 4096 步仍未完</th><th>原生续局</th><th>对齐后续局</th></tr></thead><tbody>
 <tr><td>首批</td><td><meter max="25" value="13"></meter> 13/25</td><td><meter max="25" value="25"></meter> 25/25</td></tr>
 <tr><td>复验</td><td><meter max="26" value="17"></meter> 17/26</td><td><meter max="26" value="26"></meter> 26/26</td></tr>

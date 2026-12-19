@@ -554,3 +554,8 @@ threat6492-eval、probe58301 两包 SHA256 前缀 7e99b625c9ad、ef7bae756da1 �
 
 - late61001.tar SHA256 7a4a5eef89e0198d6991f4106b38b7674c07379947351d65ef98e519a1cbda98 已核验。late_review.py 检查 51 对原生与延后对齐续局。原生两批续局决策数中位数 3847、2542（含截断），对齐 427、402。详见 D15 复验。
 - orientation61401 四路冻结评测，两个模型各 16 个开局，原生已提前结束的局直接沿用为延后组结果。监控用 ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/orientation61401.log"。
+
+### 2026-12-19 14:18 已知镜像完整开局
+
+- orientation61401.tar SHA256 60f321909941071237c3ab2ca6d9225714c7d62a83844424783d0098d8da89bd，核验两份权重、种子、座次和延后组前缀。单对手模型的决策数中位数由 4831.5 降至 2901，多对手由 4278.5 降至 2634.5，含截断，详见 D15。
+- 新增 --board rotate --first 61501 独立复验，监控用 ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/orientation61501.log"。

@@ -7,21 +7,21 @@ from .train import OUT
 from .duel import load
 from .evaluate import match
 from .eval_pool import ordered
-from .reflect_eval import Reflected
+from .reflect_eval import Reflected, reflect, undo_clockwise
 from .mirror_extend import Attrition
 
 
-def run(arm, first=61401):
+def run(arm, first=61401, board="mirror"):
     ck = f"{arm}/batch2048/step3364864.pt"
     net, _ = load(ck)
-    aligned = Reflected(net)
+    aligned = Reflected(net, reflect if board=="mirror" else undo_clockwise)
     root = OUT/f"orientation{first}"/arm
     root.mkdir(parents=True, exist_ok=False)
 
     def play(bot,seed,seat):
         def one(policy,late=None):
             observer = Attrition(policy,seat,late)
-            r = match(observer,bot,seed,seat,8192,"mirror")
+            r = match(observer,bot,seed,seat,8192,board)
             r.update(prefix_sha=observer.prefix.hexdigest(),attrition=dict(observer.stats))
             return r
         native = one(net)
@@ -29,7 +29,7 @@ def run(arm, first=61401):
         if late is not None and (late["prefix_sha"] != native["prefix_sha"] or
                 late["potential_samples"][:33] != native["potential_samples"][:33]):
             raise ValueError("Prefix mismatch")
-        return dict(checkpoint=ck,board="mirror",native=native,late=late,early=one(aligned))
+        return dict(checkpoint=ck,board=board,native=native,late=late,early=one(aligned))
 
     jobs = list(product(("AdvancedBot","MasterBot"),range(first,first+4),(1,2)))
     counts = Counter()
@@ -42,7 +42,12 @@ def run(arm, first=61401):
 
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--first", type=int, required=True)
+    parser.add_argument("--board", choices=("mirror","rotate"), required=True)
+    args = parser.parse_args()
     torch.set_num_threads(1)
     for arm in ("streams6492","mixed6492"):
-        run(arm)
+        run(arm,args.first,args.board)
     print("ORIENTATION_COMPLETE",flush=True)
