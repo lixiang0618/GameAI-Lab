@@ -5,7 +5,7 @@ from itertools import product
 from pathlib import Path
 
 
-def review(first):
+def review(first, native=False):
     root = Path(f"outputs/kestrel/ccnu/long{first}")
     games = []
     expected = [f"{arm}/batch2048/step3364864.pt" for arm in ("streams6492", "mixed6492")]
@@ -17,6 +17,8 @@ def review(first):
         if (g["board"], g["seed"], g["seat"], g["checkpoints"]) != (board, seed, seat, expected):
             raise ValueError(path)
         if max(g["moves"]) > 16384 or not g["trace"]:
+            raise ValueError(path)
+        if g.get("sort_edges", True) == native:
             raise ValueError(path)
         games.append(g)
     if len(list(root.glob("*.json"))) != len(games):
@@ -33,7 +35,12 @@ def review(first):
                   g["position"])
 
 
+    return [g["result"] for g in games]
+
+
 if __name__ == "__main__":
     review(62301)
     if Path("outputs/kestrel/ccnu/long62401").exists():
-        review(62401)
+        ordered = review(62401)
+        if Path("outputs/kestrel/ccnu/native62401").exists():
+            print("sorted vs native", Counter(zip(ordered, review(62401, True), strict=True)))
