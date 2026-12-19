@@ -5,16 +5,16 @@ import json
 from pathlib import Path
 
 
-def review(root, ordered):
+def review(root, ordered, first=62101, variant="swap_"):
     pairs = []
     for arm, board, seed in product(("streams6492", "mixed6492"),
-                                    ("valley", "forward", "open"), range(62101, 62105)):
+                                    ("valley", "forward", "open"), range(first, first + 4)):
         path = root / f"{arm}-{board}-{seed}.json"
         report = json.loads(path.read_text(encoding="utf8"))
         if report["checkpoint"] != f"{arm}/batch2048/step3364864.pt" or report.get("sort_edges", True) != ordered:
             raise ValueError(path)
         a, b = report["games"]
-        for g, name in ((a, board), (b, "swap_" + board)):
+        for g, name in ((a, board), (b, variant + board)):
             if (g["board"], g["seed"], g["seat"]) != (name, seed, 1):
                 raise ValueError(path)
             if len(g["hashes"]) != 2 or any(len(bytes.fromhex(h)) != 32 for h in g["hashes"]):
@@ -40,3 +40,5 @@ if __name__ == "__main__":
     review(base / "canonical62101", True)
     if (base / "unsorted62101").exists():
         review(base / "unsorted62101", False)
+    if (base / "quarter62201").exists():
+        review(base / "quarter62201", True, 62201, "cw_")

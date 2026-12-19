@@ -628,3 +628,11 @@ outputs/kestrel/ccnu/canonical62101.tar SHA256 0aa8847ae53731688af1e2023f32285bc
 CCNU PID 439810，四个低优先级 CPU 进程，canonical_trial --unsorted 使用同样的 24 对配置。回收后 canonical_review 同时审核两批。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/unsorted62101.log"
+
+### 2026-12-19 · unsorted62101 已归档，quarter62201 在跑
+
+outputs/kestrel/ccnu/unsorted62101.tar SHA256 2fdd3f02c57321f4a7a8b57ffa51e1a51089f75a44ca8a2fd5ecd58e25bc9727。退出时 HAMI 报锁超时，完成标记已写入，canonical_review 验证两批共 48 对齐全。取消排序组按先手胜/负/未完统计，原阵地 4096、200 轮、8192 分别为 5/8/11、9/11/4、11/13/0，交换阵地依次为 4/8/12、9/13/2、10/14/0。详见 D24。
+
+CCNU PID 440253，四个低优先级 CPU 进程，canonical_trial --quarter 两版三图 62201–62204，共 24 对。归档后 canonical_review 可复核第三批。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/quarter62201.log"
