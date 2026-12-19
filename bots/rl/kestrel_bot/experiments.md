@@ -770,3 +770,9 @@ fresh63301.tar SHA256 8d2b36b44952569c2beb75510652b7778baf054b64ad30bd12a449f9de
 CCNU PID 442079，四个低优先级 CPU 进程，只读复核受袭局。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/probe63301.log"
+
+### 2026-12-20 · probe63301 归档，hits63301 启动
+
+probe63301.tar SHA256 6e619c91234a45e5e0a518d53557e7519997008234335cbff9c6a33dba42ffd3。15 份回放受袭回合键与原记录一致，失守反例见 D42。CCNU PID 442172，四个低优先级 CPU 进程，probe_trial --damage。复用原对局，不另计胜率。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/hits63301.log"
