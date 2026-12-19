@@ -17,7 +17,7 @@ def run(first=62701):
     torch.set_num_threads(1)
     root = OUT / f"temp{first}"
     root.mkdir(exist_ok=False)
-    paths = ["streams6492/batch2048/step3364864.pt", "mixed6492/batch2048/step3364864.pt" if first == 62901 else "control_v1/step3241984.pt"]
+    paths = ["streams6492/batch2048/step3364864.pt", "mixed6492/batch2048/step3364864.pt" if first in (62901, 63001) else "control_v1/step3241984.pt"]
     left, right = [load(p)[0] for p in paths]
     boards = ("valley", "forward", "open")
 
@@ -40,5 +40,5 @@ def run(first=62701):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--first", type=int, choices=(62701, 62801, 62901), default=62701)
+    parser.add_argument("--first", type=int, choices=(62701, 62801, 62901, 63001), default=62701)
     run(parser.parse_args().first)

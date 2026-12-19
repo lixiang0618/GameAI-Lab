@@ -8,7 +8,7 @@ from pathlib import Path
 def review(first):
     root = Path(f"outputs/kestrel/ccnu/temp{first}")
     boards = ("valley", "forward", "open")
-    arms = ["streams6492/batch2048/step3364864.pt", "mixed6492/batch2048/step3364864.pt" if first == 62901 else "control_v1/step3241984.pt"]
+    arms = ["streams6492/batch2048/step3364864.pt", "mixed6492/batch2048/step3364864.pt" if first in (62901, 63001) else "control_v1/step3241984.pt"]
     results = []
     for temp in (1.0, 0.8):
         games = []
@@ -41,3 +41,5 @@ if __name__ == "__main__":
         review(62801)
     if Path("outputs/kestrel/ccnu/temp62901").exists():
         review(62901)
+    if Path("outputs/kestrel/ccnu/temp63001").exists():
+        review(63001)
