@@ -762,3 +762,11 @@ hq63201.tar（含 defense63201.log）SHA256 7286177f6bdfb35b57f418709d3e1b8db4ce
 CCNU PID 442003，四个低优先级 CPU 进程，knight_trial --fresh 63301–63308 两种温度换手共 96 局。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/fresh63301.log"
+
+### 2026-12-20 · fresh63301 归档，probe63301 启动
+
+fresh63301.tar SHA256 8d2b36b44952569c2beb75510652b7778baf054b64ad30bd12a449f9dea88392。knight_review.review(63301) 验证 96 局。4096 次己方决策默认 42/4/2，降温 44/3/1。8192、16384、200 轮均为 44/4/0 和 45/3/0。先后手胜局默认 23、21，降温 21、24。41 对同胜，4 对转胜，3 对转负。8 局观测到敌军占据总部，见 D41。
+
+CCNU PID 442079，四个低优先级 CPU 进程，只读复核受袭局。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/probe63301.log"
