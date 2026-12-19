@@ -9,9 +9,9 @@ from .eval_pool import ordered
 from .train import OUT
 
 
-def run():
+def run(trace=False):
     torch.set_num_threads(1)
-    root = OUT / "knight63201"
+    root = OUT / ("hq63201" if trace else "knight63201")
     root.mkdir(exist_ok=False)
     path = "streams6492/batch2048/step3364864.pt"
     policy, _ = load(path)
@@ -20,7 +20,18 @@ def run():
     def play(board, seed, seat, temp):
         base = seed * 100 + boards.index(board) * 10 + seat * 2
         cls = Independent if temp == 1 else Cooler
-        g = match(cls(policy, True, base), "K", seed, seat, 16384, board)
+        actor = cls(policy, True, base)
+        if trace:
+            from .hq_trace import HQTrace
+            actor = HQTrace(actor)
+        g = match(actor, "K", seed, seat, 16384, board)
+        if trace:
+            source = OUT / "knight63201" / f"{board}-{seed}-{seat}-{temp}.json"
+            old = json.loads(source.read_text())
+            for key in ("result", "reason", "position", "decisions", "taken", "potential_samples"):
+                if old[key] != json.loads(json.dumps(g[key])):
+                    raise ValueError((source, key))
+            g.update(hq_turns=actor.turns, verified=True)
         return dict(g, board=board, checkpoint=path, temp=temp, base=base)
 
     jobs = product(boards, range(63201, 63209), (1, 2), (1.0, 0.8))
@@ -33,4 +44,7 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--trace", action="store_true")
+    run(parser.parse_args().trace)

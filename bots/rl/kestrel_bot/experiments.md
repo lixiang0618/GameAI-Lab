@@ -746,3 +746,11 @@ paired63101.tar SHA256 7d6e4eb398132e4875df27a104b933851efa2299bb233cb35dce7b0c7
 CCNU PID 441707，四个低优先级 CPU 进程，knight_trial 对 K，63201–63208 三图换手两种温度共 96 局。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/knight63201.log"
+
+### 2026-12-20 · knight63201 归档，hq63201 复验
+
+knight63201.tar SHA256 39d9a9b9bbf6248e63329cc35055f1083695b96cc3efcdb0f2de31450220c75e。knight_review 核验 96 局。4096 次己方动作时默认胜/负/未完为 41/2/5，降温 44/3/1。8192、16384、200 轮三个口径均为 46/2/0 和 45/3/0。先后手胜局分别 23/23 和 23/22。见 D39。
+
+CCNU PID 441847，四个低优先级 CPU 进程，knight_trial --trace 同局追踪，保留 defense63201 失败记录。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/hq63201.log"
