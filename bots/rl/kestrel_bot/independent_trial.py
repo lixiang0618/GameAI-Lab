@@ -36,9 +36,9 @@ class Independent(Canonical):
             self.rng = torch.get_rng_state()
 
 
-def run():
+def run(first=62601):
     torch.set_num_threads(1)
-    root = OUT / "independent62601"
+    root = OUT / f"independent{first}"
     root.mkdir(exist_ok=False)
     paths = ["streams6492/batch2048/step3364864.pt", "control_v1/step3241984.pt"]
     left, right = [load(p)[0] for p in paths]
@@ -51,8 +51,8 @@ def run():
         return dict(g, board=board, checkpoints=paths, sort_edges=sort, base=base,
                     errors=[p.error for p in players])
 
-    jobs = product(boards, range(62601, 62609), (1, 2), (True, False))
-    for g in ordered(match, jobs, 62601):
+    jobs = product(boards, range(first, first+8), (1, 2), (True, False))
+    for g in ordered(match, jobs, first):
         path = root / "{board}-{seed}-{seat}-{sort_edges}.json".format(**g)
         with path.open("x") as out:
             json.dump(g, out)
@@ -61,4 +61,7 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--first", type=int, choices=(62501, 62601), default=62601)
+    run(parser.parse_args().first)
