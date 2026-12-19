@@ -808,3 +808,9 @@ CCNU PID 442533，四个低优先级 CPU 进程，engage_trial 计划 6400 次�
 16 文件 SHA256 与 CCNU 一致。python -m bots.rl.kestrel_bot.engage_review 验证 6400 次采样，胜局组清除 354/2816，失守组 8/3584。初始 HP 混杂见 D47。四进程冻结复验 PID 442640，仅模拟时交换温度，未训练或晋级。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/swap63301.log"
+
+### 2026-12-20 · swap63301 与 mixed63301
+
+16 个文件 SHA256 一致。python bots/rl/kestrel_bot/swap_review.py 验证温度 0.8 和 1.0 当轮清除分别 357 和 367 次，见 D48。已启动 knight_trial --fresh --mixed，PID 442781，四进程冻结评测 96 局，对照 fresh63301。无训练或晋级。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/mixed63301.log"
