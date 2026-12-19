@@ -580,3 +580,11 @@ outputs/kestrel/ccnu/history61701.tar 校验 SHA256 9ad0dc0df7003259b084277529bb
 CCNU PID 436934，四个低优先级 CPU 评测进程，streams6492 对 mixed6492，均为 batch2048/step3364864，三图 × 61801–61808 换手，8192 决策，48 局。监控命令如下。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/direct61801.log"
+
+### 2026-12-19 · direct61801 完成，direct61901 复测中
+
+outputs/kestrel/ccnu/direct61801.tar 校验 SHA256 0bdc8a58a6a7076441cbd435049b0efdbad3bf968cb0f2e61a53b6dd664e25d8。python -m bots.rl.kestrel_bot.direct_review 61801 验证 3 份 48 局。streams 视角胜/负/未完，每方 4096 次决策为 11/13/24，单独按 200 轮为 20/21/7，无恰好 200 轮终局，8192 为 24/23/1。地图及座次见 D18。未晋级。
+
+CCNU PID 437254，四个低优先级 CPU 评测进程，仅种子换为 61901–61908。完成后分别复核，再用 direct_review 61801 61901 合并。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/direct61901.log"
