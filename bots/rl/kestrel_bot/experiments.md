@@ -794,3 +794,11 @@ mass63301.tar SHA256 b069e4a16ef2fcf661bd981690d80bec6bf29932459d3516af0fec3500b
 CCNU PID 442455，四个低优先级 CPU 进程，mass_trial --control 回放受袭胜局。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/clear63301.log"
+
+### 2026-12-20 · clear63301 归档，engage63301 启动
+
+clear63301.tar SHA256 0413c688aff6d696bc42c159ea08ac67755c7c36e69eb0cad4595f72ab9f45d0。cohort_review 核对两组各七局的状态键、路线概率和模拟次数。见 D46。
+
+CCNU PID 442533，四个低优先级 CPU 进程，engage_trial 计划 6400 次回合模拟。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/engage63301.log"
