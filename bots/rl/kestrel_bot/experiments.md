@@ -559,3 +559,8 @@ threat6492-eval、probe58301 两包 SHA256 前缀 7e99b625c9ad、ef7bae756da1 �
 
 - orientation61401.tar SHA256 60f321909941071237c3ab2ca6d9225714c7d62a83844424783d0098d8da89bd，核验两份权重、种子、座次和延后组前缀。单对手模型的决策数中位数由 4831.5 降至 2901，多对手由 4278.5 降至 2634.5，含截断，详见 D15。
 - 新增 --board rotate --first 61501 独立复验，监控用 ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/orientation61501.log"。
+
+### 2026-12-19 14:50 旋转复验与布局对照
+
+- orientation61501.tar SHA256 f15cafc87d8880244815e73dff3033416e38aab67c11ba1f7976b47df709cf6b 已校验。orientation_review.py 核对两批各 32 个组合及延后对齐前缀。旋转原生 26 胜，延后与全程均 32 胜。两份冻结权重共享种子，保留冠军。
+- layout61601 四路评测已启动。监控用 ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/layout61601.log"。

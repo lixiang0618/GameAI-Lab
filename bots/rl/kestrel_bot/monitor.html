@@ -36,7 +36,13 @@ details{margin-top:14px;padding:16px 26px;border-radius:14px}summary{cursor:poin
 <svg id="chart" role="img" aria-label="三个方案随训练步数的变化，移动指针查看各组数值"></svg>
 <div id="point"></div><p id="note"></p>
 </section>
-<details open><summary>镜像完整对局 · 对齐后 32 局全胜，27 局在 4096 步内结束</summary>
+<details open><summary>旋转 90° · 全程对齐后 32 局全胜</summary>
+<table><thead><tr><th>两份模型合计</th><th>4096 步内胜</th><th>8192 步内胜</th></tr></thead><tbody>
+<tr><td>原生</td><td><meter max="32" value="6"></meter> 6/32</td><td>26/32</td></tr>
+<tr><td>延后对齐</td><td><meter max="32" value="6"></meter> 6/32</td><td>32/32</td></tr>
+<tr><td>全程对齐</td><td><meter max="32" value="26"></meter> 26/32</td><td>32/32</td></tr>
+</tbody></table><p>两份权重各对 Advanced、Master 换手 8 局。仅验证已知旋转。</p></details>
+<details><summary>镜像完整对局 · 对齐后 32 局全胜，27 局在 4096 步内结束</summary>
 <table><thead><tr><th>两份模型合计</th><th>4096 步内胜</th><th>8192 步内胜</th></tr></thead><tbody>
 <tr><td>原生</td><td><meter max="32" value="12"></meter> 12/32</td><td>30/32</td></tr>
 <tr><td>延后对齐</td><td><meter max="32" value="12"></meter> 12/32</td><td>32/32</td></tr>
