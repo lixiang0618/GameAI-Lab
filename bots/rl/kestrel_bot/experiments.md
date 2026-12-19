@@ -588,3 +588,11 @@ outputs/kestrel/ccnu/direct61801.tar 校验 SHA256 0bdc8a58a6a7076441cbd435049b0
 CCNU PID 437254，四个低优先级 CPU 评测进程，仅种子换为 61901–61908。完成后分别复核，再用 direct_review 61801 61901 合并。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/direct61901.log"
+
+### 2026-12-19 · direct61901 完成，seat62001 运行中
+
+outputs/kestrel/ccnu/direct61901.tar SHA256 2a5d8452bbad9b760c87e2517112376be53d5520cbfc67828f6e7135c1273b54。python -m bots.rl.kestrel_bot.direct_review 61901 及追加前批参数 61801 的合并校验均通过。streams 胜/负/未完，第二批 4096 为 14/10/24，按 200 轮为 25/14/9，8192 为 30/17/1。去水域图 61901 后手在 407 轮未完，兵力 10 对 13，HP 129 对 171。两批合并三个口径分别为 25/23/48、45/35/16、54/40/2。94 个终局全部歼灭。原图、前移、去水域依次为 21/10/1、13/19/0、20/11/1。座次诊断见 D19。
+
+CCNU PID 437750，seat_trial.py 四个低优先级 CPU 评测进程。两版各自同权重对局，62001–62008，计划 48 局。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/seat62001.log"
