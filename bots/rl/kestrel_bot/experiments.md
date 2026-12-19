@@ -802,3 +802,9 @@ clear63301.tar SHA256 0413c688aff6d696bc42c159ea08ac67755c7c36e69eb0cad4595f72ab
 CCNU PID 442533，四个低优先级 CPU 进程，engage_trial 计划 6400 次回合模拟。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/engage63301.log"
+
+### 2026-12-20 · engage63301 与 swap63301
+
+16 文件 SHA256 与 CCNU 一致。python -m bots.rl.kestrel_bot.engage_review 验证 6400 次采样，胜局组清除 354/2816，失守组 8/3584。初始 HP 混杂见 D47。四进程冻结复验 PID 442640，仅模拟时交换温度，未训练或晋级。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/swap63301.log"

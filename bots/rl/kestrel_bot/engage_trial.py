@@ -1,5 +1,6 @@
 """Separate failure to engage from failure to clear, with fresh per-state RNGs."""
 import json
+import sys
 import torch
 from .mass_trial import DoubleProbe, search_copy, encode, TERRAIN
 from .temp_trial import Independent, Cooler
@@ -40,11 +41,16 @@ class Observer(DoubleProbe):
             if board[20].flatten()[h] < 0:
                 i = h if game.current_player == 1 else 224-h
                 base = 800000 + self.index * 100000 + len(self.rows) * 128
-                self.rows[turn] = sample(game, (i % 15, i // 15), self.actor, base)
+                actor = self.actor
+                if self.swap:
+                    cls = Independent if isinstance(actor, Cooler) else Cooler
+                    actor = cls(actor.policy, True, base)
+                self.rows[turn] = sample(game, (i % 15, i // 15), actor, base)
         return self.actor.act(game)
 def run():
+    swap = "--swap" in sys.argv
     torch.set_num_threads(1)
-    root = OUT / "engage63301"
+    root = OUT / ("swap63301" if swap else "engage63301")
     root.mkdir(exist_ok=False)
     policy, _ = load("streams6492/batch2048/step3364864.pt")
     def include(path):
@@ -60,6 +66,7 @@ def run():
         old = json.loads(path.read_text())
         cls = Independent if old["temp"] == 1 else Cooler
         observer = Observer(cls(policy, True, old["base"]), jobs.index((path,)))
+        observer.swap = swap
         g = match(observer, "K", old["seed"], old["seat"], 16384, old["board"])
         if any(old[k] != json.loads(json.dumps(v)) for k, v in g.items() if k != "seconds"):
             raise ValueError(path)
@@ -70,7 +77,7 @@ def run():
     for name, rows in ordered(replay, jobs, 63301):
         (root / name).write_text(json.dumps(rows))
         print(name, len(rows), flush=True)
-    print("ENGAGE_COMPLETE")
+    print("SWAP_COMPLETE" if swap else "ENGAGE_COMPLETE")
 
 
 
