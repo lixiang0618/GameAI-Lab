@@ -13,7 +13,8 @@ from .train import OUT
 
 
 class Canonical:
-    def __init__(self, policy):
+    def __init__(self, policy, sort_edges=True):
+        self.sort_edges = sort_edges
         self.policy = policy
         self.digest = hashlib.sha256()
         self.flipped = None
@@ -29,7 +30,9 @@ class Canonical:
             self.flipped = hq == [[13, 13]]
         board, info, edges = half_turn(state) if self.flipped else state
         rows = edges.tolist()
-        order = sorted(range(len(rows)), key=rows.__getitem__)
+        order = list(range(len(rows)))
+        if self.sort_edges:
+            order.sort(key=rows.__getitem__)
         sorted_edges = edges[order]
         dist, _ = self.policy([(board, info, sorted_edges)])
         i = dist.sample().item()
@@ -37,9 +40,9 @@ class Canonical:
         play(game, actions[order[i]])
 
 
-def run():
+def run(sort_edges=True):
     torch.set_num_threads(1)
-    root = OUT / "canonical62101"
+    root = OUT / ("canonical62101" if sort_edges else "unsorted62101")
     root.mkdir(exist_ok=False)
     boards = ("valley", "forward", "open")
     for name in boards:
@@ -51,13 +54,13 @@ def run():
         def pair(board, seed):
             games = []
             for flip in (False, True):
-                players = [Canonical(policy), Canonical(policy)]
+                players = [Canonical(policy, sort_edges) for _ in range(2)]
                 name = "swap_" + board if flip else board
                 g = duel(*players, seed, 1, 8192, name)
                 if any(p.flipped != flip for p in players):
                     raise ValueError(name)
                 games.append(dict(g, board=name, hashes=[p.digest.hexdigest() for p in players]))
-            return dict(checkpoint=path, games=games)
+            return dict(checkpoint=path, games=games, sort_edges=sort_edges)
 
         jobs = list(product(boards, range(62101, 62105)))
         for (board, seed), report in zip(jobs, ordered(pair, jobs, 62101), strict=True):
@@ -70,4 +73,7 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--unsorted", action="store_true")
+    run(not parser.parse_args().unsorted)
