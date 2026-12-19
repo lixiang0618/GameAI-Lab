@@ -564,3 +564,11 @@ threat6492-eval、probe58301 两包 SHA256 前缀 7e99b625c9ad、ef7bae756da1 �
 
 - orientation61501.tar SHA256 f15cafc87d8880244815e73dff3033416e38aab67c11ba1f7976b47df709cf6b 已校验。orientation_review.py 核对两批各 32 个组合及延后对齐前缀。旋转原生 26 胜，延后与全程均 32 胜。两份冻结权重共享种子，保留冠军。
 - layout61601 四路评测已启动。监控用 ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/layout61601.log"。
+
+### 2026-12-19 · layout61601 完成，history61701 在跑
+
+归档 outputs/kestrel/ccnu/layout61601.tar SHA256 284be0140cb2dbcca0fc8d10120db836f254cd9ef43d3b8a3ffd51cdf9049cf8。运行 python -m bots.rl.kestrel_bot.layout_review 验证 144 局。streams6492 70 胜 2 负，mixed6492 71 胜 1 负。Advanced 和 Master 各 48/48，K 45/48，失守反例见 D16 补充。4096 时 130 胜 3 负 11 未完，8192 时 141 胜均为歼灭，1 局超过 200 完整轮。
+
+CCNU PID 436525，history61701.sh 四个低优先级 CPU 评测进程，两版 step3364864 对 control_v1 的 3241984、1815552，三图 × 61701–61704 换手，计划 96 局，8192 上限。监控命令如下。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/history61701.log"
