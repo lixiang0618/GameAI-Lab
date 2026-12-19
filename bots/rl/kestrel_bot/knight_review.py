@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 def review(first):
-    root = Path(f"outputs/kestrel/ccnu/knight{first}")
+    root = Path("outputs/kestrel/ccnu/fresh63301" if first == 63301 else f"outputs/kestrel/ccnu/knight{first}")
     rows = []
     boards = ("valley", "forward", "open")
     for temp in (1.0, 0.8):

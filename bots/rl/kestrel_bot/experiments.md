@@ -754,3 +754,11 @@ knight63201.tar SHA256 39d9a9b9bbf6248e63329cc35055f1083695b96cc3efcdb0f2de31450
 CCNU PID 441847，四个低优先级 CPU 进程，knight_trial --trace 同局追踪，保留 defense63201 失败记录。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/hq63201.log"
+
+### 2026-12-20 · hq63201 与 response63201 归档
+
+hq63201.tar（含 defense63201.log）SHA256 7286177f6bdfb35b57f418709d3e1b8db4ceb34790ea691a5d98db4ef51f1427。response63201.tar SHA256 4ca58b4e7e63f64c184f78ecedcc4990fda4937efa26f47fee8f0fec436ecc14。96 局 verified 均真，七局再次复现。沿用 D39 预算统计，不新增独立对局。详见 D40。
+
+CCNU PID 442003，四个低优先级 CPU 进程，knight_trial --fresh 63301–63308 两种温度换手共 96 局。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/fresh63301.log"
