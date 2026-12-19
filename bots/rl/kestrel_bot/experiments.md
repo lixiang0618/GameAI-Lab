@@ -650,3 +650,11 @@ extend62201.tar SHA256 087887955b2464c5a81e761d47754f56ffd06bb0c3b2a497fc0523ef3
 CCNU PID 440446，四个低优先级 CPU 进程，long_trial.py 使用两版 step3364864，streams 视角，三图 62301–62308 换手共 48 局，每方最多 16384 次决策。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/long62301.log"
+
+### 2026-12-19 · long62301 归档，long62401 启动
+
+long62301.tar SHA256 96c1b2b254a71c3fb87fdd3587e9ab426eaa0116f5017ae0c914b4c1daae21cb。python -m bots.rl.kestrel_bot.long_review 核对 48 局。streams 胜/负/未完，4096 为 14/9/25，8192 为 29/17/2，16384 为 31/17/0，200 轮为 24/13/11。全部歼灭，先手 14 胜后手 17 胜，原图、前移、去水域各 11、10、10 胜。见 D27。
+
+CCNU PID 440524，四个低优先级 CPU 进程。long_trial --anchor 使用 streams 对 control_v1/step3241984.pt，三图 62401–62408 换手共 48 局。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/long62401.log"
