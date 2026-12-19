@@ -642,3 +642,11 @@ CCNU PID 440253，四个低优先级 CPU 进程，canonical_trial --quarter 两�
 quarter62201.tar SHA256 972bf030380ffdec2653d662570d4739c25fffd4dc06357343e7ba7a6dbea3be。python -m bots.rl.kestrel_bot.canonical_review 三批通过。旋转组每个方向先手胜/负/未完，4096 为 5/7/12，200 轮为 7/12/5，8192 为 9/13/2，22 局均歼灭。详见 D25。CCNU PID 440370，两个低优先级 CPU 进程。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/extend62201.log"
+
+### 2026-12-19 · extend62201 完成，long62301 在跑
+
+extend62201.tar SHA256 087887955b2464c5a81e761d47754f56ffd06bb0c3b2a497fc0523ef3a877aaf。两份 verified 均为真，后手均歼灭获胜，原始两局保留未完。详见 D26。
+
+CCNU PID 440446，四个低优先级 CPU 进程，long_trial.py 使用两版 step3364864，streams 视角，三图 62301–62308 换手共 48 局，每方最多 16384 次决策。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/long62301.log"
