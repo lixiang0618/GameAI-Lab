@@ -572,3 +572,11 @@ threat6492-eval、probe58301 两包 SHA256 前缀 7e99b625c9ad、ef7bae756da1 �
 CCNU PID 436525，history61701.sh 四个低优先级 CPU 评测进程，两版 step3364864 对 control_v1 的 3241984、1815552，三图 × 61701–61704 换手，计划 96 局，8192 上限。监控命令如下。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/history61701.log"
+
+### 2026-12-19 · history61701 完成，direct61801 已启动
+
+outputs/kestrel/ccnu/history61701.tar 校验 SHA256 9ad0dc0df7003259b084277529bba9183ab623ae172ae41451afb65af722dd93。python -m bots.rl.kestrel_bot.history_review 验证 12 份共 96 局。按胜、负、未完统计，每方 4096 决策为 64/6/26，8192 为 77/18/1。单独按 200 轮截断为 73/14/9，无恰好 200 轮的终局。先手 40/8/0，后手 37/10/1。原图、前移、去水域分别 25/7/0、27/5/0、25/6/1。对手拆分及反例见 D17。
+
+CCNU PID 436934，四个低优先级 CPU 评测进程，streams6492 对 mixed6492，均为 batch2048/step3364864，三图 × 61801–61808 换手，8192 决策，48 局。监控命令如下。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/direct61801.log"
