@@ -730,3 +730,11 @@ temp63001.tar SHA256 1a61e1fb396f50ffdac46f9b0c1cc168de882d65d29aa1bf5a0faf55cee
 CCNU PID 441548，四个低优先级 CPU 进程，temp_trial --first 63101 对强旧版温度固定 0.8，三图换手共 96 局。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/temp63101.log"
+
+### 2026-12-20 · temp63101 归档，paired63101 启动
+
+temp63101.tar SHA256 18f1621d5188f47c9e8e437a85474a91f56d5c4e718a40ef6f0c3186987c35fa。temp_review 核验 96 局均歼灭。按 4096、8192、16384、200 轮列 streams 胜/负/未完。1.0 为 11/15/22、23/24/1、24/24/0、18/22/8。0.8 为 11/10/27、26/22/0、26/22/0、21/16/11。唯一超 8192 的原图 63108 后手在 282 轮为 47 对 7 人、593 对 67 HP，307 轮获胜。见 D37。
+
+CCNU PID 441626，四个低优先级 CPU 进程，temp_trial --first 63101 --paired 对手温度 1.0，共 96 局。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/paired63101.log"
