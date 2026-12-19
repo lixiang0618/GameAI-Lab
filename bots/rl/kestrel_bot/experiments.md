@@ -674,3 +674,11 @@ native62401.tar SHA256 8ee5a6b1bf781ce1e06747ecd517ad4ce3798c2e682645803d079c213
 CCNU PID 440700，long_trial --replicate 四个低优先级 CPU 进程，62501–62508，先 long62501 后 native62501 共 96 局，等 REPLICATE_COMPLETE 再归档。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/replicate62501.log"
+
+### 2026-12-19 · replicate62501 已归档，independent62601 启动
+
+replicate62501.tar SHA256 6235340c420390bf1d5629212eaf56a41d242fad02a66c3db105b0436ba16dd5。long_review 核对 96 局，均歼灭。按 4096、8192、16384、200 轮列 streams 胜/负/未完。排序 6/18/24、10/35/3、11/37/0、10/31/7，先后手各胜 4、7。原顺序 15/8/25、27/20/1、28/20/0、24/18/6，先后手各胜 14。超过 8192 的四局均在原图，上限前最后采样中领先方均至少 46 单位、625 HP，最终全部赢下。见 D30。
+
+CCNU PID 440807，四个低优先级 CPU 进程，三图 62601–62608 换手两种顺序共 96 局。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/independent62601.log"
