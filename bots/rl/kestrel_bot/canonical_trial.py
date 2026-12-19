@@ -39,6 +39,7 @@ class Canonical:
         i = self.choose(dist)
         self.digest.update(sorted_edges[i].numpy().tobytes())
         play(game, actions[order[i]])
+        return state, order[i], None, None
 
     def choose(self, dist):
         return dist.sample().item()

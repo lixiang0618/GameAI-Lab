@@ -738,3 +738,11 @@ temp63101.tar SHA256 18f1621d5188f47c9e8e437a85474a91f56d5c4e718a40ef6f0c3186987
 CCNU PID 441626，四个低优先级 CPU 进程，temp_trial --first 63101 --paired 对手温度 1.0，共 96 局。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/paired63101.log"
+
+### 2026-12-20 · paired63101 归档，knight63201 启动
+
+paired63101.tar SHA256 7d6e4eb398132e4875df27a104b933851efa2299bb233cb35dce7b0c7b57ab8c。temp_review 核验新增 96 局均歼灭。按 4096、8192、16384、200 轮列 streams 胜/负/未完。1.0 为 12/12/24、25/23/0、25/23/0、21/20/7。0.8 为 11/11/26、23/21/4、23/25/0、22/18/8。四局晚败在预算前最后采样仅余 2–11 人、17–135 HP，对方 39–50 人。见 D38。
+
+CCNU PID 441707，四个低优先级 CPU 进程，knight_trial 对 K，63201–63208 三图换手两种温度共 96 局。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/knight63201.log"

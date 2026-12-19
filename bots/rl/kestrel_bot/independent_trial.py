@@ -32,8 +32,9 @@ class Independent(Canonical):
         self.steps += 1
         with torch.random.fork_rng(devices=[]):
             torch.set_rng_state(self.rng)
-            super().act(game)
+            result = super().act(game)
             self.rng = torch.get_rng_state()
+            return result
 
 
 def run(first=62601):
