@@ -18,6 +18,7 @@ BOUNDARIES = {"terrain_duel":[(4,0),(4,1),(7,0),(7,1)],"charge":[2,3,4],"lethal"
               "missing":[0,1,7,8], "paralysis":[0,1,2]}
 
 
+BOUNDARIES["initiative"] = [(seed,f,early) for seed in (1,4,7) for f in (0,1) for early in (0,1)]
 BUFFS = ("attack_buff","defence_buff")
 for skill in BUFFS:
     BOUNDARIES[skill+"_range"] = [0,1,2,3]
@@ -90,6 +91,15 @@ def reference(g,u):
 
 def cases():
     end = ("END_TURN",)
+    for seed,forest,early in BOUNDARIES["initiative"]:
+        q = (3,1) if forest else (2,2)
+        rogue,barbarian = ("ATTACK",0,1),("ATTACK",1,0)
+        seq = [end,end,("BUY",1,"R",(1,1)),end,("BUY",2,"B",(5,3)),end,
+               ("MOVE",0,q),end,("MOVE",1,(3,2))]
+        seq += [barbarian,end,rogue] if early else [end,rogue,end,barbarian]
+        if seed==1 or (seed==4 and forest):
+            seq += [end,barbarian if early else rogue]
+        yield new_game(seed),seq,("initiative",(seed,forest,early))
     for seed,forest in BOUNDARIES["terrain_duel"]:
         q = (3,1) if forest else (2,2)
         attack = ("ATTACK",0,1)
@@ -348,14 +358,16 @@ def evaluate(m):
     witnesses,transitions = {},{}
     collisions = []
     first_errors = []
+    initiative = {}
     terrain_results = {}
     opening_steps,duel_winners = 0,{}
     for idx,(g,seq,label) in enumerate(cases()):
         T = m["T"] = {(a.x,a.y):a.type for row in g.grid.tiles for a in row}
         x = project(g)
         terrain_case = label and label[0]=="terrain_duel"
-        if terrain_case or label==("opening",7):
-            seed = label[1][0] if terrain_case else 7
+        active = label and label[0]=="initiative"
+        if active or terrain_case or label==("opening",7):
+            seed = label[1][0] if active or terrain_case else 7
             evades = []
             x = m["initial"](T,{q:b[0] for q,b in x["B"].items()},seed=seed)
             x["limit"] = g.max_turns
@@ -367,6 +379,15 @@ def evaluate(m):
             one,out = m["step"](deepcopy(before),u)
             x,y = m["step"](x,u)
             ref,event = reference(g,u)
+            if active:
+                seed,forest,early = label[1]
+                assert event[0]
+                assert (ref["rng"]!=before["rng"]) == (t==(12 if early else 11))
+                if u[0]=="ATTACK" and u[1]==1:
+                    assert event[1][0]==8 and not event[1][6]
+                if t==len(seq):
+                    assert ref["z"]==(1 if not early and len(seq)==15 else 2,"elimination")
+                    initiative[str(label[1])] = ref["z"][0]
             if terrain_case:
                 assert event[0]
                 draw = before["rng"] != ref["rng"]
@@ -459,7 +480,7 @@ def evaluate(m):
     total = counts["steps"]
     union = counts["TP"]+counts["FP"]+counts["FN"]
     # No estimate of global rule coverage until a full rule inventory exists.
-    return dict(terrain_duels=terrain_results,opening_steps=opening_steps,duel_winners=duel_winners,first_divergence=first_errors,M1=dict(actions=sorted(covered),missing=sorted(inventory-covered),rule_coverage=None),
+    return dict(initiative=initiative,terrain_duels=terrain_results,opening_steps=opening_steps,duel_winners=duel_winners,first_divergence=first_errors,M1=dict(actions=sorted(covered),missing=sorted(inventory-covered),rule_coverage=None),
         M2=dict(rng_required=rng_pair[1][0]==rng_pair[7][0] and rng_pair[1][1]!=rng_pair[7][1],round_required=rounds[0][0]==rounds[1][0] and rounds[0][1]!=rounds[1][1],buff_fields={k:v[0][0]==v[1][0] and v[0][1]!=v[1][1] for k,v in pairs.items()},wait_bit_required=wait_pair[False][0]==wait_pair[True][0] and wait_pair[False][1]!=wait_pair[True][1],haste_cd_required=haste_pair[0][0]==haste_pair[1][0] and haste_pair[0][1]!=haste_pair[1][1],cooldown_counterexample=cd,repeated_pairs=total-len(transitions),collisions=collisions,haste_counterexample=ablation,sufficiency=None),
         M3=dict(**{k:counts[k] for k in ("TP","FP","FN","TN")},micro_jaccard=counts["TP"]/union),
         M4=[counts["state"],total],M5=[counts["output"],total],
@@ -519,7 +540,7 @@ def main():
         exec(block,m)
     for name in ("test_game_rules.py","test_dtfs.py"):
         subprocess.run([sys.executable,"-m","unittest","discover","-s","tests","-p",name],cwd=ROOT,check=True)
-    failed = (len(report["terrain_duels"])!=4 or report["opening_steps"]!=12 or report["duel_winners"]!={7:1,8:2} or not report["M2"]["rng_required"] or not report["M2"]["round_required"] or not all(report["M2"]["buff_fields"].values()) or not report["M2"]["wait_bit_required"] or not report["M2"]["haste_cd_required"] or not report["M2"]["cooldown_counterexample"] or not all(report["M1"]["buy_probes"].values()) or report["errors"] or report["regression"] or report["M2"]["collisions"]
+    failed = (len(report["initiative"])!=12 or len(report["terrain_duels"])!=4 or report["opening_steps"]!=12 or report["duel_winners"]!={7:1,8:2} or not report["M2"]["rng_required"] or not report["M2"]["round_required"] or not all(report["M2"]["buff_fields"].values()) or not report["M2"]["wait_bit_required"] or not report["M2"]["haste_cd_required"] or not report["M2"]["cooldown_counterexample"] or not all(report["M1"]["buy_probes"].values()) or report["errors"] or report["regression"] or report["M2"]["collisions"]
               or not report["mutation_caught"] or not report["M2"]["haste_counterexample"]
               or report["M7"][0]!=report["M7"][1] or report["M4"][1]<79
               or report["M6"][1]<7 or report["M7"][1]<17 or len(report["M1"]["actions"])<7)
