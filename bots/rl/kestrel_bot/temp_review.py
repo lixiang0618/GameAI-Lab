@@ -22,6 +22,8 @@ def review(first):
             if max(g["moves"]) > 8192:
                 p = [t for t in g["trace"] if max(t["moves"]) <= 8192][-1]
                 print(path.name, p, g["position"], g["result"])
+            if g.get("opponent_temp", 1.0) != (0.8 if first == 63101 else 1.0):
+                raise ValueError(path)
             games.append(g)
         print(temp)
         for cap in (4096, 8192, 16384):
@@ -43,3 +45,5 @@ if __name__ == "__main__":
         review(62901)
     if Path("outputs/kestrel/ccnu/temp63001").exists():
         review(63001)
+    if Path("outputs/kestrel/ccnu/temp63101").exists():
+        review(63101)

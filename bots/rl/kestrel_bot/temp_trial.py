@@ -24,9 +24,10 @@ def run(first=62701):
     def match(board, seed, seat, temp):
         base = seed * 100 + boards.index(board) * 10 + seat * 2
         cls = Independent if temp == 1 else Cooler
-        g = duel(cls(left, True, base), Independent(right, True, base + 1),
+        opponent = Cooler if first == 63101 else Independent
+        g = duel(cls(left, True, base), opponent(right, True, base + 1),
                  seed, seat, 16384, board)
-        return dict(g, board=board, checkpoints=paths, temp=temp, base=base)
+        return dict(g, board=board, checkpoints=paths, temp=temp, base=base, opponent_temp=0.8 if first == 63101 else 1.0)
 
     jobs = product(boards, range(first, first+8), (1, 2), (1.0, 0.8))
     for g in ordered(match, jobs, first):
@@ -40,5 +41,5 @@ def run(first=62701):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--first", type=int, choices=(62701, 62801, 62901, 63001), default=62701)
+    parser.add_argument("--first", type=int, choices=(62701, 62801, 62901, 63001, 63101), default=62701)
     run(parser.parse_args().first)
