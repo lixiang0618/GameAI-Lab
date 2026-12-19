@@ -36,9 +36,12 @@ class Canonical:
             order.sort(key=rows.__getitem__)
         sorted_edges = edges[order]
         dist, _ = self.policy([(board, info, sorted_edges)])
-        i = dist.sample().item()
+        i = self.choose(dist)
         self.digest.update(sorted_edges[i].numpy().tobytes())
         play(game, actions[order[i]])
+
+    def choose(self, dist):
+        return dist.sample().item()
 
 
 def run(sort_edges=True, quarter=False):
