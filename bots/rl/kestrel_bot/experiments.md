@@ -612,3 +612,11 @@ outputs/kestrel/ccnu/swapped62001.tar SHA256 1237045e3133151169c7308cb978a4eb59a
 CCNU PID 438924，四个低优先级 CPU 评测进程。aligned_trial.py 复用相同种子和双方权重，48 局。回收后运行 seat_review 对比三批。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/aligned62001.log"
+
+### 2026-12-19 · aligned62001 已归档，canonical62101 在跑
+
+outputs/kestrel/ccnu/aligned62001.tar SHA256 f71321394427dd218516d62b7420dcb2b1aa4e5bdecdb5081823e8d2d4c5ee6d。python -m bots.rl.kestrel_bot.seat_review 完成三批配对。对齐后先手胜/负/未完，4096 为 10/14/24，200 轮为 18/26/4，8192 为 21/26/1。streams 13/11/0，mixed 8/15/1。详见 D22。
+
+CCNU PID 439338，四个低优先级 CPU 进程。canonical_trial.py 两版三图 62101–62104，每组原始和交换各一局，24 对共 48 局。以实际动作摘要和结果共同检查，不把配对局视为独立胜率样本。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/canonical62101.log"
