@@ -18,11 +18,16 @@ def review(prefix):
             raise ValueError(path)
         if max(g["moves"]) > 8192 or g["result"] not in ("win", "loss", "open"):
             raise ValueError(path)
+        if g["result"] == "open" and (g["stop"] != "decisions" or max(g["moves"]) != 8192):
+            raise ValueError(path)
         games[arm, board, seed] = g
         if g["result"] == "open" or g["position"]["rounds"] == 200:
             print(path.name, g["position"])
     if len(list(folder.glob("*.json"))) != len(games):
         raise ValueError("Unexpected report count")
+    print(prefix, "open leaders by units and HP", Counter(
+        tuple((a > b) - (a < b) for a, b in (g["position"]["units"], g["position"]["hp"]))
+        for g in games.values() if g["result"] == "open"))
     for i in (0, 1):
         print(Counter((k[i], g["result"]) for k, g in games.items()))
     print(Counter((g["result"], g["reason"]) for g in games.values()))
@@ -37,3 +42,7 @@ if __name__ == "__main__":
     if Path("outputs/kestrel/ccnu/swapped62001").exists():
         swapped = review("swapped")
         print(Counter((g["result"], swapped[k]["result"]) for k, g in original.items()))
+    if Path("outputs/kestrel/ccnu/aligned62001").exists():
+        aligned = review("aligned")
+        print("original vs aligned", Counter((g["result"], aligned[k]["result"])
+                                               for k, g in original.items()))

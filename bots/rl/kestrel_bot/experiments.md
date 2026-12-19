@@ -604,3 +604,11 @@ outputs/kestrel/ccnu/seat62001.tar SHA256 af525843d2e932f3fb3916a19431d9049d7c7f
 CCNU PID 438212，swapped_trial.py 四个低优先级 CPU 评测进程。三图交换初始归属，62001–62008 配对复验。回收后同一审核命令输出配对结果。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/swapped62001.log"
+
+### 2026-12-19 · swapped62001 完成，aligned62001 运行中
+
+outputs/kestrel/ccnu/swapped62001.tar SHA256 1237045e3133151169c7308cb978a4eb59ad0b8563fecf5c7eff809275d00501。python -m bots.rl.kestrel_bot.seat_review 验证 48 个配对。4096 和 8192 均零终局，实际 183–263 轮，45 局达到至少 200 轮，3 局更早耗尽动作预算。详见 D21。
+
+CCNU PID 438924，四个低优先级 CPU 评测进程。aligned_trial.py 复用相同种子和双方权重，48 局。回收后运行 seat_review 对比三批。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/aligned62001.log"

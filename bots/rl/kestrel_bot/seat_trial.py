@@ -7,7 +7,7 @@ from .eval_pool import ordered
 from .train import OUT
 
 
-def run(first=62001, prefix="seat"):
+def run(first=62001, prefix="seat", transform=None):
     torch.set_num_threads(1)
     root = OUT / f"{prefix}{first}"
     root.mkdir(exist_ok=False)
@@ -17,6 +17,10 @@ def run(first=62001, prefix="seat"):
         right, _ = load(path)
         if step != 3364864:
             raise ValueError(path)
+
+        if transform is not None:
+            from .reflect_eval import Reflected
+            left, right = Reflected(left, transform), Reflected(right, transform)
 
         def play(board, seed):
             game = duel(left, right, seed, 1, 8192, board)
