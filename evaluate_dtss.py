@@ -14,7 +14,7 @@ from arena import new_game
 ROOT = Path(__file__).resolve().parent
 PIN = "77e0a549bfaabc0b6c5803cbbadb8c935c454c71"
 NAMES = dict(create_unit="BUY", move="MOVE", seize="SEIZE", heal="HEAL", cure="CURE")
-BOUNDARIES = {"charge":[2,3,4],"lethal":[6,7,8],"archer":[1,2,3,4,5],"rogue":[1,3,7],"round":[0,1],"regen":[1,24,25,26],"heal_gap":[0,1,2,3],"wait_flags":[0,1,2,3],"haste_cd":[0,1,2],"haste_range":[0,1,2,3],"spell_range":[1,2,3],"cooldown":[0,1,2],"gold": [199,200,201], "points":[4,5,6], "range":[0,1,3,4],
+BOUNDARIES = {"terrain_duel":[(4,0),(4,1),(7,0),(7,1)],"charge":[2,3,4],"lethal":[6,7,8],"archer":[1,2,3,4,5],"rogue":[1,3,7],"round":[0,1],"regen":[1,24,25,26],"heal_gap":[0,1,2,3],"wait_flags":[0,1,2,3],"haste_cd":[0,1,2],"haste_range":[0,1,2,3],"spell_range":[1,2,3],"cooldown":[0,1,2],"gold": [199,200,201], "points":[4,5,6], "range":[0,1,3,4],
               "missing":[0,1,7,8], "paralysis":[0,1,2]}
 
 
@@ -90,6 +90,14 @@ def reference(g,u):
 
 def cases():
     end = ("END_TURN",)
+    for seed,forest in BOUNDARIES["terrain_duel"]:
+        q = (3,1) if forest else (2,2)
+        attack = ("ATTACK",0,1)
+        seq = [end,end,("BUY",1,"R",(1,1)),end,("BUY",2,"B",(5,3)),end,
+               ("MOVE",0,q),end,("MOVE",1,(3,2)),end,attack,end,end,attack]
+        if (seed,forest)!=(7,0):
+            seq += [end,end,attack]
+        yield new_game(seed),seq,("terrain_duel",(seed,forest))
     yield new_game(7),[("BUY",1,"W",(1,1)),end,("BUY",2,"W",(5,3)),end,
         ("MOVE",0,(3,2)),end,("MOVE",1,(4,2)),("ATTACK",1,0),end,
         ("ATTACK",0,1),end,("ATTACK",1,0)],("opening",7)
@@ -340,12 +348,16 @@ def evaluate(m):
     witnesses,transitions = {},{}
     collisions = []
     first_errors = []
+    terrain_results = {}
     opening_steps,duel_winners = 0,{}
     for idx,(g,seq,label) in enumerate(cases()):
         T = m["T"] = {(a.x,a.y):a.type for row in g.grid.tiles for a in row}
         x = project(g)
-        if label==("opening",7):
-            x = m["initial"](T,{q:b[0] for q,b in x["B"].items()},seed=7)
+        terrain_case = label and label[0]=="terrain_duel"
+        if terrain_case or label==("opening",7):
+            seed = label[1][0] if terrain_case else 7
+            evades = []
+            x = m["initial"](T,{q:b[0] for q,b in x["B"].items()},seed=seed)
             x["limit"] = g.max_turns
             assert x==project(g)
         first = None
@@ -355,6 +367,18 @@ def evaluate(m):
             one,out = m["step"](deepcopy(before),u)
             x,y = m["step"](x,u)
             ref,event = reference(g,u)
+            if terrain_case:
+                assert event[0]
+                draw = before["rng"] != ref["rng"]
+                assert draw == (t in (11,14))
+                if draw:
+                    evades.append(event[1][6])
+                if t==len(seq):
+                    expected = {(4,0):[False,True],(4,1):[True,True],
+                                (7,0):[False,False],(7,1):[False,True]}
+                    assert evades==expected[label[1]]
+                    assert ref["z"]==(1 if any(evades) else 2,"elimination")
+                    terrain_results[str(label[1])] = dict(evades=evades,winner=ref["z"][0],steps=t)
             if label==("opening",7):
                 opening_steps += 1
                 assert event[0] and (not ref["z"] if t<len(seq) else ref["z"]==(2,"elimination"))
@@ -435,7 +459,7 @@ def evaluate(m):
     total = counts["steps"]
     union = counts["TP"]+counts["FP"]+counts["FN"]
     # No estimate of global rule coverage until a full rule inventory exists.
-    return dict(opening_steps=opening_steps,duel_winners=duel_winners,first_divergence=first_errors,M1=dict(actions=sorted(covered),missing=sorted(inventory-covered),rule_coverage=None),
+    return dict(terrain_duels=terrain_results,opening_steps=opening_steps,duel_winners=duel_winners,first_divergence=first_errors,M1=dict(actions=sorted(covered),missing=sorted(inventory-covered),rule_coverage=None),
         M2=dict(rng_required=rng_pair[1][0]==rng_pair[7][0] and rng_pair[1][1]!=rng_pair[7][1],round_required=rounds[0][0]==rounds[1][0] and rounds[0][1]!=rounds[1][1],buff_fields={k:v[0][0]==v[1][0] and v[0][1]!=v[1][1] for k,v in pairs.items()},wait_bit_required=wait_pair[False][0]==wait_pair[True][0] and wait_pair[False][1]!=wait_pair[True][1],haste_cd_required=haste_pair[0][0]==haste_pair[1][0] and haste_pair[0][1]!=haste_pair[1][1],cooldown_counterexample=cd,repeated_pairs=total-len(transitions),collisions=collisions,haste_counterexample=ablation,sufficiency=None),
         M3=dict(**{k:counts[k] for k in ("TP","FP","FN","TN")},micro_jaccard=counts["TP"]/union),
         M4=[counts["state"],total],M5=[counts["output"],total],
@@ -495,14 +519,14 @@ def main():
         exec(block,m)
     for name in ("test_game_rules.py","test_dtfs.py"):
         subprocess.run([sys.executable,"-m","unittest","discover","-s","tests","-p",name],cwd=ROOT,check=True)
-    failed = (report["opening_steps"]!=12 or report["duel_winners"]!={7:1,8:2} or not report["M2"]["rng_required"] or not report["M2"]["round_required"] or not all(report["M2"]["buff_fields"].values()) or not report["M2"]["wait_bit_required"] or not report["M2"]["haste_cd_required"] or not report["M2"]["cooldown_counterexample"] or not all(report["M1"]["buy_probes"].values()) or report["errors"] or report["regression"] or report["M2"]["collisions"]
+    failed = (len(report["terrain_duels"])!=4 or report["opening_steps"]!=12 or report["duel_winners"]!={7:1,8:2} or not report["M2"]["rng_required"] or not report["M2"]["round_required"] or not all(report["M2"]["buff_fields"].values()) or not report["M2"]["wait_bit_required"] or not report["M2"]["haste_cd_required"] or not report["M2"]["cooldown_counterexample"] or not all(report["M1"]["buy_probes"].values()) or report["errors"] or report["regression"] or report["M2"]["collisions"]
               or not report["mutation_caught"] or not report["M2"]["haste_counterexample"]
               or report["M7"][0]!=report["M7"][1] or report["M4"][1]<79
               or report["M6"][1]<7 or report["M7"][1]<17 or len(report["M1"]["actions"])<7)
     data = save("FAIL" if failed else "PASS_SCOPED")
     if not failed:
         baseline.write_text(data,encoding="utf8")
-    print(data[:2000])
+    print(data)
     return int(bool(failed))
 
 
