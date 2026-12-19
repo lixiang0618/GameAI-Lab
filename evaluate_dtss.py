@@ -14,7 +14,7 @@ from arena import new_game
 ROOT = Path(__file__).resolve().parent
 PIN = "77e0a549bfaabc0b6c5803cbbadb8c935c454c71"
 NAMES = dict(create_unit="BUY", move="MOVE", seize="SEIZE", heal="HEAL", cure="CURE")
-BOUNDARIES = {"round":[0,1],"regen":[1,24,25,26],"heal_gap":[0,1,2,3],"wait_flags":[0,1,2,3],"haste_cd":[0,1,2],"haste_range":[0,1,2,3],"spell_range":[1,2,3],"cooldown":[0,1,2],"gold": [199,200,201], "points":[4,5,6], "range":[0,1,3,4],
+BOUNDARIES = {"charge":[2,3,4],"lethal":[6,7,8],"archer":[1,2,3,4,5],"rogue":[1,3,7],"round":[0,1],"regen":[1,24,25,26],"heal_gap":[0,1,2,3],"wait_flags":[0,1,2,3],"haste_cd":[0,1,2],"haste_range":[0,1,2,3],"spell_range":[1,2,3],"cooldown":[0,1,2],"gold": [199,200,201], "points":[4,5,6], "range":[0,1,3,4],
               "missing":[0,1,7,8], "paralysis":[0,1,2]}
 
 
@@ -37,7 +37,7 @@ def project(g):
          for t in row if t.is_capturable()}
     return dict(p=g.current_player,g=dict(g.player_gold),n=g._next_unit_id,B=B,V=V,
                 z=(g.winner,g.end_reason) if g.game_over else None,
-                E=set(g.eliminated_players),enabled=set(g.enabled_units),round=g.turn_number,limit=g.max_turns)
+                E=set(g.eliminated_players),enabled=set(g.enabled_units),round=g.turn_number,limit=g.max_turns,rng=g.rng.getstate())
 
 
 def reference(g,u):
@@ -67,7 +67,12 @@ def reference(g,u):
     else:
         a = units[i]
         q = (a.x,a.y)
-        if k == "MOVE" and g.move_unit(a,*args[0]):
+        if k == "ATTACK":
+            r = g.attack(a,units[args[0]])
+            if r["damage"]:
+                event = tuple(r[f] for f in ("damage","counter_damage","attacker_alive","target_alive",
+                    "charge_bonus","flank_bonus","evade","attack_buff","defence_buff"))
+        elif k == "MOVE" and g.move_unit(a,*args[0]):
             event = (q,(a.x,a.y),a.distance_moved)
         elif k == "CANCEL" and g.cancel_move(a):
             event = (q,(a.x,a.y))
@@ -84,6 +89,68 @@ def reference(g,u):
 
 
 def cases():
+    end = ("END_TURN",)
+    yield new_game(7),[("BUY",1,"W",(1,1)),end,("BUY",2,"W",(5,3)),end,
+        ("MOVE",0,(3,2)),end,("MOVE",1,(4,2)),("ATTACK",1,0),end,
+        ("ATTACK",0,1),end,("ATTACK",1,0)],("opening",7)
+    for hp in (7,8):
+        g = new_game(7)
+        g.place_unit("W",2,2,1).health = 5
+        g.place_unit("W",3,2,2).health = hp
+        yield g,[("ATTACK",0,1)],("duel",hp)
+    hit = ("ATTACK",0,1)
+    for kind in "WMCBAKRS":
+        for target in "WMCBAKRS":
+            for distance in (1,2):
+                g = new_game(7)
+                g.place_unit(kind,1,2,1)
+                g.place_unit(target,1+distance,2,2)
+                yield g,[hit],None
+    for n in BOUNDARIES["archer"]:
+        for terrain in ("m","p"):
+            g = new_game(7)
+            g.grid.get_tile(0,2).type = terrain
+            g.place_unit("A",0,2,1)
+            g.place_unit("A",n,2,2)
+            yield g,[hit],("archer",n)
+    for n in BOUNDARIES["charge"]:
+        g = new_game(7)
+        g.place_unit("K",0,2,1)
+        g.place_unit("B",n+1,2,2)
+        yield g,[("MOVE",0,(n,2)),hit],("charge",n)
+    for n in BOUNDARIES["lethal"]:
+        for side in (1,2):
+            g = new_game(7)
+            a = g.place_unit("W",1,2,1)
+            b = g.place_unit("W",2,2,2)
+            if side==1: a.health = n-2
+            else: b.health = n
+            yield g,[hit,("END_TURN",)],("lethal",n)
+    for seed in BOUNDARIES["rogue"]:
+        for terrain in ("p","f"):
+            g = new_game(seed)
+            g.grid.get_tile(1,2).type = terrain
+            g.place_unit("R",1,2,1).is_hasted = True
+            g.place_unit("B",2,2,2)
+            g.place_unit("W",2,3,1)
+            yield g,[hit,hit],("rogue",seed)
+    for tag in ("ally","paralyzed","lethal","buff","spent","self","counter"):
+        g = new_game(7)
+        a = g.place_unit("R",1,2,1)
+        b = g.place_unit("W",2,2,1 if tag=="ally" else 2)
+        if tag=="spent": a.can_attack = False
+        if tag=="paralyzed": b.paralyzed_turns = 1
+        if tag=="lethal": b.health = 1
+        if tag=="buff": a.attack_buff_turns = b.defence_buff_turns = 1
+        if tag=="counter": b.attack_buff_turns = a.defence_buff_turns = 1
+        yield g,[hit if tag!="self" else ("ATTACK",0,0)],None
+    g = new_game(7)
+    g.place_unit("W",5,3,1)
+    g.place_unit("W",6,3,2).health = 1
+    g.place_unit("W",3,2,2)
+    g.grid.get_tile(6,3).health = 5
+    yield g,[hit,("END_TURN",),("END_TURN",)],None
+
     end = ("END_TURN",)
     for n in BOUNDARIES["round"]:
         g = new_game(7,2)
@@ -265,6 +332,7 @@ def evaluate(m):
     counts = Counter()
     errors,seen,covered = [],set(),set()
     pairs = {b+k:{} for b in BUFFS for k in ("_turns","_cooldown")}
+    rng_pair = {}
     rounds = {}
     wait_pair = {}
     haste_pair = {}
@@ -272,9 +340,14 @@ def evaluate(m):
     witnesses,transitions = {},{}
     collisions = []
     first_errors = []
+    opening_steps,duel_winners = 0,{}
     for idx,(g,seq,label) in enumerate(cases()):
         T = m["T"] = {(a.x,a.y):a.type for row in g.grid.tiles for a in row}
         x = project(g)
+        if label==("opening",7):
+            x = m["initial"](T,{q:b[0] for q,b in x["B"].items()},seed=7)
+            x["limit"] = g.max_turns
+            assert x==project(g)
         first = None
         for t,u in enumerate(seq,1):
             before = project(g)
@@ -282,20 +355,31 @@ def evaluate(m):
             one,out = m["step"](deepcopy(before),u)
             x,y = m["step"](x,u)
             ref,event = reference(g,u)
-            key = (repr(before),u)
+            if label==("opening",7):
+                opening_steps += 1
+                assert event[0] and (not ref["z"] if t<len(seq) else ref["z"]==(2,"elimination"))
+            if label and label[0]=="duel":
+                duel_winners[label[1]] = ref["z"][0]
+                assert ref["z"]==(label[1]-6,"elimination")
+            key = (tuple(sorted(T.items())),repr(before),u)
             if transitions.setdefault(key,(ref,event)) != (ref,event):
                 collisions.append([idx,t])
             counts["steps"] += 1
             counts[("TN","FP","FN","TP")[2*event[0]+int(pred)]] += 1
             if event[0] and pred:
                 covered.add(u[0])
-            if t==1 and label:
+            if t==1 and label and label[0] in BOUNDARIES:
+                assert label[1] in BOUNDARIES[label[0]]
                 seen.add(label)
             if t==1 and label and label[0] in pairs and label[1] in (0,1):
                 field,n = label
                 hidden = deepcopy(before)
                 assert hidden["V"][int(field.endswith("_turns"))].pop(field)==n
                 pairs[field][n] = (hidden,event[0])
+            if t==1 and label in (("rogue",1),("rogue",7)) and T[1,2]=="p":
+                hidden = deepcopy(before)
+                hidden.pop("rng")
+                rng_pair[label[1]] = (hidden,event[1])
             if t==1 and label and label[0]=="round":
                 hidden = deepcopy(before)
                 rounds[hidden.pop("round")] = (hidden,ref["z"])
@@ -322,6 +406,10 @@ def evaluate(m):
                 and min(x["g"].values())>=0
                 and all(0<row[1]<=g.grid.get_tile(*q).max_health for q,row in x["B"].items())
                 and (event[0] or one==before))
+            if u[0]=="ATTACK" and event[0]:
+                damage,counter,alive,survives,*_ = event[1]
+                checks["invariant"] &= (damage>=1 and (survives or not counter)
+                    and alive==(u[1] in x["V"]) and survives==(u[2] in x["V"]))
             if u[0]=="END_TURN" and event[0]:
                 checks["invariant"] &= (x["p"]==3-before["p"] and
                     x["round"]==before["round"]+int(before["p"]==2) and
@@ -347,8 +435,8 @@ def evaluate(m):
     total = counts["steps"]
     union = counts["TP"]+counts["FP"]+counts["FN"]
     # No estimate of global rule coverage until a full rule inventory exists.
-    return dict(first_divergence=first_errors,M1=dict(actions=sorted(covered),missing=sorted(inventory-covered),rule_coverage=None),
-        M2=dict(round_required=rounds[0][0]==rounds[1][0] and rounds[0][1]!=rounds[1][1],buff_fields={k:v[0][0]==v[1][0] and v[0][1]!=v[1][1] for k,v in pairs.items()},wait_bit_required=wait_pair[False][0]==wait_pair[True][0] and wait_pair[False][1]!=wait_pair[True][1],haste_cd_required=haste_pair[0][0]==haste_pair[1][0] and haste_pair[0][1]!=haste_pair[1][1],cooldown_counterexample=cd,repeated_pairs=total-len(transitions),collisions=collisions,haste_counterexample=ablation,sufficiency=None),
+    return dict(opening_steps=opening_steps,duel_winners=duel_winners,first_divergence=first_errors,M1=dict(actions=sorted(covered),missing=sorted(inventory-covered),rule_coverage=None),
+        M2=dict(rng_required=rng_pair[1][0]==rng_pair[7][0] and rng_pair[1][1]!=rng_pair[7][1],round_required=rounds[0][0]==rounds[1][0] and rounds[0][1]!=rounds[1][1],buff_fields={k:v[0][0]==v[1][0] and v[0][1]!=v[1][1] for k,v in pairs.items()},wait_bit_required=wait_pair[False][0]==wait_pair[True][0] and wait_pair[False][1]!=wait_pair[True][1],haste_cd_required=haste_pair[0][0]==haste_pair[1][0] and haste_pair[0][1]!=haste_pair[1][1],cooldown_counterexample=cd,repeated_pairs=total-len(transitions),collisions=collisions,haste_counterexample=ablation,sufficiency=None),
         M3=dict(**{k:counts[k] for k in ("TP","FP","FN","TN")},micro_jaccard=counts["TP"]/union),
         M4=[counts["state"],total],M5=[counts["output"],total],
         M6=[counts["exact"],counts["runs"]],M7=[len(seen),sum(map(len,BOUNDARIES.values()))],
@@ -407,7 +495,7 @@ def main():
         exec(block,m)
     for name in ("test_game_rules.py","test_dtfs.py"):
         subprocess.run([sys.executable,"-m","unittest","discover","-s","tests","-p",name],cwd=ROOT,check=True)
-    failed = (not report["M2"]["round_required"] or not all(report["M2"]["buff_fields"].values()) or not report["M2"]["wait_bit_required"] or not report["M2"]["haste_cd_required"] or not report["M2"]["cooldown_counterexample"] or not all(report["M1"]["buy_probes"].values()) or report["errors"] or report["regression"] or report["M2"]["collisions"]
+    failed = (report["opening_steps"]!=12 or report["duel_winners"]!={7:1,8:2} or not report["M2"]["rng_required"] or not report["M2"]["round_required"] or not all(report["M2"]["buff_fields"].values()) or not report["M2"]["wait_bit_required"] or not report["M2"]["haste_cd_required"] or not report["M2"]["cooldown_counterexample"] or not all(report["M1"]["buy_probes"].values()) or report["errors"] or report["regression"] or report["M2"]["collisions"]
               or not report["mutation_caught"] or not report["M2"]["haste_counterexample"]
               or report["M7"][0]!=report["M7"][1] or report["M4"][1]<79
               or report["M6"][1]<7 or report["M7"][1]<17 or len(report["M1"]["actions"])<7)
