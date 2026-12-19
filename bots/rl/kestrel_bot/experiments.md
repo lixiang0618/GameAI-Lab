@@ -786,3 +786,11 @@ hits63301.tar SHA256 b62c8ac4e4860a73a244180593ca9651936c49875c538e009ffe6d445fc
 ### 2026-12-20 · double63301 完成
 
 归档 SHA256 81a970a1d66053261134a65b1a6e82feca7e20f405cad831ae92776fd50b50bc。7 局受袭回合与 hits63301 一致，结果见 D44。
+
+### 2026-12-20 · mass63301 归档，clear63301 启动
+
+mass63301.tar SHA256 b069e4a16ef2fcf661bd981690d80bec6bf29932459d3516af0fec3500b5ffe6。mass_review 复核 7 局路线覆盖和概率。28 个状态各 32 次，共 896 次回合模拟，不新增独立对局。见 D45。
+
+CCNU PID 442455，四个低优先级 CPU 进程，mass_trial --control 回放受袭胜局。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/clear63301.log"
