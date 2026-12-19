@@ -706,3 +706,11 @@ temp62701.tar SHA256 c9f0064dd13d09c8bd1ba52722e0c2ba3a635d74fedbc8deb4476c79708
 CCNU PID 441308，四个低优先级 CPU 进程，temp_trial --first 62801 三图换手两种温度共 96 局。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/temp62801.log"
+
+### 2026-12-20 · temp62801 已归档，temp62901 启动
+
+temp62801.tar SHA256 70f5031612a605a89688f29a93923849bd3b387bdd4fd799999b7689e85df4e0。temp_review 验证第二批 96 局均歼灭。按 4096、8192、16384、200 轮列 streams 胜/负/未完。1.0 为 12/12/24、23/23/2、24/24/0、20/20/8。0.8 为 12/9/27、29/19/0、29/19/0、21/17/10。两局超过 8192 的均为 1.0，末次预算内采样原图 8 对 47 人、93 对 605 HP 后负，去水域 42 对 6 人、547 对 52 HP 后胜。见 D34。
+
+CCNU PID 441389，四个低优先级 CPU 进程，temp_trial --first 62901 对 mixed 同步数权重，三图换手两种温度共 96 局。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/temp62901.log"
