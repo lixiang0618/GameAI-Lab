@@ -6,10 +6,10 @@ from pathlib import Path
 
 
 def review(first, native=False):
-    root = Path(f"outputs/kestrel/ccnu/long{first}")
+    root = Path("outputs/kestrel/ccnu") / (f"native{first}" if native else f"long{first}")
     games = []
     expected = [f"{arm}/batch2048/step3364864.pt" for arm in ("streams6492", "mixed6492")]
-    if first == 62401:
+    if first in (62401, 62501):
         expected[1] = "control_v1/step3241984.pt"
     for board, seed, seat in product(("valley", "open", "forward"), range(first, first+8), (1, 2)):
         path = root / f"{board}-{seed}-{seat}.json"
@@ -44,3 +44,6 @@ if __name__ == "__main__":
         ordered = review(62401)
         if Path("outputs/kestrel/ccnu/native62401").exists():
             print("sorted vs native", Counter(zip(ordered, review(62401, True), strict=True)))
+    if Path("outputs/kestrel/ccnu/long62501").exists():
+        print("replication")
+        print(Counter(zip(review(62501), review(62501, True), strict=True)))

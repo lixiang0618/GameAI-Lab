@@ -666,3 +666,11 @@ long62401.tar SHA256 44e929970f68a71d3d5deba331824cba1dc79d008bd016e12d4193aa9bb
 CCNU PID 440605，四个低优先级 CPU 进程，long_trial --native 同配置复测 48 局。归档后 long_review 输出排序与原顺序的配对结果。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/native62401.log"
+
+### 2026-12-19 · native62401 归档，replicate62501 启动
+
+native62401.tar SHA256 8ee5a6b1bf781ce1e06747ecd517ad4ce3798c2e682645803d079c213d699d40。long_review 修复路径后核对 48 组。streams 胜/负/未完，4096 为 9/8/31，8192 和 16384 均为 27/21/0，200 轮为 21/18/9。全部歼灭。原图、前移、去水域分别 10、8、9 胜。见 D29。
+
+CCNU PID 440700，long_trial --replicate 四个低优先级 CPU 进程，62501–62508，先 long62501 后 native62501 共 96 局，等 REPLICATE_COMPLETE 再归档。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/replicate62501.log"

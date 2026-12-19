@@ -8,10 +8,10 @@ from .eval_pool import ordered
 from .train import OUT
 
 
-def run(anchor=False, native=False):
+def run(anchor=False, native=False, replicate=False):
     torch.set_num_threads(1)
-    first = 62401 if anchor else 62301
-    root = OUT / ("native62401" if native else f"long{first}")
+    first = 62501 if replicate else 62401 if anchor else 62301
+    root = OUT / (f"native{first}" if native else f"long{first}")
     root.mkdir(exist_ok=False)
     paths = [f"{arm}/batch2048/step3364864.pt" for arm in ("streams6492", "mixed6492")]
     if anchor:
@@ -36,5 +36,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--anchor", action="store_true")
     parser.add_argument("--native", action="store_true")
+    parser.add_argument("--replicate", action="store_true")
     args = parser.parse_args()
-    run(args.anchor or args.native, args.native)
+    if args.replicate:
+        for native in (False, True):
+            run(True, native, True)
+        print("REPLICATE_COMPLETE")
+    else:
+        run(args.anchor or args.native, args.native)
