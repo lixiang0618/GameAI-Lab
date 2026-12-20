@@ -7,8 +7,8 @@ import json
 import math
 
 
-def review(first=65501):
-    root = Path(f"outputs/kestrel/ccnu/test{first}")
+def review(first=65501, *, archive=None):
+    root = Path(f"outputs/kestrel/ccnu/test{archive or first}")
     boards = ("valley", "forward", "open")
     models = ("control", "credit")
     assert len(list(root.glob("*.json"))) == 96*len(models)
