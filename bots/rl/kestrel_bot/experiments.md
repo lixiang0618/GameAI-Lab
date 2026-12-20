@@ -1024,3 +1024,9 @@ test65601.tar SHA256 dc6f4db03d30f02027cd4f1435ea8d8ec1f3727798f11276840417c644c
 test65701.tar SHA256 824f012f6662779c3cd2adfec0ae681504ca46ceaa78ad82a00a52f09233974f。见 D83。CCNU PID 454983，stream_trial 4 --extended --tether --rotate --longer --reseed，目标 VERIFIED 4 120。实验组在此基础上另加 --late-lambda，尚未启动。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/base65801.log"
+
+### 2026-12-21 · base65801 与 retry65801
+
+VERIFIED 4 120，base65801.tar SHA256 ef4e96df9b49e7212bb6c3232b1a568d301cf0b02d2470c84cbf4035fd7afd88。见 D84。CCNU PID 455069，stream_trial 4 --extended --tether --rotate --longer --reseed --late-lambda，已见 cuda:0 更新。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/retry65801.log"
