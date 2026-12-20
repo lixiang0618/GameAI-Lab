@@ -47,7 +47,7 @@ def sync():
         cmd=[f"cd {REMOTE} || exit 1",
              "if ps -p $(cat compare.pid) -o args= | grep -q bots.rl.kestrel_bot.compare; "
              "then echo active; "
-             "elif test -s pair63901.pid && ps -p $(cat pair63901.pid) -o args= | grep -q 'kestrel_bot[.]pair63901_trial'; then echo latecheck; "
+             "elif test -s segment64001.pid && ps -p $(cat segment64001.pid) -o args= | grep -q 'kestrel_bot[.]stream_trial'; then echo latecheck; "
              "elif test -s late61001.pid && ps -p $(cat late61001.pid) -o args= | grep -q 'late61001[.]sh'; then "
              "echo late $(grep '^PHASE ' late61001.log | tail -1); "
              "elif test -s mixcheck61101.pid && ps -p $(cat mixcheck61101.pid) -o args= | grep -q 'mixcheck61101[.]sh'; then "
@@ -148,7 +148,7 @@ def sync():
         if phase.startswith(b"reflect"):
             pilot="镜像坐标复测 · "+("总部势差" if b"hq_v1" in phase else "稀疏奖励" if b"control_v1" in phase else "排队中")
         if phase==b"latecheck":
-            pilot="冻结对照 · 均衡版与原版对强旧版"
+            pilot="PPO 训练 · 连续采样 2048 步"
         if phase.startswith(b"late "):
             pilot="镜像残局 · "+("切换朝向" if b"--align" in phase else "原生对照")
         if phase.startswith(b"mixcheck"):

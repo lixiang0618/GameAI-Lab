@@ -868,3 +868,9 @@ flag63801.tar SHA256 361f9b3ed2a56bbc0c9423d7ce58c80a3b4619d810ac99ed2fd26889050
 balanced63901.tar SHA256 d43a2e8c13599cc6f0b133ec6a7de8451f928bcbd950fdeb22db4a556d6fbe49。VERIFIED 4 20，python bots/rl/kestrel_bot/balanced63901_review.py 验证两版各 40960 步与完整历史，见 D57。CCNU PID 444706 四进程开始 96 局冻结对照，完成标记 PAIR_COMPLETE。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/pair63901.log"
+
+### 2026-12-20 · pair63901 与 segment64001
+
+pair63901.tar SHA256 2bdb14d2711900d7fa2db9cc3b6645c41dc496e114de464ddff778eb8b17a60e。pair63901_review.py 核验 96 局，见 D58。CCNU PID 444882 单 CUDA 学习器 stream_trial 1 --long-segment 已更新，四采样进程轮换，预期 VERIFIED 1 20，每四次更新另存完整断点。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/segment64001.log"

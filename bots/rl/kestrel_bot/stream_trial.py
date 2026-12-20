@@ -17,7 +17,11 @@ from .threat_trial import PIN
 START = 3323904
 
 
-def run(width, mixed=False, balanced=False):
+def run(width, mixed=False, balanced=False, long_segment=False):
+    if long_segment and (mixed or balanced or width != 1):
+        raise ValueError("Long segment uses one lane per update")
+    horizon = 2048 if long_segment else 512
+    blocks = 10240 // horizon
     if balanced and (mixed or width != 4):
         raise ValueError("Balanced experiment requires four lanes and one anchor")
     if width not in (1, 4):
@@ -31,7 +35,7 @@ def run(width, mixed=False, balanced=False):
     opponents = ["step3241984.pt"]*4
     if mixed:
         opponents[1::2] = ["step1815552.pt", "step3323904.pt"]
-    dest = train.OUT/("balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{512*width}"
+    dest = train.OUT/("segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
     dest.mkdir(parents=True, exist_ok=False)
     archive = dest/"league"
     archive.mkdir()
@@ -50,19 +54,19 @@ def run(width, mixed=False, balanced=False):
         for f in [w.submit(torch.get_num_threads) for w in workers]:
             if f.result() != 1:
                 raise RuntimeError("Unexpected CPU threads")
-        for block in range(20):
+        for block in range(blocks):
             for first in range(0,4,width):
                 train.check()
                 start = perf_counter()
                 weights = pickle.dumps({k:v.cpu() for k,v in net.state_dict().items()})
-                jobs = [workers[i].submit(sample, i, block, weights, 1+i%2 if balanced else None) for i in range(first,first+width)]
+                jobs = [workers[i].submit(sample, i, block, weights, 1+i%2 if balanced else None, horizon) for i in range(first,first+width)]
                 payloads = [f.result() for f in jobs]
                 batch, digest = unpack(payloads)
                 stats = [pickle.loads(p)[1] for p in payloads]
                 for i,r in enumerate(stats, first):
                     if balanced and any(x["seat"] != 1+i%2 for x in [r, *r["completed"]]):
                         raise ValueError("Seat drift")
-                    ages[i] += 512 - sum(g["age"] for g in r["completed"])
+                    ages[i] += horizon - sum(g["age"] for g in r["completed"])
                     if (ages[i] != (r["age"] if r["cut"] else 0)
                             or r["version"] != opponents[i] or r["gae_lambda"] != .995
                             or r["reward_nonzero"] != len(r["completed"])):
@@ -74,7 +78,7 @@ def run(width, mixed=False, balanced=False):
                 end = perf_counter()
                 if not math.isfinite(loss):
                     raise ValueError("Invalid loss")
-                steps += 512*width
+                steps += horizon*width
                 model = {k:v.cpu() for k,v in net.state_dict().items()}
                 path = archive/f"step{steps}.pt"
                 snap = dict(model=model, steps=steps, rev=train.REV, count_power=0.)
@@ -83,17 +87,17 @@ def run(width, mixed=False, balanced=False):
                 if first+width == 4:
                     full = dict(snap, optimizer=opt.state_dict(), rng=torch.get_rng_state(),
                                 shaping_id="control_v1", update=steps//512, width=width,
-                                optimizer_updates=(steps-START)//(512*width), block=block)
+                                optimizer_updates=(steps-START)//(horizon*width), block=block)
                     torch.save(full, dest/"latest.tmp")
                     os.replace(dest/"latest.tmp",dest/"latest.pt")
-                row = dict(steps=steps, width=width, first=first, block=block, loss=loss,
+                row = dict(steps=steps, horizon=horizon, width=width, first=first, block=block, loss=loss,
                            device=str(next(net.parameters()).device), digest=digest, lanes=stats,
                            sample_s=mid-start, update_s=end-mid, save_s=perf_counter()-end)
                 with (dest/"metrics.jsonl").open("a") as f:
                     print(json.dumps(row, allow_nan=False), file=f)
                 print("UPDATE", width, steps, row["device"], loss, flush=True)
                 del batch,payloads,jobs
-    if steps != 3364864 or len(hashes) != 80//width:
+    if steps != 3364864 or len(hashes) != blocks*4//width:
         raise ValueError("Incomplete stream trial")
     for name, digest in hashes.items():
         if hashlib.sha256((archive/name).read_bytes()).hexdigest() != digest:
@@ -109,4 +113,5 @@ if __name__ == "__main__":
     p.add_argument("width", type=int, choices=[1,4])
     p.add_argument("--mixed", action="store_true")
     p.add_argument("--balanced", action="store_true")
+    p.add_argument("--long-segment", action="store_true")
     run(**vars(p.parse_args()))

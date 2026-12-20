@@ -36,7 +36,8 @@ details{margin-top:14px;padding:16px 26px;border-radius:14px}summary{cursor:poin
 <svg id="chart" role="img" aria-label="三个方案随训练步数的变化，移动指针查看各组数值"></svg>
 <div id="point"></div><p id="note"></p>
 </section>
-<details open><summary>PPO 训练 · 先手动作占比</summary>原版 <meter max="40960" value="35542"></meter> 86.8%<br>均衡版 <meter max="40960" value="20480"></meter> 50.0%<p>两版各完成 10 局。正在用 96 局独立对战检验棋力。</p></details>
+<details open><summary>对强旧版 · 48 局换手</summary>原版 <meter max="48" value="26"></meter> 26 胜 22 负<br>均衡版 <meter max="48" value="20"></meter> 20 胜 28 负<p>后手各赢 14 局，先手从 12 胜降至 6 胜。暂不采用均衡版。</p></details>
+<details><summary>PPO 训练 · 先手动作占比</summary>原版 <meter max="40960" value="35542"></meter> 86.8%<br>均衡版 <meter max="40960" value="20480"></meter> 50.0%<p>两版各完成 10 局。正在用 96 局独立对战检验棋力。</p></details>
 <details><summary>隐藏手位标志 · 先手胜局</summary>streams <meter max="48" value="19"></meter> 15 → 19 / 48<br>旧强版 <meter max="48" value="19"></meter> 20 → 19 / 48<p>两版表现变化方向不同。新 PPO 实验每批先后手各采样 1024 步。</p></details>
 <details><summary>首轮生产 · 96 局</summary>先手 <meter max="600" value="250"></meter> 250 金币，买 1 个单位<br>后手 <meter max="600" value="600"></meter> 600 金币，买 2 个单位<p>第 10 轮末后手平均多约 31 HP。交换出生地等价于旋转地图，不重复计数。</p></details>
 <details><summary>同模型自对战 · 先手胜局</summary>streams <meter max="48" value="15"></meter> 15 / 48<br>旧强版 <meter max="48" value="20"></meter> 20 / 48<p>下一组只交换出生地归属，检验地图位置影响。</p></details>
