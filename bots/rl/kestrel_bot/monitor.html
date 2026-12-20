@@ -36,7 +36,8 @@ details{margin-top:14px;padding:16px 26px;border-radius:14px}summary{cursor:poin
 <svg id="chart" role="img" aria-label="三个方案随训练步数的变化，移动指针查看各组数值"></svg>
 <div id="point"></div><p id="note"></p>
 </section>
-<details open><summary>对 K · 默认温度 · 8192 动作</summary>streams <meter max="48" value="44"></meter> 44 胜 4 负<br>mixed <meter max="48" value="44"></meter> 44 胜 4 负<p>同赢 40 局，各自独赢 4 局。两版均有总部失守。</p></details>
+<details open><summary>新种子对 K · 8192 动作</summary>streams <meter max="48" value="45"></meter> 45 胜<br>mixed <meter max="48" value="41"></meter> 41 胜<br>平均概率 <meter max="48" value="45"></meter> 45 胜<p>融合每步耗时增加约 20%，4096 动作仍有 12 局未完，暂不采用。</p></details>
+<details><summary>对 K · 默认温度 · 8192 动作</summary>streams <meter max="48" value="44"></meter> 44 胜 4 负<br>mixed <meter max="48" value="44"></meter> 44 胜 4 负<p>同赢 40 局，各自独赢 4 局。两版均有总部失守。</p></details>
 <details><summary>同局面解围 · 每种温度 6400 次</summary>温度 1.0 <meter max="6400" value="367"></meter> 367<br>温度 0.8 <meter max="6400" value="357"></meter> 357<p>50 个受袭状态，降温未显示解围优势。非整局胜率。</p></details>
 <details><summary>总部受袭 · 每状态 128 次复验</summary>胜局状态 <meter max="2816" value="354"></meter> 354 / 2816 解围<br>失守状态 <meter max="3584" value="8"></meter> 8 / 3584 解围<p>失守组另有 389 次打伤未清除。两组初始 HP 分布不同，不能当作胜率。</p></details>
 <details><summary>总部受袭 · 当轮清除占领者</summary>胜局状态 <meter max="704" value="90"></meter> 90 / 704<br>失守状态 <meter max="896" value="0"></meter> 0 / 896<p>按原局结果分组，每个状态采样 32 次。</p></details>

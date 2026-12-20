@@ -820,3 +820,9 @@ CCNU PID 442533，四个低优先级 CPU 进程，engage_trial 计划 6400 次�
 mixed63301.tar SHA256 363c950705dda74964e46120294b4170ffc10df0f216303c1da7d34157b6d2c6。python bots/rl/kestrel_bot/mixed_review.py 核验两批各 96 局，默认温度均 44/48 胜，败局不重叠。见 D49。CCNU 四进程 PID 442938 已启动三策略冻结对照 144 局。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/blend63401.log"
+
+### 2026-12-20 · blend63401 与 history63501
+
+blend63401.tar SHA256 6d57caeae0bdb0a376b59d1120bd82e528b6127e1a5c2b4d531c73bfc053a5cf。python bots/rl/kestrel_bot/blend_review.py 核验三组各 48 局。融合未超过 streams，见 D50。CCNU PID 443131 四进程已启动 96 局历史对照。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/history63501.log"
