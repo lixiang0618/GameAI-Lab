@@ -143,7 +143,7 @@ def position_stats(g,seat):
 
 
 def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=False,league=None,
-            finish_reward_v1=False,shaper=None,mirror_transform=None,fixed_seat=None):
+            finish_reward_v1=False,shaper=None,mirror_transform=None,fixed_seat=None,opening=None):
     if shaper is not None and not finish_reward_v1:
         raise ValueError("Shaping requires the undiscounted finish objective")
     phi=potential if shaper is None else shaper
@@ -197,7 +197,10 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
             # A separate draw keeps opponent and engine seed sampling unchanged.
             mirrored=mix_maps and not warm and Random(seed+900000).getrandbits(1)
             board="mirror" if mirrored else "valley"
-            if group=="hq_start":
+            if opening is not None and not warm and name == "self" and group != "hq_start":
+                board, layout = opening(seed)
+                g, enemy = setup(seed, seat, name, layout)
+            elif group=="hq_start":
                 g,enemy=league.start_threat(seed,seat)
             else:
                 g,enemy=(endgame(seed,seat,name) if warm else

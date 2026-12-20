@@ -1052,3 +1052,9 @@ test65901.tar SHA256 f9b2a9324146a24f5340615f19c12ef75e976f71b51fa1bd93fa8a5995a
 ### 2026-12-21 · 交叉评测汇总检查
 
 见 D88。仅原训练已完成 24 种子核验，test66001 仍在执行。归档后运行 python bots/rl/kestrel_bot/cross66001_review.py 并核对 retry65801_review.review(66001)。
+
+### 2026-12-21 · test66001 与 terrain66101
+
+test66001.tar SHA256 0991f21209432ca68e2c1b5d2175511ee118fd7f928a9d0b98a3b64e7d67e77c。见 D89。terrain66101 启动状态待 SSH 恢复核验，命令参数 stream_trial 4 --extended --tether --rotate --longer --vary。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/terrain66101.log"
