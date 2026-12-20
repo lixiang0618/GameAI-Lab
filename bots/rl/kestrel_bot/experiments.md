@@ -970,3 +970,9 @@ test64901.tar SHA256 1fd5d00fc65fb0a852a651842695e2174a74139309a8ad43545486ccdbf
 test65001.tar SHA256 43d75b20ac1f7ba36271d9b4903b95b8a1909ad406ddd3f959fc268a2e05c912。两批共 384 局见 D74。CCNU PID 451250 四进程冻结评测 288 局，开发种子 65101–65108，按 decisions 统计。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test65101.log"
+
+### 2026-12-20 · test65101 与 test65201
+
+test65101.tar SHA256 9b0541b5f1ac4913ff8ad3c4360a9dfe0cfd8d1acc051708a3d72b66959dc9df。288 局见 D75。CCNU PID 451750 四进程冻结评测 192 局，开发种子 65201–65208，对 control_v1 的 1815552 和 3241984，按 max(moves) 统计。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test65201.log"
