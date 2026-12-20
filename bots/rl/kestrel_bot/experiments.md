@@ -838,3 +838,9 @@ history63501.tar SHA256 c3af2f7d8286cf33cfa4b3ca69e918a60ebccc4eb2b04d588f1105a2
 history63601.tar SHA256 86fb9f99ef961f8da52f54366cc054d1ae173d5253eaefee9d7a3ae5a0ca220d。python bots/rl/kestrel_bot/history63601_review.py 核验 96 局，streams 26 胜，mixed 13 胜。见 D52。CCNU PID 443457 四进程已启动 96 局换手诊断。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/seat63701.log"
+
+### 2026-12-20 · seat63701 与 seat63801
+
+seat63701.tar SHA256 7aa2262266d85d1f2484079924a01735532927a8c204cf7305f372726d5c0602。python bots/rl/kestrel_bot/seat63701_review.py 核验 96 局，固定随机流后后手仍多赢 17 局。见 D53。CCNU PID 443628 四进程已启动 96 局同版本冻结对照，replicate 1 为 streams，2 为旧强版。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/seat63801.log"

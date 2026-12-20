@@ -1,0 +1,39 @@
+"""Same-checkpoint mirror controls. Swap policy RNG assignments across seats."""
+from itertools import product
+import json
+import torch
+from .duel import duel, load
+from .eval_pool import ordered
+from .hq_trace import HQTrace
+from .independent_trial import Independent
+from .train import OUT
+
+
+def run():
+    torch.set_num_threads(1)
+    root = OUT / "seat63801"
+    root.mkdir(exist_ok=False)
+    paths = ["streams6492/batch2048/step3364864.pt", "control_v1/step3241984.pt"]
+    nets = [load(p)[0] for p in paths]
+    boards = ("valley", "forward", "open")
+
+    def play(board, seed, seat, replicate):
+        base = seed * 100 + boards.index(board) * 10
+        left = right = nets[replicate-1]
+        actor = HQTrace(Independent(left, True, base))
+        other = HQTrace(Independent(right, True, base + 1))
+        g = duel(actor, other, seed, seat, 16384, board)
+        return dict(g, board=board, replicate=replicate, paths=paths, checkpoint=paths[replicate-1], base=base,
+                    hq_turns=actor.turns, other_hq=other.turns)
+
+    jobs = product(boards, range(63801, 63809), (1, 2), (1, 2))
+    for g in ordered(play, jobs, 63801):
+        path = root / "{board}-{seed}-{seat}-{replicate}.json".format(**g)
+        with path.open("x") as out:
+            json.dump(g, out)
+        print(path.name, g["result"], g["moves"], flush=True)
+    print("SELF_COMPLETE")
+
+
+if __name__ == "__main__":
+    run()

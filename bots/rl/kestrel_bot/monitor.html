@@ -36,7 +36,8 @@ details{margin-top:14px;padding:16px 26px;border-radius:14px}summary{cursor:poin
 <svg id="chart" role="img" aria-label="三个方案随训练步数的变化，移动指针查看各组数值"></svg>
 <div id="point"></div><p id="note"></p>
 </section>
-<details open><summary>对强旧版 · 新种子 · 16384 动作</summary>streams <meter max="48" value="26"></meter> 26 胜 22 负<br>mixed <meter max="48" value="13"></meter> 13 胜 35 负<p>streams 先手 8/24，后手 18/24。换手时同时换了采样种子，正在分开验证。</p></details>
+<details open><summary>固定随机种子换手 · streams 对强旧版</summary>先手 <meter max="48" value="18"></meter> 18 胜 30 负<br>后手 <meter max="48" value="35"></meter> 35 胜 13 负<p>同一对随机种子下，仅后手赢 20 组，仅先手赢 3 组。正在做同模型对战。</p></details>
+<details><summary>对强旧版 · 新种子 · 16384 动作</summary>streams <meter max="48" value="26"></meter> 26 胜 22 负<br>mixed <meter max="48" value="13"></meter> 13 胜 35 负<p>streams 先手 8/24，后手 18/24。换手时同时换了采样种子，正在分开验证。</p></details>
 <details><summary>streams 对历史 PPO · 8192 动作</summary>早期冠军 <meter max="48" value="48"></meter> 48 胜 0 负<br>强旧版 <meter max="48" value="25"></meter> 25 胜 23 负<p>强旧版在 4096 动作有 23 局未完，延长后双方各赢 12 和 11 局。开发评测。</p></details>
 <details><summary>新种子对 K · 8192 动作</summary>streams <meter max="48" value="45"></meter> 45 胜<br>mixed <meter max="48" value="41"></meter> 41 胜<br>平均概率 <meter max="48" value="45"></meter> 45 胜<p>融合每步耗时增加约 20%，4096 动作仍有 12 局未完，暂不采用。</p></details>
 <details><summary>对 K · 默认温度 · 8192 动作</summary>streams <meter max="48" value="44"></meter> 44 胜 4 负<br>mixed <meter max="48" value="44"></meter> 44 胜 4 负<p>同赢 40 局，各自独赢 4 局。两版均有总部失守。</p></details>
