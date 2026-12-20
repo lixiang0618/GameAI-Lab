@@ -37,6 +37,7 @@ def coverage(arm):
     cursors = list(range(4))
     current = [None]*4
     exposure = Counter()
+    finishes = Counter()
     ages = [0]*4
     steps = direct = weight = substantial = 0
     results = Counter()
@@ -67,6 +68,8 @@ def coverage(arm):
                         exposure[current[i]] += size
                     remaining_steps -= size
                     if game is not lane:
+                        if j >= 20:
+                            finishes[current[i], game["result"]] += 1
                         current[i] = None
                 assert remaining_steps == 0
             else:
@@ -92,6 +95,8 @@ def coverage(arm):
     if arm == "rotate64901":
         assert sum(exposure.values()) == 60*2048
         print("Post-anchor decisions", exposure)
+        print("Post-anchor finishes", finishes)
+        assert set(exposure) == set(pool)
     print("Fixed trajectories", {k: round(v, 2) for k, v in sensitivity.items()})
     print(arm, steps, direct, round(weight, 2), results, ages, substantial,
           round(sum(row["sample_s"] for row in rows), 1))
