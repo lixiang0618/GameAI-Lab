@@ -958,3 +958,9 @@ direct64801.tar SHA256 ea9ee3d07c14fc42f44a0cd7abe152d6cd2adbf20f3690ee8214d6a0b
 rotate64901.tar SHA256 648c3681a2625122c0d3ca796ba7680e4b96a002edefffeb12df55f6b02e8e9b。VERIFIED 4 80，segment64001_review.coverage("rotate64901") 核验通过，见 D72。CCNU PID 450614 四进程冻结评测 192 局，完成标记 TEST_COMPLETE。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test64901.log"
+
+### 2026-12-20 · test64901 与 test65001
+
+test64901.tar SHA256 1fd5d00fc65fb0a852a651842695e2174a74139309a8ad43545486ccdbfd3903。rotate64901_review.py 核验 192 局，见 D73。CCNU PID 450800 四进程冻结复验 192 局，完成后调用 rotate64901_review.review(65001)。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test65001.log"
