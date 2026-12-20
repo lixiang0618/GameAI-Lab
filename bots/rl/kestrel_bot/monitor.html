@@ -36,7 +36,8 @@ details{margin-top:14px;padding:16px 26px;border-radius:14px}summary{cursor:poin
 <svg id="chart" role="img" aria-label="三个方案随训练步数的变化，移动指针查看各组数值"></svg>
 <div id="point"></div><p id="note"></p>
 </section>
-<details open><summary>同模型自对战 · 先手胜局</summary>streams <meter max="48" value="15"></meter> 15 / 48<br>旧强版 <meter max="48" value="20"></meter> 20 / 48<p>下一组只交换出生地归属，检验地图位置影响。</p></details>
+<details open><summary>首轮生产 · 96 局</summary>先手 <meter max="600" value="250"></meter> 250 金币，买 1 个单位<br>后手 <meter max="600" value="600"></meter> 600 金币，买 2 个单位<p>第 10 轮末后手平均多约 31 HP。交换出生地等价于旋转地图，不重复计数。</p></details>
+<details><summary>同模型自对战 · 先手胜局</summary>streams <meter max="48" value="15"></meter> 15 / 48<br>旧强版 <meter max="48" value="20"></meter> 20 / 48<p>下一组只交换出生地归属，检验地图位置影响。</p></details>
 <details><summary>固定随机种子换手 · streams 对强旧版</summary>先手 <meter max="48" value="18"></meter> 18 胜 30 负<br>后手 <meter max="48" value="35"></meter> 35 胜 13 负<p>同一对随机种子下，仅后手赢 20 组，仅先手赢 3 组。正在做同模型对战。</p></details>
 <details><summary>对强旧版 · 新种子 · 16384 动作</summary>streams <meter max="48" value="26"></meter> 26 胜 22 负<br>mixed <meter max="48" value="13"></meter> 13 胜 35 负<p>streams 先手 8/24，后手 18/24。换手时同时换了采样种子，正在分开验证。</p></details>
 <details><summary>streams 对历史 PPO · 8192 动作</summary>早期冠军 <meter max="48" value="48"></meter> 48 胜 0 负<br>强旧版 <meter max="48" value="25"></meter> 25 胜 23 负<p>强旧版在 4096 动作有 23 局未完，延长后双方各赢 12 和 11 局。开发评测。</p></details>

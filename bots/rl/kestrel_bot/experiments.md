@@ -850,3 +850,9 @@ seat63701.tar SHA256 7aa2262266d85d1f2484079924a01735532927a8c204cf7305f372726d5
 seat63801.tar SHA256 d2bc15c4b1eabca4ff51d7313e5185e073c74284d5e1494002c2ac51aebbf42c。python bots/rl/kestrel_bot/self63801_review.py 核验 96 局。先手分别赢 15 和 20 局，见 D54。CCNU PID 443791 四进程已启动 96 局位置对照，完成标记 SELF_COMPLETE。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/flip63801.log"
+
+### 2026-12-20 · flip63801、opening63801 与 flag63801
+
+归档 SHA256 分别为 f82fb672390538eb3451a71c3ba38cc2b608f9a8d93246b955b83a9489ac07ce 和 5ae72ddea729f82ded31ef96fd5ebd2bbacc153bf4be17ed2e87febc2299019c。self63801_review.review("flip63801") 与 opening63801_review.py 复核位置对照与经济差异，见 D55。CCNU PID 444094 四进程启动 96 局输入消融。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/flag63801.log"
