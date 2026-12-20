@@ -928,3 +928,9 @@ transfer64401.tar SHA256 ff5459f7e775c859f2128a37ee958fc6fae1dd86264de33b6845583
 tether64501.tar SHA256 9359c3fbc9f2a177908342a777476756b4afbe49af99b2e39fb7e1a58544bf04。VERIFIED 4 80，segment64001_review.coverage("tether64501") 已通过，见 D67。CCNU PID 447591 四进程冻结评测 192 局，完成标记 TEST_COMPLETE。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test64501.log"
+
+### 2026-12-20 · test64501 与 test64601
+
+test64501.tar SHA256 1c4ead8954c72b7a8d30051f29c46609980a28a0a2c637b7584a2feda1000828。tether64501_review.py 核验 192 局，见 D68。CCNU PID 447762 四进程冻结复验 288 局，完成后调用 tether64501_review.review(64601)。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test64601.log"
