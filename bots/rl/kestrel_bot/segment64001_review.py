@@ -12,6 +12,7 @@ def coverage(arm):
     hashes = json.loads((root / "audit.json").read_text())
     assert len(rows) == len(hashes) == 20
     assert (root / "latest.pt").read_bytes() == (root / "step3364864.pt").read_bytes()
+    lam = .999 if arm == "decay64101" else .995
     ages = [0]*4
     steps = direct = weight = substantial = 0
     results = Counter()
@@ -26,7 +27,7 @@ def coverage(arm):
         assert row["first"] == (j*row["width"]) % 4
         for i, lane in enumerate(row["lanes"], row["first"]):
             assert lane["continued"] == bool(ages[i])
-            assert lane["reward_mode"] == "control_v1" and lane["gae_lambda"] == .995
+            assert lane["reward_mode"] == "control_v1" and lane["gae_lambda"] == lam
             assert lane["continuation_limit"] == 8192
             assert all(g["version"] == "step3241984.pt" for g in [lane, *lane["completed"]])
             assert len(lane["completed"]) == lane["reward_nonzero"]
@@ -37,8 +38,8 @@ def coverage(arm):
                 n = g["age"] - ages[i]
                 assert 0 < n <= remaining
                 direct += n
-                substantial += min(n, 1 + math.floor(math.log(.1)/math.log(.995)))
-                weight += (1-.995**n)/.005
+                substantial += min(n, 1 + math.floor(math.log(.1)/math.log(lam)))
+                weight += (1-lam**n)/(1-lam)
                 remaining -= n
                 ages[i] = 0
                 results[g["result"]] += 1

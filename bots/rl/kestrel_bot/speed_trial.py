@@ -30,7 +30,7 @@ def init(opponent="step3241984.pt"):
     carry = {}
 
 
-def sample(index, block, weights, fixed_seat=None, horizon=512):
+def sample(index, block, weights, fixed_seat=None, horizon=512, lam=.995):
     if block == 0:
         carry.clear()
     seed = 810000 + block*N + index
@@ -38,7 +38,7 @@ def sample(index, block, weights, fixed_seat=None, horizon=512):
     train.np.random.seed(seed)
     torch.manual_seed(seed)
     policy.load_state_dict(pickle.loads(weights))
-    batch, stats = train.collect(policy, None, seed, horizon, carry, lam=.995,
+    batch, stats = train.collect(policy, None, seed, horizon, carry, lam=lam,
         long_duels=True, league=lane, finish_reward_v1=True,
         shaper=Shaper("control_v1", None), fixed_seat=fixed_seat)
     states, *rest = batch
