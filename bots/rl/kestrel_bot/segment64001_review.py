@@ -13,6 +13,7 @@ def coverage(arm):
     assert len(rows) == len(hashes) == 20
     assert (root / "latest.pt").read_bytes() == (root / "step3364864.pt").read_bytes()
     lam = .999 if arm == "decay64101" else .995
+    sensitivity = {x: 0.0 for x in (.995, .999)}
     ages = [0]*4
     steps = direct = weight = substantial = 0
     results = Counter()
@@ -39,6 +40,8 @@ def coverage(arm):
                 assert 0 < n <= remaining
                 direct += n
                 substantial += min(n, 1 + math.floor(math.log(.1)/math.log(lam)))
+                for x in sensitivity:
+                    sensitivity[x] += (1-x**n)/(1-x)
                 weight += (1-lam**n)/(1-lam)
                 remaining -= n
                 ages[i] = 0
@@ -46,6 +49,7 @@ def coverage(arm):
             ages[i] += remaining
             assert ages[i] == (lane["age"] if lane["cut"] else 0)
             steps += h
+    print("Fixed trajectories", {k: round(v, 2) for k, v in sensitivity.items()})
     print(arm, steps, direct, round(weight, 2), results, ages, substantial,
           round(sum(row["sample_s"] for row in rows), 1))
 
@@ -54,3 +58,4 @@ if __name__ == "__main__":
     coverage("streams6492")
     coverage("balanced63901")
     coverage("segment64001")
+    coverage("decay64101")
