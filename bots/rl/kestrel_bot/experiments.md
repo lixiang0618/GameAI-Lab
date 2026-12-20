@@ -1058,3 +1058,7 @@ test65901.tar SHA256 f9b2a9324146a24f5340615f19c12ef75e976f71b51fa1bd93fa8a5995a
 test66001.tar SHA256 0991f21209432ca68e2c1b5d2175511ee118fd7f928a9d0b98a3b64e7d67e77c。见 D89。terrain66101 启动状态待 SSH 恢复核验，命令参数 stream_trial 4 --extended --tether --rotate --longer --vary。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/terrain66101.log"
+
+### 2026-12-21 · 训练布局离线核验
+
+运行 python -m bots.rl.kestrel_bot.terrain_audit 覆盖 99 种布局，见 D90。terrain66101_trial.py 已通过语法检查。SSH 超时，远端训练未确认。
