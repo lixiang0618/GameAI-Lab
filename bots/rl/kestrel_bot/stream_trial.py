@@ -18,7 +18,9 @@ from .threat_trial import PIN
 START = 3323904
 
 
-def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False):
+def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False, longer=False):
+    if longer and not rotate:
+        raise ValueError("Longer run requires rotation")
     if rotate and not tether:
         raise ValueError("Rotation requires --extended --tether")
     if tether and not extended:
@@ -32,7 +34,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
     if long_segment and (mixed or balanced or width != 1):
         raise ValueError("Long segment uses one lane per update")
     horizon = 2048 if long_segment else 512
-    blocks = (40960 if extended else 10240) // horizon
+    blocks = (61440 if longer else 40960 if extended else 10240) // horizon
     if balanced and (mixed or width != 4):
         raise ValueError("Balanced experiment requires four lanes and one anchor")
     if width not in (1, 4):
@@ -46,7 +48,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
     opponents = ["step3241984.pt"]*4
     if mixed:
         opponents[1::2] = ["step1815552.pt", "step3323904.pt"]
-    dest = train.OUT/("rotate64901" if rotate else "tether64501" if tether else "extend64201" if extended else "decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
+    dest = train.OUT/("long65401" if longer else "rotate64901" if rotate else "tether64501" if tether else "extend64201" if extended else "decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
     dest.mkdir(parents=True, exist_ok=False)
     archive = dest/"league"
     archive.mkdir()
@@ -141,5 +143,6 @@ if __name__ == "__main__":
     p.add_argument("--slow-decay", action="store_true")
     p.add_argument("--extended", action="store_true")
     p.add_argument("--tether", action="store_true")
+    p.add_argument("--longer", action="store_true")
     p.add_argument("--rotate", action="store_true")
     run(**vars(p.parse_args()))
