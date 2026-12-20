@@ -36,7 +36,8 @@ details{margin-top:14px;padding:16px 26px;border-radius:14px}summary{cursor:poin
 <svg id="chart" role="img" aria-label="三个方案随训练步数的变化，移动指针查看各组数值"></svg>
 <div id="point"></div><p id="note"></p>
 </section>
-<details open><summary>两版均落后时 · 新版净增胜场</summary>双方合计动作数<br>512 步　原训练 +1　换种子 +4<br>1024 步　原训练 −3　换种子 −4<p>按兵力和总 HP 同时落后筛选。翻盘优势没有持续。</p></details>
+<details open><summary>后 40 批训练 · 先手动作占比</summary>原种子 <meter max="81920" value="44029"></meter>54% → <meter max="81920" value="58942"></meter>72%<br>换种子 <meter max="81920" value="20312"></meter>25% → <meter max="81920" value="29772"></meter>36%<p>箭头表示提高 λ 前后。训练样本不均衡，评测仍双向换手。</p></details>
+<details><summary>两版均落后时 · 新版净增胜场</summary>双方合计动作数<br>512 步　原训练 +1　换种子 +4<br>1024 步　原训练 −3　换种子 −4<p>按兵力和总 HP 同时落后筛选。翻盘优势没有持续。</p></details>
 <details><summary>训练地图 · 99 种布局离线核验</summary>总部间最短路径数量（只考虑水域）<br>原图 <meter max="2704156" value="569716"></meter>57 万<br>变体最高 <meter max="2704156" value="1715000"></meter>172 万<br>开放图 <meter max="2704156" value="2704156"></meter>270 万<p>最短距离均为 24 格。尚无地形训练评测结果。</p></details>
 <details><summary>24 个种子 · 各 288 局胜场</summary>提高 λ 前后<br>原训练 <meter max="288" value="176"></meter>160 → 176<br>换种子 <meter max="288" value="175"></meter>170 → 175<p>仅 8 个种子两组同时改善。暂停调 λ。</p></details>
 <details><summary>原训练 · 24 个评测种子</summary>固定 λ <meter max="288" value="160"></meter>160/288<br>后期提高 λ <meter max="288" value="176"></meter>176/288<p>两套训练均已核验。</p></details>

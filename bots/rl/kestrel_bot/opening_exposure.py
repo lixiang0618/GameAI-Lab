@@ -1,0 +1,47 @@
+"""Audit actual opening exposure and inherited matches in four-lane experiments."""
+from collections import Counter
+import json
+from pathlib import Path
+from random import Random
+from .training_openings import opening
+
+
+def review(arm):
+    root = Path("outputs/kestrel/ccnu") / arm / "batch2048"
+    rows = [json.loads(s) for s in (root / "metrics.jsonl").read_text().splitlines()]
+    assert len(rows) == 120
+    active = [None]*4
+    actions, starts = Counter(), Counter()
+    for j, row in enumerate(rows):
+        assert row["block"] == j and len(row["lanes"]) == 4 and row["horizon"] == 512
+        for i, lane in enumerate(row["lanes"]):
+            assert lane["continued"] == (active[i] is not None)
+            rng = Random(930000 + row.get("seed_offset", 0) + j*4 + i)
+            exposure = Counter()
+            for game in lane["completed"] + ([lane] if lane["cut"] else []):
+                if active[i] is None:
+                    seat = rng.choice((1, 2))
+                    seed = rng.randrange(100000, 900000)
+                    board = opening(seed)[0] if j >= 80 and arm.startswith("terrain") else "valley"
+                    active[i] = (seat, board, j, 0)
+                    if j >= 80:
+                        starts[board, seat] += 1
+                seat, board, start, age = active[i]
+                assert seat == game["seat"]
+                if game is not lane:
+                    assert board == game["board"]
+                size = game["age"] - age
+                assert 0 < size <= 512
+                exposure[board] += size
+                if j >= 80:
+                    actions["inherited" if start < 80 else board, seat] += size
+                active[i] = (seat, board, start, game["age"]) if game is lane else None
+            assert sum(exposure.values()) == 512 and dict(exposure) == lane["board_steps"]
+    assert sum(actions.values()) == 81920
+    print(arm, "starts", starts, "actions", actions)
+
+
+if __name__ == "__main__":
+    import sys
+    for arm in sys.argv[1:] or ("long65401", "credit65501", "base65801", "retry65801"):
+        review(arm)

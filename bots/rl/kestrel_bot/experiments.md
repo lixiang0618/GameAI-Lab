@@ -1066,3 +1066,7 @@ test66001.tar SHA256 0991f21209432ca68e2c1b5d2175511ee118fd7f928a9d0b98a3b64e7d6
 ### 2026-12-21 · 历史对局分段诊断
 
 python -m bots.rl.kestrel_bot.material_review 已核验 1152 局，详见 D91。沿用既有归档，未在本机训练。
+
+### 2026-12-21 · 四路训练席位审计
+
+python -m bots.rl.kestrel_bot.opening_exposure 已核验四个历史分支，见 D92。地形实验回收后追加参数 terrain66101 单独复查。SSH 仍超时。
