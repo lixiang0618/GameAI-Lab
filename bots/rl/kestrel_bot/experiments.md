@@ -1042,3 +1042,9 @@ VERIFIED 4 120，retry65801.tar SHA256 582404a8736a4b64f8b97ae261dac2896e7c2982b
 test65801.tar SHA256 0771942dadf94d7dae711ed03d5fe04962aa5a82c233d19390133f4d309a8616。见 D86。CCNU PID 455324 四进程冻结评测 192 局，归档编号与评测种子有意分离。调用 credit65501_review.review(65801, archive=65901)。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test65901.log"
+
+### 2026-12-21 · test65901 与 test66001
+
+test65901.tar SHA256 f9b2a9324146a24f5340615f19c12ef75e976f71b51fa1bd93fa8a5995a357e9。见 D87。CCNU PID 455482 四进程冻结评测 384 局，种子 65501–65508 和 65601–65608，完成后调用 retry65801_review.review(66001)。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test66001.log"

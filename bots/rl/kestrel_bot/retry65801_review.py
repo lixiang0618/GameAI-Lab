@@ -9,15 +9,16 @@ import math
 
 def review(first=65801):
     root = Path(f"outputs/kestrel/ccnu/test{first}")
+    seeds = (*range(65501, 65509), *range(65601, 65609)) if first == 66001 else range(first, first+8)
     boards = ("valley", "forward", "open")
     models = ("control", "credit")
-    assert len(list(root.glob("*.json"))) == 96*len(models)
-    net = [0]*8
+    assert len(list(root.glob("*.json"))) == 12*len(seeds)*len(models)
+    net = [0]*len(seeds)
     for opp in ("segment", "old"):
         pairs = []
         for model in models:
             games = []
-            for seed, board, seat in product(range(first, first+8), boards, (1, 2)):
+            for seed, board, seat in product(seeds, boards, (1, 2)):
                 g = json.loads((root / f"{board}-{seed}-{opp}-{seat}-{model}.json").read_text())
                 assert (g["board"], g["seed"], g["seat"], g["opponent"], g["model"]) == (board, seed, seat, opp, model)
                 assert g["base"] == seed*100 + boards.index(board)*10
@@ -53,7 +54,7 @@ def review(first=65801):
                 net[j//6] += (b=="win") - (a=="win")
             print(models[i], "vs credit", Counter(zip(pairs[i],pairs[1],strict=True)))
             print("net wins by seed", [sum((b=="win")-(a=="win") for a,b in zip(
-                pairs[i][j:j+6], pairs[1][j:j+6], strict=True)) for j in range(0,48,6)])
+                pairs[i][j:j+6], pairs[1][j:j+6], strict=True)) for j in range(0,len(pairs[i]),6)])
 
 
     print("credit minus control across opponents by seed", net)
