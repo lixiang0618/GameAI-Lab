@@ -898,3 +898,9 @@ decay64101.tar SHA256 f052ce5b73a73f05b30cc9d49801cb24b7abeeb842234071e84627b7a8
 pair64101.tar SHA256 9379828844a423ef9053b2c595e051ca12fbebfc8f72e65b2b7d664602d1eb7a。pair64101_review.py 核验 96 局，见 D62。CCNU PID 446093 单 CUDA 学习器 stream_trial 4 --extended，预期 VERIFIED 4 80。归档后调用 segment64001_review.coverage("extend64201")。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/extend64201.log"
+
+### 2026-12-20 · extend64201 与 pair64201
+
+extend64201.tar SHA256 b813ee74567ca2233e60e2ec1be74a4d896082350fa24ceb5d98945903e3cbe9。VERIFIED 4 80，extend64201_review.py 核验历史、奖励和分段手位，见 D63。CCNU PID 446539 已打印 CHECKPOINTS_VERIFIED，四进程冻结评测 192 局，完成标记 PAIR_COMPLETE。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/pair64201.log"
