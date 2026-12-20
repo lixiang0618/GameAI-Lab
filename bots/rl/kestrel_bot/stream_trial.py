@@ -11,14 +11,16 @@ import multiprocessing as mp
 from time import perf_counter
 import torch
 from . import train
-from .speed_trial import ROOT, init, sample, unpack
+from .speed_trial import ROOT, init, sample, unpack, ROTATION
 from .duel import load
 from .threat_trial import PIN
 
 START = 3323904
 
 
-def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False):
+def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False):
+    if rotate and not tether:
+        raise ValueError("Rotation requires --extended --tether")
     if tether and not extended:
         raise ValueError("Frozen reference requires --extended")
     anchor = None
@@ -44,7 +46,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
     opponents = ["step3241984.pt"]*4
     if mixed:
         opponents[1::2] = ["step1815552.pt", "step3323904.pt"]
-    dest = train.OUT/("tether64501" if tether else "extend64201" if extended else "decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
+    dest = train.OUT/("rotate64901" if rotate else "tether64501" if tether else "extend64201" if extended else "decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
     dest.mkdir(parents=True, exist_ok=False)
     archive = dest/"league"
     archive.mkdir()
@@ -68,7 +70,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                 train.check()
                 start = perf_counter()
                 weights = pickle.dumps({k:v.cpu() for k,v in net.state_dict().items()})
-                jobs = [workers[i].submit(sample, i, block, weights, 1+i%2 if balanced else None, horizon, lam) for i in range(first,first+width)]
+                jobs = [workers[i].submit(sample, i, block, weights, 1+i%2 if balanced else None, horizon, lam, rotate) for i in range(first,first+width)]
                 payloads = [f.result() for f in jobs]
                 batch, digest = unpack(payloads)
                 stats = [pickle.loads(p)[1] for p in payloads]
@@ -77,7 +79,9 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                         raise ValueError("Seat drift")
                     ages[i] += horizon - sum(g["age"] for g in r["completed"])
                     if (ages[i] != (r["age"] if r["cut"] else 0)
-                            or r["version"] != opponents[i] or r["gae_lambda"] != lam
+                            or any(x["version"] not in (ROTATION if rotate and block >= 20 else (opponents[i],))
+                                   for x in [r, *r["completed"]])
+                            or r["gae_lambda"] != lam
                             or r["reward_nonzero"] != len(r["completed"])):
                         raise ValueError("Invalid trajectory")
                 mid = perf_counter()
@@ -137,4 +141,5 @@ if __name__ == "__main__":
     p.add_argument("--slow-decay", action="store_true")
     p.add_argument("--extended", action="store_true")
     p.add_argument("--tether", action="store_true")
+    p.add_argument("--rotate", action="store_true")
     run(**vars(p.parse_args()))

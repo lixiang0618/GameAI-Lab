@@ -10,14 +10,14 @@ def coverage(arm):
     root = Path("outputs/kestrel/ccnu") / arm / "batch2048"
     rows = list(map(json.loads, (root / "metrics.jsonl").read_text().splitlines()))
     hashes = json.loads((root / "audit.json").read_text())
-    count = 80 if arm in ("extend64201", "tether64501") else 20
+    count = 80 if arm in ("extend64201", "tether64501", "rotate64901") else 20
     assert len(rows) == len(hashes) == count
     if count == 80:
         old = root.parents[1] / "streams6492" / "batch2048"
         baseline = list(map(json.loads, (old / "metrics.jsonl").read_text().splitlines()))
         print("Matching prefix digests", sum(a["digest"] == b["digest"]
               for a, b in zip(rows[:20], baseline, strict=True)))
-        if arm == "tether64501":
+        if arm in ("tether64501", "rotate64901"):
             assert all(r["anchor_kl"] is None for r in rows[:20])
             assert all(math.isfinite(r["anchor_kl"]) and r["anchor_kl"] > 0 for r in rows[20:])
             assert all(a["digest"] == b["digest"] for a, b in zip(rows[:20], baseline, strict=True))
@@ -32,6 +32,11 @@ def coverage(arm):
     assert (root / "latest.pt").read_bytes() == (root / f"step{3323904+count*2048}.pt").read_bytes()
     lam = .999 if arm == "decay64101" else .995
     sensitivity = {x: 0.0 for x in (.995, .999)}
+    pool = ("step3241984.pt", "extend64201/batch2048/step3364864.pt",
+            "extend64201/batch2048/step3487744.pt", "tether64501/batch2048/step3487744.pt")
+    cursors = list(range(4))
+    current = [None]*4
+    exposure = Counter()
     ages = [0]*4
     steps = direct = weight = substantial = 0
     results = Counter()
@@ -48,7 +53,24 @@ def coverage(arm):
             assert lane["continued"] == bool(ages[i])
             assert lane["reward_mode"] == "control_v1" and lane["gae_lambda"] == lam
             assert lane["continuation_limit"] == 8192
-            assert all(g["version"] == "step3241984.pt" for g in [lane, *lane["completed"]])
+            if arm == "rotate64901":
+                remaining_steps = h
+                for game in lane["completed"] + ([lane] if lane["cut"] else []):
+                    if current[i] is None:
+                        current[i] = pool[0] if j < 20 else pool[cursors[i]]
+                        if j >= 20:
+                            cursors[i] = (cursors[i]+1)%4
+                    assert game["version"] == current[i]
+                    size = game["age"] - (ages[i] if remaining_steps == h else 0)
+                    assert 0 < size <= remaining_steps
+                    if j >= 20:
+                        exposure[current[i]] += size
+                    remaining_steps -= size
+                    if game is not lane:
+                        current[i] = None
+                assert remaining_steps == 0
+            else:
+                assert all(g["version"] == "step3241984.pt" for g in [lane, *lane["completed"]])
             assert len(lane["completed"]) == lane["reward_nonzero"]
             assert lane["reward_sum"] == sum({"win":2,"loss":-2,"draw":-1,"open":-1}[g["result"]]
                                              for g in lane["completed"])
@@ -67,6 +89,9 @@ def coverage(arm):
             ages[i] += remaining
             assert ages[i] == (lane["age"] if lane["cut"] else 0)
             steps += h
+    if arm == "rotate64901":
+        assert sum(exposure.values()) == 60*2048
+        print("Post-anchor decisions", exposure)
     print("Fixed trajectories", {k: round(v, 2) for k, v in sensitivity.items()})
     print(arm, steps, direct, round(weight, 2), results, ages, substantial,
           round(sum(row["sample_s"] for row in rows), 1))

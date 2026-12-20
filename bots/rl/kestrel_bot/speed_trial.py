@@ -15,9 +15,27 @@ ROOT = "defense6412/control_v1/"
 N = 4
 
 
+ROTATION = ("step3241984.pt", "extend64201/batch2048/step3364864.pt",
+            "extend64201/batch2048/step3487744.pt", "tether64501/batch2048/step3487744.pt")
+
+
 class Lane:
+    pool = None
+
+    def activate(self, index):
+        self.pool = [self.enemy]
+        for path in ROTATION[1:]:
+            net, _ = load(path)
+            net.version = path
+            self.pool.append(net)
+        self.cursor = index
+
     def choose(self, rng):
-        return "self", self.enemy, "anchor"
+        if self.pool is None:
+            return "self", self.enemy, "anchor"
+        enemy = self.pool[self.cursor]
+        self.cursor = (self.cursor+1) % len(self.pool)
+        return "self", enemy, "anchor"
 
 
 def init(opponent="step3241984.pt"):
@@ -30,9 +48,11 @@ def init(opponent="step3241984.pt"):
     carry = {}
 
 
-def sample(index, block, weights, fixed_seat=None, horizon=512, lam=.995):
+def sample(index, block, weights, fixed_seat=None, horizon=512, lam=.995, rotate=False):
     if block == 0:
         carry.clear()
+    if rotate and block == 20:
+        lane.activate(index)
     seed = 810000 + block*N + index
     random.seed(seed)
     train.np.random.seed(seed)
