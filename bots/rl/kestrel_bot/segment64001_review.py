@@ -10,8 +10,21 @@ def coverage(arm):
     root = Path("outputs/kestrel/ccnu") / arm / "batch2048"
     rows = list(map(json.loads, (root / "metrics.jsonl").read_text().splitlines()))
     hashes = json.loads((root / "audit.json").read_text())
-    assert len(rows) == len(hashes) == 20
-    assert (root / "latest.pt").read_bytes() == (root / "step3364864.pt").read_bytes()
+    count = 80 if arm == "extend64201" else 20
+    assert len(rows) == len(hashes) == count
+    if count == 80:
+        old = root.parents[1] / "streams6492" / "batch2048"
+        baseline = list(map(json.loads, (old / "metrics.jsonl").read_text().splitlines()))
+        print("Matching prefix digests", sum(a["digest"] == b["digest"]
+              for a, b in zip(rows[:20], baseline, strict=True)))
+        for j in range(20, 81, 20):
+            step = 3323904 + j*2048
+            assert (root / f"step{step}.pt").stat().st_size > 0
+            assert json.loads((root / f"audit{step}.json").read_text()) == {
+                name: hashes[name] for name in (f"step{r['steps']}.pt" for r in rows[:j])}
+            print(j, Counter(g["result"] for r in rows[j-20:j]
+                             for lane in r["lanes"] for g in lane["completed"]))
+    assert (root / "latest.pt").read_bytes() == (root / f"step{3323904+count*2048}.pt").read_bytes()
     lam = .999 if arm == "decay64101" else .995
     sensitivity = {x: 0.0 for x in (.995, .999)}
     ages = [0]*4

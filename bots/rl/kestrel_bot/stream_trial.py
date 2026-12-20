@@ -17,14 +17,16 @@ from .threat_trial import PIN
 START = 3323904
 
 
-def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False):
+def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False):
+    if extended and (width != 4 or mixed or balanced or long_segment or slow_decay):
+        raise ValueError("Extended control requires four original streams")
     if slow_decay and (long_segment or mixed or balanced or width != 4):
         raise ValueError("Decay experiment requires the original four streams")
     lam = .999 if slow_decay else .995
     if long_segment and (mixed or balanced or width != 1):
         raise ValueError("Long segment uses one lane per update")
     horizon = 2048 if long_segment else 512
-    blocks = 10240 // horizon
+    blocks = (40960 if extended else 10240) // horizon
     if balanced and (mixed or width != 4):
         raise ValueError("Balanced experiment requires four lanes and one anchor")
     if width not in (1, 4):
@@ -38,7 +40,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
     opponents = ["step3241984.pt"]*4
     if mixed:
         opponents[1::2] = ["step1815552.pt", "step3323904.pt"]
-    dest = train.OUT/("decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
+    dest = train.OUT/("extend64201" if extended else "decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
     dest.mkdir(parents=True, exist_ok=False)
     archive = dest/"league"
     archive.mkdir()
@@ -93,6 +95,9 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                                 optimizer_updates=(steps-START)//(horizon*width), block=block)
                     torch.save(full, dest/"latest.tmp")
                     os.replace(dest/"latest.tmp",dest/"latest.pt")
+                    if extended and (block+1) % 20 == 0:
+                        (dest/f"step{steps}.pt").write_bytes((dest/"latest.pt").read_bytes())
+                        (dest/f"audit{steps}.json").write_text(json.dumps(hashes))
                 row = dict(steps=steps, horizon=horizon, width=width, first=first, block=block, loss=loss,
                            device=str(next(net.parameters()).device), digest=digest, lanes=stats,
                            sample_s=mid-start, update_s=end-mid, save_s=perf_counter()-end)
@@ -100,12 +105,13 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                     print(json.dumps(row, allow_nan=False), file=f)
                 print("UPDATE", width, steps, row["device"], loss, flush=True)
                 del batch,payloads,jobs
-    if steps != 3364864 or len(hashes) != blocks*4//width:
+    if steps != START + blocks*4*horizon or len(hashes) != blocks*4//width:
         raise ValueError("Incomplete stream trial")
     for name, digest in hashes.items():
         if hashlib.sha256((archive/name).read_bytes()).hexdigest() != digest:
             raise ValueError(name)
-    (dest/f"step{steps}.pt").write_bytes((dest/"latest.pt").read_bytes())
+    if not extended:
+        (dest/f"step{steps}.pt").write_bytes((dest/"latest.pt").read_bytes())
     (dest/"audit.json").write_text(json.dumps(hashes))
     print("VERIFIED",width,len(hashes),flush=True)
 
@@ -118,4 +124,5 @@ if __name__ == "__main__":
     p.add_argument("--balanced", action="store_true")
     p.add_argument("--long-segment", action="store_true")
     p.add_argument("--slow-decay", action="store_true")
+    p.add_argument("--extended", action="store_true")
     run(**vars(p.parse_args()))

@@ -36,7 +36,8 @@ details{margin-top:14px;padding:16px 26px;border-radius:14px}summary{cursor:poin
 <svg id="chart" role="img" aria-label="三个方案随训练步数的变化，移动指针查看各组数值"></svg>
 <div id="point"></div><p id="note"></p>
 </section>
-<details open><summary>终局项系数之和 · 固定新版轨迹</summary>λ 0.995 <meter max="2505" value="1121.83"></meter> 1122<br>λ 0.999 <meter max="2505" value="2073.95"></meter> 2074<p>40960 步中 2505 步直接包含终局项。系数只衡量衰减，棋力另用 96 局评测。</p></details>
+<details open><summary>对强旧版 · 每版 48 局</summary>λ 0.995 <meter max="48" value="24"></meter> 24 胜 24 负<br>λ 0.999 <meter max="48" value="23"></meter> 23 胜 25 负<p>未观察到优势。保留原参数，延长至 80 批，检查稀疏终局样本是否足够。</p></details>
+<details><summary>终局项系数之和 · 固定新版轨迹</summary>λ 0.995 <meter max="2505" value="1121.83"></meter> 1122<br>λ 0.999 <meter max="2505" value="2073.95"></meter> 2074<p>40960 步中 2505 步直接包含终局项。系数只衡量衰减，棋力另用 96 局评测。</p></details>
 <details><summary>对强旧版 · 每版 48 局</summary>512 步片段 <meter max="48" value="27"></meter> 27 胜 21 负<br>2048 步片段 <meter max="48" value="25"></meter> 25 胜 23 负<p>长片段采样耗时约两倍，未显示胜率优势。新实验保留 512 步，减慢优势估计的衰减。</p></details>
 <details><summary>终局奖励直接覆盖 · 40960 步</summary>512 步片段 <meter max="40960" value="2612"></meter> 6.4%<br>2048 步片段 <meter max="40960" value="8554"></meter> 20.9%<p>计入距离衰减，系数至少 0.1 的动作仅从 2538 增至 2761。棋力待评测。</p></details>
 <details><summary>对强旧版 · 48 局换手</summary>原版 <meter max="48" value="26"></meter> 26 胜 22 负<br>均衡版 <meter max="48" value="20"></meter> 20 胜 28 负<p>后手各赢 14 局，先手从 12 胜降至 6 胜。暂不采用均衡版。</p></details>
