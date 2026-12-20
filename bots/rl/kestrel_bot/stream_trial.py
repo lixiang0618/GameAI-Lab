@@ -17,7 +17,9 @@ from .threat_trial import PIN
 START = 3323904
 
 
-def run(width, mixed=False):
+def run(width, mixed=False, balanced=False):
+    if balanced and (mixed or width != 4):
+        raise ValueError("Balanced experiment requires four lanes and one anchor")
     if width not in (1, 4):
         raise ValueError(width)
     os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
@@ -29,7 +31,7 @@ def run(width, mixed=False):
     opponents = ["step3241984.pt"]*4
     if mixed:
         opponents[1::2] = ["step1815552.pt", "step3323904.pt"]
-    dest = train.OUT/("mixed6492" if mixed else "streams6492")/f"batch{512*width}"
+    dest = train.OUT/("balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{512*width}"
     dest.mkdir(parents=True, exist_ok=False)
     archive = dest/"league"
     archive.mkdir()
@@ -53,11 +55,13 @@ def run(width, mixed=False):
                 train.check()
                 start = perf_counter()
                 weights = pickle.dumps({k:v.cpu() for k,v in net.state_dict().items()})
-                jobs = [workers[i].submit(sample, i, block, weights) for i in range(first,first+width)]
+                jobs = [workers[i].submit(sample, i, block, weights, 1+i%2 if balanced else None) for i in range(first,first+width)]
                 payloads = [f.result() for f in jobs]
                 batch, digest = unpack(payloads)
                 stats = [pickle.loads(p)[1] for p in payloads]
                 for i,r in enumerate(stats, first):
+                    if balanced and any(x["seat"] != 1+i%2 for x in [r, *r["completed"]]):
+                        raise ValueError("Seat drift")
                     ages[i] += 512 - sum(g["age"] for g in r["completed"])
                     if (ages[i] != (r["age"] if r["cut"] else 0)
                             or r["version"] != opponents[i] or r["gae_lambda"] != .995
@@ -104,4 +108,5 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("width", type=int, choices=[1,4])
     p.add_argument("--mixed", action="store_true")
+    p.add_argument("--balanced", action="store_true")
     run(**vars(p.parse_args()))

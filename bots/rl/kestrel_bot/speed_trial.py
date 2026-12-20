@@ -30,7 +30,7 @@ def init(opponent="step3241984.pt"):
     carry = {}
 
 
-def sample(index, block, weights):
+def sample(index, block, weights, fixed_seat=None):
     if block == 0:
         carry.clear()
     seed = 810000 + block*N + index
@@ -40,7 +40,7 @@ def sample(index, block, weights):
     policy.load_state_dict(pickle.loads(weights))
     batch, stats = train.collect(policy, None, seed, 512, carry, lam=.995,
         long_duels=True, league=lane, finish_reward_v1=True,
-        shaper=Shaper("control_v1", None))
+        shaper=Shaper("control_v1", None), fixed_seat=fixed_seat)
     states, *rest = batch
     boards, info, edges = zip(*states)
     # Pack contiguous buffers instead of transferring thousands of tensor handles.

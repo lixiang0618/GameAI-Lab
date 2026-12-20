@@ -143,7 +143,7 @@ def position_stats(g,seat):
 
 
 def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=False,league=None,
-            finish_reward_v1=False,shaper=None,mirror_transform=None):
+            finish_reward_v1=False,shaper=None,mirror_transform=None,fixed_seat=None):
     if shaper is not None and not finish_reward_v1:
         raise ValueError("Shaping requires the undiscounted finish objective")
     phi=potential if shaper is None else shaper
@@ -181,6 +181,10 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
             age=0
             snapshot=frozen
             seat=rng.choice((1,2))
+            if fixed_seat is not None:
+                if fixed_seat not in (1,2):
+                    raise ValueError(fixed_seat)
+                seat=fixed_seat
             if league is None:
                 name=rng.choice(pool)
             else:
