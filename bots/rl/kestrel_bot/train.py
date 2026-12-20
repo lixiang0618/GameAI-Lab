@@ -249,7 +249,7 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
         position=position_stats(g,seat),seat=seat,group=group,version=getattr(snapshot,"version",name),board_steps=dict(boards),continuation_limit=limit,practice_pending=due,completed=completed,gae_lambda=lam,outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not ends[-1]),continued=continued,retained=retained,age=age)
 
 
-def optimize(net,opt,batch):
+def optimize(net,opt,batch,*,anchor=None,kl_log=None):
     states,acts,old,adv,returns=batch
     device=next(net.parameters()).device
     acts,old,adv,returns=(x.to(device) for x in (acts,old,adv,returns))
@@ -263,6 +263,14 @@ def optimize(net,opt,batch):
             actor=-torch.minimum(ratio*adv[ids],ratio.clamp(.8,1.2)*adv[ids]).mean()
             critic=(v-returns[ids]).square().mean()
             loss=actor+.5*critic-.01*dist.entropy().mean()
+            if anchor is not None:
+                with torch.no_grad():
+                    ref,_=anchor(subset)
+                mask=ref.logits.isneginf()
+                delta=ref.logits.masked_fill(mask,0.)-dist.logits.masked_fill(mask,0.)
+                penalty=(ref.probs*delta).sum(-1).mean()
+                loss=loss+.1*penalty
+                kl_log.append(penalty.detach())
             opt.zero_grad()
             loss.backward()
             torch.nn.utils.clip_grad_norm_(net.parameters(),.5,error_if_nonfinite=True)

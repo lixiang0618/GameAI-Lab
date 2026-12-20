@@ -1,5 +1,6 @@
 """Equal exposure, four persistent streams. Compare update after each vs all streams."""
 import os
+from copy import deepcopy
 import json
 import pickle
 import math
@@ -17,7 +18,10 @@ from .threat_trial import PIN
 START = 3323904
 
 
-def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False):
+def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False):
+    if tether and not extended:
+        raise ValueError("Frozen reference requires --extended")
+    anchor = None
     if extended and (width != 4 or mixed or balanced or long_segment or slow_decay):
         raise ValueError("Extended control requires four original streams")
     if slow_decay and (long_segment or mixed or balanced or width != 4):
@@ -40,7 +44,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
     opponents = ["step3241984.pt"]*4
     if mixed:
         opponents[1::2] = ["step1815552.pt", "step3323904.pt"]
-    dest = train.OUT/("extend64201" if extended else "decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
+    dest = train.OUT/("tether64501" if tether else "extend64201" if extended else "decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
     dest.mkdir(parents=True, exist_ok=False)
     archive = dest/"league"
     archive.mkdir()
@@ -78,7 +82,12 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                         raise ValueError("Invalid trajectory")
                 mid = perf_counter()
                 torch.manual_seed(71300+(steps-START)//512)
-                loss = train.optimize(net, opt, batch)
+                if tether and block == 20:
+                    anchor = deepcopy(net).eval().requires_grad_(False)
+                kl_log = []
+                loss = train.optimize(net, opt, batch, anchor=anchor, kl_log=kl_log)
+                if anchor is not None and len(kl_log) != 192:
+                    raise ValueError("Missing KL updates")
                 torch.cuda.synchronize()
                 end = perf_counter()
                 if not math.isfinite(loss):
@@ -101,6 +110,8 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                 row = dict(steps=steps, horizon=horizon, width=width, first=first, block=block, loss=loss,
                            device=str(next(net.parameters()).device), digest=digest, lanes=stats,
                            sample_s=mid-start, update_s=end-mid, save_s=perf_counter()-end)
+                if tether:
+                    row["anchor_kl"] = torch.stack(kl_log).mean().item() if kl_log else None
                 with (dest/"metrics.jsonl").open("a") as f:
                     print(json.dumps(row, allow_nan=False), file=f)
                 print("UPDATE", width, steps, row["device"], loss, flush=True)
@@ -125,4 +136,5 @@ if __name__ == "__main__":
     p.add_argument("--long-segment", action="store_true")
     p.add_argument("--slow-decay", action="store_true")
     p.add_argument("--extended", action="store_true")
+    p.add_argument("--tether", action="store_true")
     run(**vars(p.parse_args()))

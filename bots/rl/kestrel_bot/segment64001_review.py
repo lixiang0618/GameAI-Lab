@@ -10,13 +10,18 @@ def coverage(arm):
     root = Path("outputs/kestrel/ccnu") / arm / "batch2048"
     rows = list(map(json.loads, (root / "metrics.jsonl").read_text().splitlines()))
     hashes = json.loads((root / "audit.json").read_text())
-    count = 80 if arm == "extend64201" else 20
+    count = 80 if arm in ("extend64201", "tether64501") else 20
     assert len(rows) == len(hashes) == count
     if count == 80:
         old = root.parents[1] / "streams6492" / "batch2048"
         baseline = list(map(json.loads, (old / "metrics.jsonl").read_text().splitlines()))
         print("Matching prefix digests", sum(a["digest"] == b["digest"]
               for a, b in zip(rows[:20], baseline, strict=True)))
+        if arm == "tether64501":
+            assert all(r["anchor_kl"] is None for r in rows[:20])
+            assert all(math.isfinite(r["anchor_kl"]) and r["anchor_kl"] >= -1e-5 for r in rows[20:])
+            assert all(a["digest"] == b["digest"] for a, b in zip(rows[:20], baseline, strict=True))
+            print("KL by block", [sum(r["anchor_kl"] for r in rows[j:j+20])/20 for j in (20,40,60)])
         for j in range(20, 81, 20):
             step = 3323904 + j*2048
             assert (root / f"step{step}.pt").stat().st_size > 0
