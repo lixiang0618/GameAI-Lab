@@ -1,42 +1,54 @@
-"""Audit matched historical duels. Prefix estimates use both players' action counts."""
+"""Validate paired frozen-policy matches and separate budget effects."""
 from collections import Counter
 from itertools import product
-from statistics import median
-from pathlib import Path
 import json
+from pathlib import Path
 
 
-def review(first=63501):
+def review(first):
     root = Path(f"outputs/kestrel/ccnu/history{first}")
+    arms = ("streams6492", "mixed6492")
     boards = ("valley", "forward", "open")
-    assert len(list(root.glob("*.json"))) == 96
-    for ref, step in (("champion", 1815552), ("old", 3241984)):
-        games = []
-        for board, seed, seat in product(boards, range(first, first+8), (1, 2)):
-            p = root / f"{board}-{seed}-{seat}-{ref}.json"
-            g = json.loads(p.read_text())
-            assert (g["board"], g["seed"], g["seat"], g["ref"]) == (board, seed, seat, ref)
-            assert g["base"] == seed*100 + boards.index(board)*10 + seat*2
-            assert g["paths"][ref] == f"control_v1/step{step}.pt"
-            assert g["paths"]["streams"] == "streams6492/batch2048/step3364864.pt"
-            assert max(g["moves"]) <= 16384 and g["round"] == g["position"]["rounds"] + 1
-            games.append(g)
-        print(ref, Counter((g["result"], g["reason"]) for g in games),
-              "attacks on HQ", sum(bool(g["hq_turns"]) for g in games))
-        for cap in (4096, 8192, 16384):
-            print(cap, Counter(g["result"] if max(g["moves"]) <= cap else "open" for g in games))
-        print(200, Counter(g["result"] if g["round"] <= 200 else "open" for g in games))
-        for k in ("board", "seat"):
-            print(Counter((g[k], g["result"]) for g in games))
-        late = [g for g in games if max(g["moves"]) > 4096]
-        print("late", Counter(g["result"] for g in late))
-        for result in sorted({g["result"] for g in late}):
-            group = [g for g in late if g["result"] == result]
-            frames = [max((t for t in g["trace"] if max(t["moves"]) <= 4096),
-                          key=lambda t: sum(t["moves"])) for g in group]
-            print(result, "median rounds", median(g["round"] for g in group),
-                  "pre-cap median leads", *(median(t[k][0]-t[k][1] for t in frames) for k in ("units", "hp")))
+    refs = (1815552, 3241984)
+    expected = set(product(arms, boards, refs, range(first, first + 4), (1, 2)))
+    games = {}
+    files = list(root.rglob("duel-*.json"))
+    if len(files) != 12:
+        raise ValueError("Incomplete report set")
+    for path in files:
+        r = json.loads(path.read_text(encoding="utf8"))
+        arm = path.parent.parent.name
+        ref = int(path.name.split("-")[2])
+        meta = dict(candidate=f"{arm}/batch2048/step3364864.pt",
+                    reference=f"control_v1/step{ref}.pt", first=first, pairs=4,
+                    limit=8192, round_limit=None)
+        if any(r[k] != v for k, v in meta.items()) or len(r["games"]) != 8:
+            raise ValueError(path)
+        for g in r["games"]:
+            key = arm, r["board"], ref, g["seed"], g["seat"]
+            if key in games or max(g["moves"]) > 8192:
+                raise ValueError(key)
+            games[key] = g
+    if games.keys() != expected:
+        raise ValueError("Unpaired schedule")
+    print("paired vs 3241984", Counter(
+        tuple(games[a, b, 3241984, s, p]["result"] for a in arms)
+        for b, s, p in product(boards, range(first, first + 4), (1, 2))))
+    print("at boundary", Counter(g["position"]["rounds"] for g in games.values()
+                                 if g["position"]["rounds"] == 200))
+    for i in (0, 1, 2, 4):
+        print(Counter((k[i], g["result"]) for k, g in games.items()))
+    print(Counter((k[0], k[2], g["result"]) for k, g in games.items()))
+    for label, condition in [("4096", lambda g: max(g["moves"]) <= 4096),
+                             ("200", lambda g: g["position"]["rounds"] < 200),
+                             ("8192", lambda g: True)]:
+        print(label, Counter(g["result"] if condition(g) else "pending"
+                             for g in games.values()))
+    print(Counter((g["result"], g["reason"]) for g in games.values()))
+    for k, g in games.items():
+        if g["result"] != "win":
+            print(k, g["result"], g["position"])
 
 
 if __name__ == "__main__":
-    review()
+    review(61701)
