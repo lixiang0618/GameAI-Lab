@@ -826,3 +826,9 @@ mixed63301.tar SHA256 363c950705dda74964e46120294b4170ffc10df0f216303c1da7d34157
 blend63401.tar SHA256 6d57caeae0bdb0a376b59d1120bd82e528b6127e1a5c2b4d531c73bfc053a5cf。python bots/rl/kestrel_bot/blend_review.py 核验三组各 48 局。融合未超过 streams，见 D50。CCNU PID 443131 四进程已启动 96 局历史对照。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/history63501.log"
+
+### 2026-12-20 · history63501 与 history63601
+
+history63501.tar SHA256 c3af2f7d8286cf33cfa4b3ca69e918a60ebccc4eb2b04d588f1105a22d2f0cd8。python bots/rl/kestrel_bot/history_review.py 验证 96 局，早期冠军 48 胜，强旧版 25 胜 23 负，见 D51。CCNU PID 443289 四进程已启动 history_trial --paired，96 局冻结对照。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/history63601.log"
