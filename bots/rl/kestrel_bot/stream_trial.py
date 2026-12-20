@@ -18,7 +18,9 @@ from .threat_trial import PIN
 START = 3323904
 
 
-def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False, longer=False):
+def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False, longer=False, late_lambda=False):
+    if late_lambda and not longer:
+        raise ValueError("Late lambda requires --longer")
     if longer and not rotate:
         raise ValueError("Longer run requires rotation")
     if rotate and not tether:
@@ -48,7 +50,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
     opponents = ["step3241984.pt"]*4
     if mixed:
         opponents[1::2] = ["step1815552.pt", "step3323904.pt"]
-    dest = train.OUT/("long65401" if longer else "rotate64901" if rotate else "tether64501" if tether else "extend64201" if extended else "decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
+    dest = train.OUT/("credit65501" if late_lambda else "long65401" if longer else "rotate64901" if rotate else "tether64501" if tether else "extend64201" if extended else "decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
     dest.mkdir(parents=True, exist_ok=False)
     archive = dest/"league"
     archive.mkdir()
@@ -68,6 +70,8 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
             if f.result() != 1:
                 raise RuntimeError("Unexpected CPU threads")
         for block in range(blocks):
+            if late_lambda and block == 80:
+                lam = .999
             for first in range(0,4,width):
                 train.check()
                 start = perf_counter()
@@ -143,6 +147,7 @@ if __name__ == "__main__":
     p.add_argument("--slow-decay", action="store_true")
     p.add_argument("--extended", action="store_true")
     p.add_argument("--tether", action="store_true")
+    p.add_argument("--late-lambda", action="store_true")
     p.add_argument("--longer", action="store_true")
     p.add_argument("--rotate", action="store_true")
     run(**vars(p.parse_args()))

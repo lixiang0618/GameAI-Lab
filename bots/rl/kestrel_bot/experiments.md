@@ -994,3 +994,9 @@ test65301.tar SHA256 df8e3cd34dc7de82dcabe4a6357c183485b7cf01eed5f2f3d9a2676022a
 VERIFIED 4 120，long65401.tar SHA256 f12fb4ef5ae06b2471732a7aabdaa00837b5d6608d06cf1b460c8b3b1652981f。审计见 D78。CCNU PID 453080 四进程冻结评测 192 局，种子 65401–65408，early / late 对 old / segment。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test65401.log"
+
+### 2026-12-21 · test65401 与 credit65501
+
+test65401.tar SHA256 32994965c9e992ea91ce77a8446910ced0de336ddeee805e798e33ed2aeb8506。192 局见 D79。CCNU PID 453386，stream_trial 4 --extended --tether --rotate --longer --late-lambda，目标 VERIFIED 4 120。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/credit65501.log"
