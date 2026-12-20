@@ -862,3 +862,9 @@ seat63801.tar SHA256 d2bc15c4b1eabca4ff51d7313e5185e073c74284d5e1494002c2ac51aeb
 flag63801.tar SHA256 361f9b3ed2a56bbc0c9423d7ce58c80a3b4619d810ac99ed2fd26889050687ce。self63801_review.review("flag63801") 及 flag63801_review.py 核验 96 局，见 D56。CCNU PID 444272 低优先级 stream_trial 4 --balanced，已观察 cuda:0 更新。对照 streams6492/batch2048，独立保存每批模型。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/balanced63901.log"
+
+### 2026-12-20 · balanced63901 归档与 pair63901
+
+balanced63901.tar SHA256 d43a2e8c13599cc6f0b133ec6a7de8451f928bcbd950fdeb22db4a556d6fbe49。VERIFIED 4 20，python bots/rl/kestrel_bot/balanced63901_review.py 验证两版各 40960 步与完整历史，见 D57。CCNU PID 444706 四进程开始 96 局冻结对照，完成标记 PAIR_COMPLETE。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/pair63901.log"
