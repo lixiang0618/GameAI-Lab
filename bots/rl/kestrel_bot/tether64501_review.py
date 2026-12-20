@@ -48,3 +48,18 @@ def review(first=64501):
 
 if __name__ == "__main__":
     review()
+
+def pooled():
+    """Use only matched arms available in both development runs."""
+    for opp in ("B", "old"):
+        outcomes = Counter()
+        for first in (64501, 64601):
+            folder = Path(f"outputs/kestrel/ccnu/test{first}")
+            paths = sorted(folder.glob(f"*-{opp}-*-control.json"))
+            assert len(paths) == 48
+            for p in paths:
+                a, b = [json.loads(p.with_name(p.name.replace("control", m)).read_text())
+                        for m in ("control", "tether")]
+                assert all(a[k] == b[k] for k in ("seed", "board", "seat", "base", "opponent"))
+                outcomes[a["result"], b["result"]] += 1
+        print(opp, outcomes)
