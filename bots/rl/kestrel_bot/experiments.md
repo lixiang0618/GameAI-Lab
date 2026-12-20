@@ -910,3 +910,9 @@ extend64201.tar SHA256 b813ee74567ca2233e60e2ec1be74a4d896082350fa24ceb5d9894590
 pair64201.tar SHA256 c541bae4ecca159d6c6d1c030274b3577913ff47ea663ab7ee4c3941e79fedb5。pair64201_review.py 核验 192 局，见 D64。CCNU PID 446710 四进程冻结评测四种脚本共 192 局，完成标记 TRANSFER_COMPLETE。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/transfer64301.log"
+
+### 2026-12-20 · transfer64301 与 transfer64401
+
+transfer64301.tar SHA256 bddbfb83f98f10ce17794eea4bb121eb49b0444d47dda9d679294682f1a6da70。transfer64301_review.py 核验 192 局，见 D65。CCNU PID 446866 四进程冻结复验 192 局，完成后调用 transfer64301_review.review(64401)。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/transfer64401.log"

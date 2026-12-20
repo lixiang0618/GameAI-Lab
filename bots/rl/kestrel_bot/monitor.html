@@ -36,7 +36,8 @@ details{margin-top:14px;padding:16px 26px;border-radius:14px}summary{cursor:poin
 <svg id="chart" role="img" aria-label="三个方案随训练步数的变化，移动指针查看各组数值"></svg>
 <div id="point"></div><p id="note"></p>
 </section>
-<details open><summary>冻结评测 · 对强旧版各 48 局</summary>20 批 <meter max="48" value="27"></meter> 27 胜<br>40 批 <meter max="48" value="24"></meter> 24 胜<br>60 批 <meter max="48" value="25"></meter> 25 胜<br>80 批 <meter max="48" value="28"></meter> 28 胜<p>末版多赢 1 局。训练末段的下滑未在这组评测中重现。</p></details>
+<details open><summary>脚本对战 · 第 20 → 80 批胜局（各 24 局）</summary>Advanced <meter max="24" value="24"></meter> 24 → 24<br>Master <meter max="24" value="24"></meter> 24 → 24<br>K <meter max="24" value="22"></meter> 24 → 22<br>B <meter max="24" value="17"></meter> 22 → 17<p>末版 6 次在总血量领先时丢掉总部。新种子复验中。</p></details>
+<details><summary>冻结评测 · 对强旧版各 48 局</summary>20 批 <meter max="48" value="27"></meter> 27 胜<br>40 批 <meter max="48" value="24"></meter> 24 胜<br>60 批 <meter max="48" value="25"></meter> 25 胜<br>80 批 <meter max="48" value="28"></meter> 28 胜<p>末版多赢 1 局。训练末段的下滑未在这组评测中重现。</p></details>
 <details><summary>延长训练 · 每 20 批的胜 / 负 / 超时</summary>1–20 <meter max="10" value="3"></meter> 3 / 7 / 0<br>21–40 <meter max="8" value="6"></meter> 6 / 2 / 0<br>41–60 <meter max="11" value="7"></meter> 7 / 3 / 1<br>61–80 <meter max="12" value="3"></meter> 3 / 9 / 0<p>仅训练数据。冻结评测另列。</p></details>
 <details><summary>对强旧版 · 每版 48 局</summary>λ 0.995 <meter max="48" value="24"></meter> 24 胜 24 负<br>λ 0.999 <meter max="48" value="23"></meter> 23 胜 25 负<p>未观察到优势。保留原参数，延长至 80 批，检查稀疏终局样本是否足够。</p></details>
 <details><summary>终局项系数之和 · 固定新版轨迹</summary>λ 0.995 <meter max="2505" value="1121.83"></meter> 1122<br>λ 0.999 <meter max="2505" value="2073.95"></meter> 2074<p>40960 步中 2505 步直接包含终局项。系数只衡量衰减，棋力另用 96 局评测。</p></details>
