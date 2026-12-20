@@ -10,19 +10,24 @@ def coverage(arm):
     root = Path("outputs/kestrel/ccnu") / arm / "batch2048"
     rows = list(map(json.loads, (root / "metrics.jsonl").read_text().splitlines()))
     hashes = json.loads((root / "audit.json").read_text())
-    count = 80 if arm in ("extend64201", "tether64501", "rotate64901") else 20
+    count = 120 if arm == "long65401" else 80 if arm in ("extend64201", "tether64501", "rotate64901") else 20
     assert len(rows) == len(hashes) == count
-    if count == 80:
+    if count == 120:
+        prior = root.parents[1] / "rotate64901" / "batch2048" / "audit.json"
+        prefix = json.loads(prior.read_text())
+        assert len(prefix) == 80
+        print("Identical snapshots", sum(hashes[k] == v for k,v in prefix.items()))
+    if count >= 80:
         old = root.parents[1] / "streams6492" / "batch2048"
         baseline = list(map(json.loads, (old / "metrics.jsonl").read_text().splitlines()))
         print("Matching prefix digests", sum(a["digest"] == b["digest"]
               for a, b in zip(rows[:20], baseline, strict=True)))
-        if arm in ("tether64501", "rotate64901"):
+        if arm in ("tether64501", "rotate64901", "long65401"):
             assert all(r["anchor_kl"] is None for r in rows[:20])
             assert all(math.isfinite(r["anchor_kl"]) and r["anchor_kl"] > 0 for r in rows[20:])
             assert all(a["digest"] == b["digest"] for a, b in zip(rows[:20], baseline, strict=True))
-            print("KL by block", [sum(r["anchor_kl"] for r in rows[j:j+20])/20 for j in (20,40,60)])
-        for j in range(20, 81, 20):
+            print("KL by block", [sum(r["anchor_kl"] for r in rows[j:j+20])/20 for j in range(20,count,20)])
+        for j in range(20, count+1, 20):
             step = 3323904 + j*2048
             assert (root / f"step{step}.pt").stat().st_size > 0
             assert json.loads((root / f"audit{step}.json").read_text()) == {
@@ -54,7 +59,7 @@ def coverage(arm):
             assert lane["continued"] == bool(ages[i])
             assert lane["reward_mode"] == "control_v1" and lane["gae_lambda"] == lam
             assert lane["continuation_limit"] == 8192
-            if arm == "rotate64901":
+            if arm in ("rotate64901", "long65401"):
                 remaining_steps = h
                 for game in lane["completed"] + ([lane] if lane["cut"] else []):
                     if current[i] is None:
@@ -92,8 +97,8 @@ def coverage(arm):
             ages[i] += remaining
             assert ages[i] == (lane["age"] if lane["cut"] else 0)
             steps += h
-    if arm == "rotate64901":
-        assert sum(exposure.values()) == 60*2048
+    if arm in ("rotate64901", "long65401"):
+        assert sum(exposure.values()) == (count-20)*2048
         print("Post-anchor decisions", exposure)
         print("Post-anchor finishes", finishes)
         assert set(exposure) == set(pool)
