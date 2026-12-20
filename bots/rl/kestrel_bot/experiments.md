@@ -1062,3 +1062,7 @@ test66001.tar SHA256 0991f21209432ca68e2c1b5d2175511ee118fd7f928a9d0b98a3b64e7d6
 ### 2026-12-21 · 训练布局离线核验
 
 运行 python -m bots.rl.kestrel_bot.terrain_audit 覆盖 99 种布局，见 D90。terrain66101_trial.py 已通过语法检查。SSH 超时，远端训练未确认。
+
+### 2026-12-21 · 历史对局分段诊断
+
+python -m bots.rl.kestrel_bot.material_review 已核验 1152 局，详见 D91。沿用既有归档，未在本机训练。
