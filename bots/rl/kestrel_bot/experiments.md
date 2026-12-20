@@ -1048,3 +1048,7 @@ test65801.tar SHA256 0771942dadf94d7dae711ed03d5fe04962aa5a82c233d19390133f4d309
 test65901.tar SHA256 f9b2a9324146a24f5340615f19c12ef75e976f71b51fa1bd93fa8a5995a357e9。见 D87。CCNU PID 455482 四进程冻结评测 384 局，种子 65501–65508 和 65601–65608，完成后调用 retry65801_review.review(66001)。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test66001.log"
+
+### 2026-12-21 · 交叉评测汇总检查
+
+见 D88。仅原训练已完成 24 种子核验，test66001 仍在执行。归档后运行 python bots/rl/kestrel_bot/cross66001_review.py 并核对 retry65801_review.review(66001)。
