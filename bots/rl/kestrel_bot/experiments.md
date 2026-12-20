@@ -1012,3 +1012,9 @@ VERIFIED 4 120，credit65501.tar SHA256 4ce324180466b8ef54fa3a7f121670e2cf9b710a
 test65501.tar SHA256 990c6687fbe2bbc72ca40d2f1b5de035be3c6f4901defd43573e422c8b4a9e03。见 D81。CCNU PID 454593 四进程冻结复验 192 局，完成后调用 credit65501_review.review(65601)。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test65601.log"
+
+### 2026-12-21 · test65601 与 test65701
+
+test65601.tar SHA256 dc6f4db03d30f02027cd4f1435ea8d8ec1f3727798f11276840417c644cdf3ba。见 D82。CCNU PID 454838 四进程冻结评测 384 局，种子 65701–65708。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test65701.log"
