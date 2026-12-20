@@ -48,12 +48,12 @@ def init(opponent="step3241984.pt"):
     carry = {}
 
 
-def sample(index, block, weights, fixed_seat=None, horizon=512, lam=.995, rotate=False):
+def sample(index, block, weights, fixed_seat=None, horizon=512, lam=.995, rotate=False, seed_offset=0):
     if block == 0:
         carry.clear()
     if rotate and block == 20:
         lane.activate(index)
-    seed = 810000 + block*N + index
+    seed = 810000 + seed_offset + block*N + index
     random.seed(seed)
     train.np.random.seed(seed)
     torch.manual_seed(seed)

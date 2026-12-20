@@ -1018,3 +1018,9 @@ test65501.tar SHA256 990c6687fbe2bbc72ca40d2f1b5de035be3c6f4901defd43573e422c8b4
 test65601.tar SHA256 dc6f4db03d30f02027cd4f1435ea8d8ec1f3727798f11276840417c644cdf3ba。见 D82。CCNU PID 454838 四进程冻结评测 384 局，种子 65701–65708。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test65701.log"
+
+### 2026-12-21 · test65701 与 base65801
+
+test65701.tar SHA256 824f012f6662779c3cd2adfec0ae681504ca46ceaa78ad82a00a52f09233974f。见 D83。CCNU PID 454983，stream_trial 4 --extended --tether --rotate --longer --reseed，目标 VERIFIED 4 120。实验组在此基础上另加 --late-lambda，尚未启动。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/base65801.log"

@@ -18,7 +18,9 @@ from .threat_trial import PIN
 START = 3323904
 
 
-def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False, longer=False, late_lambda=False):
+def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False, longer=False, late_lambda=False, reseed=False):
+    if reseed and not longer:
+        raise ValueError("Reseeding requires --longer")
     if late_lambda and not longer:
         raise ValueError("Late lambda requires --longer")
     if longer and not rotate:
@@ -50,7 +52,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
     opponents = ["step3241984.pt"]*4
     if mixed:
         opponents[1::2] = ["step1815552.pt", "step3323904.pt"]
-    dest = train.OUT/("credit65501" if late_lambda else "long65401" if longer else "rotate64901" if rotate else "tether64501" if tether else "extend64201" if extended else "decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
+    dest = train.OUT/("retry65801" if reseed and late_lambda else "base65801" if reseed else "credit65501" if late_lambda else "long65401" if longer else "rotate64901" if rotate else "tether64501" if tether else "extend64201" if extended else "decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
     dest.mkdir(parents=True, exist_ok=False)
     archive = dest/"league"
     archive.mkdir()
@@ -70,13 +72,14 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
             if f.result() != 1:
                 raise RuntimeError("Unexpected CPU threads")
         for block in range(blocks):
+            offset = 100000 if reseed and block >= 80 else 0
             if late_lambda and block == 80:
                 lam = .999
             for first in range(0,4,width):
                 train.check()
                 start = perf_counter()
                 weights = pickle.dumps({k:v.cpu() for k,v in net.state_dict().items()})
-                jobs = [workers[i].submit(sample, i, block, weights, 1+i%2 if balanced else None, horizon, lam, rotate) for i in range(first,first+width)]
+                jobs = [workers[i].submit(sample, i, block, weights, 1+i%2 if balanced else None, horizon, lam, rotate, offset) for i in range(first,first+width)]
                 payloads = [f.result() for f in jobs]
                 batch, digest = unpack(payloads)
                 stats = [pickle.loads(p)[1] for p in payloads]
@@ -91,7 +94,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                             or r["reward_nonzero"] != len(r["completed"])):
                         raise ValueError("Invalid trajectory")
                 mid = perf_counter()
-                torch.manual_seed(71300+(steps-START)//512)
+                torch.manual_seed(71300+offset+(steps-START)//512)
                 if tether and block == 20:
                     anchor = deepcopy(net).eval().requires_grad_(False)
                 kl_log = []
@@ -120,6 +123,8 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                 row = dict(steps=steps, horizon=horizon, width=width, first=first, block=block, loss=loss,
                            device=str(next(net.parameters()).device), digest=digest, lanes=stats,
                            sample_s=mid-start, update_s=end-mid, save_s=perf_counter()-end)
+                if reseed:
+                    row["seed_offset"] = offset
                 if tether:
                     row["anchor_kl"] = torch.stack(kl_log).mean().item() if kl_log else None
                 with (dest/"metrics.jsonl").open("a") as f:
@@ -148,6 +153,7 @@ if __name__ == "__main__":
     p.add_argument("--extended", action="store_true")
     p.add_argument("--tether", action="store_true")
     p.add_argument("--late-lambda", action="store_true")
+    p.add_argument("--reseed", action="store_true")
     p.add_argument("--longer", action="store_true")
     p.add_argument("--rotate", action="store_true")
     run(**vars(p.parse_args()))
