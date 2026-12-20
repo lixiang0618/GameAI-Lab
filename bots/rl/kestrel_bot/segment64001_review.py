@@ -19,7 +19,7 @@ def coverage(arm):
               for a, b in zip(rows[:20], baseline, strict=True)))
         if arm == "tether64501":
             assert all(r["anchor_kl"] is None for r in rows[:20])
-            assert all(math.isfinite(r["anchor_kl"]) and r["anchor_kl"] >= -1e-5 for r in rows[20:])
+            assert all(math.isfinite(r["anchor_kl"]) and r["anchor_kl"] > 0 for r in rows[20:])
             assert all(a["digest"] == b["digest"] for a, b in zip(rows[:20], baseline, strict=True))
             print("KL by block", [sum(r["anchor_kl"] for r in rows[j:j+20])/20 for j in (20,40,60)])
         for j in range(20, 81, 20):
