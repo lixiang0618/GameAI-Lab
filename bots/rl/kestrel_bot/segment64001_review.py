@@ -1,25 +1,43 @@
 """Measure how much of each rollout precedes a terminal in the same GAE segment."""
 from collections import Counter
 import json
+import math
+from hashlib import sha256
 from pathlib import Path
 
 
 def coverage(arm):
     root = Path("outputs/kestrel/ccnu") / arm / "batch2048"
     rows = list(map(json.loads, (root / "metrics.jsonl").read_text().splitlines()))
+    hashes = json.loads((root / "audit.json").read_text())
+    assert len(rows) == len(hashes) == 20
+    assert (root / "latest.pt").read_bytes() == (root / "step3364864.pt").read_bytes()
     ages = [0]*4
-    steps = direct = weight = 0
+    steps = direct = weight = substantial = 0
     results = Counter()
     for j, row in enumerate(rows):
+        name = f"step{row['steps']}.pt"
+        assert sha256((root / "league" / name).read_bytes()).hexdigest() == hashes[name]
+        assert row["device"] == "cuda:0" and math.isfinite(row["loss"])
+        assert row["width"] == (1 if arm == "segment64001" else 4)
+        assert row["block"] == j*row["width"]//4
         h = row.get("horizon", 512)
         assert row["steps"] == 3323904 + (j+1)*2048 and len(row["lanes"])*h == 2048
         assert row["first"] == (j*row["width"]) % 4
         for i, lane in enumerate(row["lanes"], row["first"]):
+            assert lane["continued"] == bool(ages[i])
+            assert lane["reward_mode"] == "control_v1" and lane["gae_lambda"] == .995
+            assert lane["continuation_limit"] == 8192
+            assert all(g["version"] == "step3241984.pt" for g in [lane, *lane["completed"]])
+            assert len(lane["completed"]) == lane["reward_nonzero"]
+            assert lane["reward_sum"] == sum({"win":2,"loss":-2,"draw":-1,"open":-1}[g["result"]]
+                                             for g in lane["completed"])
             remaining = h
             for g in lane["completed"]:
                 n = g["age"] - ages[i]
                 assert 0 < n <= remaining
                 direct += n
+                substantial += min(n, 1 + math.floor(math.log(.1)/math.log(.995)))
                 weight += (1-.995**n)/.005
                 remaining -= n
                 ages[i] = 0
@@ -27,7 +45,8 @@ def coverage(arm):
             ages[i] += remaining
             assert ages[i] == (lane["age"] if lane["cut"] else 0)
             steps += h
-    print(arm, steps, direct, round(weight, 2), results)
+    print(arm, steps, direct, round(weight, 2), results, ages, substantial,
+          round(sum(row["sample_s"] for row in rows), 1))
 
 
 if __name__ == "__main__":
