@@ -1170,3 +1170,9 @@ test66901.tar SHA256 eef3d157205ca92dc8e672cae6abcbf1ce701e1f830d9719c633691bff9
 test67001.tar SHA256 8d227d1d017b048f3c3caf790bdf1aa2650be963229049ac48d52c4decb19529 两端一致。见 D110。CCNU stability67101_trial PID 457376，四路评测 384 局，策略种子在 test66801 基础上分别加 1 和 2。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test67101.log"
+
+### 2026-12-21 · test67101 完成，entropy67201 启动
+
+test67101.tar SHA256 a4cb6f354319fafd91011af4a58e2a61f5c7ff7ce1822870ba27e073431089c8 两端一致。D111。CCNU PID 457493，stream_trial 4 --extended --tether --rotate --longer --late-entropy 已确认 cuda:0 更新。entropy67201_trial 待训练核验后上传。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/entropy67201.log"

@@ -18,7 +18,9 @@ from .threat_trial import PIN
 START = 3323904
 
 
-def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False, longer=False, late_lambda=False, reseed=False, vary=False, late_seats=False):
+def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False, longer=False, late_lambda=False, reseed=False, vary=False, late_seats=False, late_entropy=False):
+    if late_entropy and (not longer or vary or late_lambda or late_seats or reseed or width != 4):
+        raise ValueError("Entropy trial requires the unmodified four-stream long control")
     if late_seats and (not longer or vary or late_lambda):
         raise ValueError("Seat trial requires fixed terrain and lambda with --longer")
     if vary and (not longer or late_lambda):
@@ -56,7 +58,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
     opponents = ["step3241984.pt"]*4
     if mixed:
         opponents[1::2] = ["step1815552.pt", "step3323904.pt"]
-    dest = train.OUT/("seats66501" if late_seats and reseed else "seats66601" if late_seats else "terrain66201" if vary and reseed else "terrain66101" if vary else "retry65801" if reseed and late_lambda else "base65801" if reseed else "credit65501" if late_lambda else "long65401" if longer else "rotate64901" if rotate else "tether64501" if tether else "extend64201" if extended else "decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
+    dest = train.OUT/("entropy67201" if late_entropy else "seats66501" if late_seats and reseed else "seats66601" if late_seats else "terrain66201" if vary and reseed else "terrain66101" if vary else "retry65801" if reseed and late_lambda else "base65801" if reseed else "credit65501" if late_lambda else "long65401" if longer else "rotate64901" if rotate else "tether64501" if tether else "extend64201" if extended else "decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
     dest.mkdir(parents=True, exist_ok=False)
     archive = dest/"league"
     archive.mkdir()
@@ -102,7 +104,8 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                 if tether and block == 20:
                     anchor = deepcopy(net).eval().requires_grad_(False)
                 kl_log = []
-                loss = train.optimize(net, opt, batch, anchor=anchor, kl_log=kl_log)
+                entropy_coef = .005 if late_entropy and block >= 80 else .01
+                loss = train.optimize(net, opt, batch, anchor=anchor, kl_log=kl_log, entropy_coef=entropy_coef)
                 if anchor is not None and len(kl_log) != 192:
                     raise ValueError("Missing KL updates")
                 torch.cuda.synchronize()
@@ -127,6 +130,8 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                 row = dict(steps=steps, horizon=horizon, width=width, first=first, block=block, loss=loss,
                            device=str(next(net.parameters()).device), digest=digest, lanes=stats,
                            sample_s=mid-start, update_s=end-mid, save_s=perf_counter()-end)
+                if late_entropy:
+                    row["entropy_coef"] = entropy_coef
                 if reseed:
                     row["seed_offset"] = offset
                 if tether:
@@ -157,6 +162,7 @@ if __name__ == "__main__":
     p.add_argument("--extended", action="store_true")
     p.add_argument("--tether", action="store_true")
     p.add_argument("--late-lambda", action="store_true")
+    p.add_argument("--late-entropy", action="store_true")
     p.add_argument("--late-seats", action="store_true")
     p.add_argument("--vary", action="store_true")
     p.add_argument("--reseed", action="store_true")
