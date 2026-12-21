@@ -9,6 +9,7 @@ from statistics import mean
 
 def review(first=67201):
     root = Path(f"outputs/kestrel/ccnu/test{first}")
+    candidate = "lr" if first == 67401 else "entropy"
     scripts = first == 67301
     opponents = ("B", "K", "MasterBot", "AdvancedBot") if scripts else ("old", "segment")
     boards = ("valley", "forward", "open")
@@ -18,12 +19,12 @@ def review(first=67201):
         pairs, net = Counter(), Counter()
         for seed, board, seat in product(range(first, first+8), boards, (1, 2)):
             pair = []
-            for model in ("control", "entropy"):
+            for model in ("control", candidate):
                 g = json.loads((root / f"{board}-{seed}-{opp}-{seat}-{model}.json").read_text())
                 assert (g["board"], g["seed"], g["opponent"], g["seat"], g["model"]) == (board, seed, opp, seat, model)
                 assert g["base"] == seed*100 + boards.index(board)*10
                 assert g["paths"]["control"] == "long65401/batch2048/step3569664.pt"
-                assert g["paths"]["entropy"] == "entropy67201/batch2048/step3569664.pt"
+                assert g["paths"][candidate] == ("lr67401" if first == 67401 else "entropy67201") + "/batch2048/step3569664.pt"
                 rows = defaultdict(list)
                 for row, kl in zip(g["entropies"], g["kl"], strict=True):
                     step, attacked, n, a, b = row

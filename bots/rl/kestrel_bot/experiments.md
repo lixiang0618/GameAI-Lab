@@ -1188,3 +1188,9 @@ VERIFIED 4 120。entropy67201.tar SHA256 23ef6634a4659081b3a5ac092fa6ad33626f171
 test67201.tar SHA256 64c28450d285a2edbf136d171c52fa2da00be447fc9091a11cb218009784d120 两端一致。见 D113。CCNU entropy67301_trial PID 457671，四路评测 384 局。完成后调用 entropy67201_review.review(67301)。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test67301.log"
+
+### 2026-12-21 · test67301 完成，lr67401 启动
+
+test67301.tar SHA256 0b43af0c273b9d20fb32969be2560c8bc8732a10b97121be19be47ab79686d72 两端一致。D114。CCNU PID 457766，stream_trial 4 --extended --tether --rotate --longer --late-lr，确认 cuda:0 与首批学习率 1e-5。训练核验后上传新版 entropy67201_trial.py 并传 --first 67401。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/lr67401.log"
