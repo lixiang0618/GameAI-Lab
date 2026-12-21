@@ -34,6 +34,7 @@ def review(first=67201):
     entropy = defaultdict(list)
     drift = defaultdict(list)
     effects = {}
+    windows = defaultdict(Counter)
     for opp in opponents:
         pairs, net = Counter(), Counter()
         for seed, board, seat in product(range(seed_start, seed_start+seed_count), boards, (1, 2)):
@@ -63,7 +64,9 @@ def review(first=67201):
                                  key=lambda v: sum(v["moves"]))
                     print("late", model, seed, board, seat, opp, before["moves"], before["hp"], g["result"])
                 for limit in (4096, 8192, 200):
-                    if (g["round"] if limit == 200 else count) > limit:
+                    beyond = (g["round"] if limit == 200 else count) > limit
+                    windows[model, limit]["open" if beyond else g["result"]] += 1
+                    if beyond:
                         net[model, limit] += 1
                 if g["result"] == "win":
                     net[model, board] += 1
@@ -75,6 +78,9 @@ def review(first=67201):
             effects[seed, board, seat, opp] = effect
             delta[seed] += effect
         print(opp, pairs, net)
+    for key, tally in windows.items():
+        assert sum(tally.values()) == seed_count * 6 * len(opponents)
+        print("budget", key, tally)
     assert len(delta) == seed_count
     print("Net wins by seed", list(delta.values()), "sign-flip tail", paired_tail(delta.values()))
     for key, values in drift.items():
