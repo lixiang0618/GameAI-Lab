@@ -1088,3 +1088,9 @@ D95 已完成离线排程与合成数据检查。SSH 仍超时。地形实验优
 terrain66101.tar SHA256 c53e8def781ec8b43a288c37441d8f2e9b8077c8a8e20d3398019fda2ada8ed0。见 D96。CCNU PID 455795，四进程冻结对照 192 局。seat66301_trial.py 已上传，等待本轮结束。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test66101.log"
+
+### 2026-12-21 · test66101 与 test66301
+
+test66101.tar SHA256 0808093b5f85e04c55792833b10d83dabf51d6dfdeb66978f8fedbe26497cd48。见 D97。CCNU PID 455928 四进程，192 局同权重席位对照。回收后执行 python -m bots.rl.kestrel_bot.seat66301_trial --review。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test66301.log"
