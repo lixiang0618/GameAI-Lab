@@ -252,11 +252,17 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
         position=position_stats(g,seat),seat=seat,group=group,version=getattr(snapshot,"version",name),board_steps=dict(boards),continuation_limit=limit,practice_pending=due,completed=completed,gae_lambda=lam,outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not ends[-1]),continued=continued,retained=retained,age=age)
 
 
-def optimize(net,opt,batch,*,anchor=None,kl_log=None,entropy_coef=.01,clip_eps=.2,clip_log=None):
+def optimize(net,opt,batch,*,anchor=None,kl_log=None,entropy_coef=.01,clip_eps=.2,clip_log=None,adv_cap=None,adv_stats=None):
     states,acts,old,adv,returns=batch
     device=next(net.parameters()).device
     acts,old,adv,returns=(x.to(device) for x in (acts,old,adv,returns))
     adv=(adv-adv.mean())/(adv.std(unbiased=False)+1e-8)
+    if adv_stats is not None:
+        tail = adv.abs() > 3
+        adv_stats.update(positive=int((adv > 3).sum()), negative=int((adv < -3).sum()),
+                         tail_mass=float(adv[tail].abs().sum()/adv.abs().sum().clamp_min(1e-8)))
+    if adv_cap is not None:
+        adv = adv.clamp(-adv_cap, adv_cap)
     for _ in range(3):
         for ids in torch.randperm(len(states)).split(32):
             subset=[states[i] for i in ids.tolist()]

@@ -1274,3 +1274,9 @@ VERIFIED 4 120。clip68101.tar SHA256 a1157ebbb1d5cd50842bdfd83ee70f6628ce428a9b
 test68101.tar SHA256 7b66bd0c7e5fced91fb68382eaca6320109ad68ae6a6f21521d261cd35fa2aef 两端一致。见 D128。CCNU entropy67301_trial --first 68201 PID 459003，四路 384 局。完成后调用 entropy67201_review.compare_streams(scripts=True, clip=True)。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test68201.log"
+
+### 2026-12-22 · test68201 归档，adv68301 启动
+
+test68201.tar SHA256 48c73eaefbe9b7c17d61742b303bd614e071c564c47211766e3c28687635d18e 两端一致。见 D129。CCNU PID 459084，stream_trial 4 --extended --tether --rotate --longer --late-adv。确认 cuda:0 首批未限幅，诊断字段已写入。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/adv68301.log"
