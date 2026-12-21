@@ -26,11 +26,11 @@ def review(first=67201):
     candidate = "clip" if first in (67901, 68001, 68101, 68201) else "entropy" if first in (67201, 67301) else "lr"
     if first in (68301, 68401):
         candidate = "adv"
-    if first == 68501:
+    if first in (68501, 68601):
         candidate = "shift"
     branch = {"shift": "shift68501", "adv": "adv68301", "clip": "clip68101" if first in (68101, 68201) else "clip67901", "entropy": "entropy67201",
               "lr": "lr67701" if first in (67701, 67801) else "lr67401"}[candidate]
-    scripts = first in (67301, 67501, 67801, 68001, 68201, 68401)
+    scripts = first in (67301, 67501, 67801, 68001, 68201, 68401, 68601)
     opponents = ("B", "K", "MasterBot", "AdvancedBot") if scripts else ("old", "segment")
     boards = ("valley", "forward", "open")
     seed_start = {67701: 67601, 67801: 67501, 68101: 67901, 68201: 68001}.get(first, first)
@@ -39,6 +39,7 @@ def review(first=67201):
     assert len(list(root.glob("*.json"))) == 12 * seed_count * len(opponents)
     entropy = defaultdict(list)
     drift = defaultdict(list)
+    seat_wins = Counter()
     effects = {}
     windows = defaultdict(Counter)
     for opp in opponents:
@@ -75,6 +76,7 @@ def review(first=67201):
                     if beyond:
                         net[model, limit] += 1
                 if g["result"] == "win":
+                    seat_wins[model, board, seat] += 1
                     net[model, board] += 1
                     net[model, seat] += 1
                 elif g["reason"] == "hq_capture":
@@ -87,6 +89,7 @@ def review(first=67201):
     for key, tally in windows.items():
         assert sum(tally.values()) == seed_count * 6 * len(opponents)
         print("budget", key, tally)
+    print("map seats", seat_wins)
     assert len(delta) == seed_count
     print("Net wins by seed", list(delta.values()), "sign-flip tail", paired_tail(delta.values()))
     for key, values in drift.items():
