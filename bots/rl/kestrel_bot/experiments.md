@@ -1078,3 +1078,7 @@ python bots/rl/kestrel_bot/cross66001_review.py 已复查四版分图换手胜�
 ### 2026-12-21 · 配对席位复核
 
 python -m bots.rl.kestrel_bot.seat_pairs 已核验完整配对与 512 步采样点。见 D94。未启动新的远端任务。
+
+### 2026-12-21 · 同权重席位对照准备
+
+D95 已完成离线排程与合成数据检查。SSH 仍超时。地形实验优先，后续空闲时在 CCNU 执行 seat66301_trial，回收后加 --review 汇总。
