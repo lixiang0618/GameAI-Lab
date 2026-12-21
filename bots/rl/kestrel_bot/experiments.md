@@ -1100,3 +1100,9 @@ test66101.tar SHA256 0808093b5f85e04c55792833b10d83dabf51d6dfdeb66978f8fedbe2649
 test66301.tar SHA256 e470df0ece83ca41eb5b11109624e4b00ca18214472490765d00131042c48902。见 D98。CCNU PID 456077，stream_trial 4 --extended --tether --rotate --longer --vary --reseed，已见 cuda:0 更新。terrain66201_trial.py 已准备，待核验训练后上传。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/terrain66201.log"
+
+### 2026-12-21 · terrain66201 与 test66201
+
+VERIFIED 4 120，terrain66201.tar SHA256 0388b04dbaa408df9556b8586f73230b0f10d02d43720eb1871224c91510da23。见 D99。CCNU PID 456172，四进程 192 局。完成后调用 terrain66101_review.review(66101, archive=66201)。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test66201.log"

@@ -9,6 +9,7 @@ import math
 
 def review(first=66101, *, archive=None):
     root = Path(f"outputs/kestrel/ccnu/test{archive or first}")
+    control, terrain = ("base65801", "terrain66201") if archive == 66201 else ("long65401", "terrain66101")
     boards = ("valley", "forward", "open")
     models = ("control", "terrain")
     assert len(list(root.glob("*.json"))) == 96*len(models)
@@ -22,8 +23,8 @@ def review(first=66101, *, archive=None):
                 assert (g["board"], g["seed"], g["seat"], g["opponent"], g["model"]) == (board, seed, seat, opp, model)
                 assert g["base"] == seed*100 + boards.index(board)*10
                 assert g["paths"]["anchor"] == "extend64201/batch2048/step3364864.pt"
-                assert g["paths"]["control"] == "long65401/batch2048/step3569664.pt"
-                assert g["paths"]["terrain"] == "terrain66101/batch2048/step3569664.pt"
+                assert g["paths"]["control"] == f"{control}/batch2048/step3569664.pt"
+                assert g["paths"]["terrain"] == f"{terrain}/batch2048/step3569664.pt"
                 assert g["paths"]["segment"] == "segment64001/batch2048/step3364864.pt"
                 assert g["paths"]["old"] == "control_v1/step3241984.pt"
                 assert sum(x[1] for x in g["kl"]) == len(g["hq_turns"])
