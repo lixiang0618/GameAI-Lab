@@ -1280,3 +1280,9 @@ test68101.tar SHA256 7b66bd0c7e5fced91fb68382eaca6320109ad68ae6a6f21521d261cd35f
 test68201.tar SHA256 48c73eaefbe9b7c17d61742b303bd614e071c564c47211766e3c28687635d18e 两端一致。见 D129。CCNU PID 459084，stream_trial 4 --extended --tether --rotate --longer --late-adv。确认 cuda:0 首批未限幅，诊断字段已写入。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/adv68301.log"
+
+### 2026-12-22 · adv68301 归档，test68301 启动
+
+VERIFIED 4 120。adv68301.tar SHA256 c48fa1854a1b6ae9d10ca7493316c27cf6ea916b85c3f1116e17db9f7d4e6e96 两端一致。见 D130。CCNU entropy67201_trial --first 68301 PID 459185，四路 192 局。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test68301.log"

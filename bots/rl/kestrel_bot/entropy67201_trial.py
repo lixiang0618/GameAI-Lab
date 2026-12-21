@@ -11,15 +11,15 @@ from .train import OUT
 
 
 def run(first=67201):
-    if first not in (67201, 67401, 67601, 67701, 67901, 68101):
+    if first not in (67201, 67401, 67601, 67701, 67901, 68101, 68301):
         raise ValueError(first)
-    candidate = {67201: "entropy", 67901: "clip", 68101: "clip"}.get(first, "lr")
+    candidate = {67201: "entropy", 67901: "clip", 68101: "clip", 68301: "adv"}.get(first, "lr")
     torch.set_num_threads(1)
     paths = dict(control="long65401/batch2048/step3569664.pt",
 
                  anchor="extend64201/batch2048/step3364864.pt",
                  segment="segment64001/batch2048/step3364864.pt", old="control_v1/step3241984.pt")
-    paths[candidate] = {"clip": "clip67901", "lr": "lr67401", "entropy": "entropy67201"}[candidate] + "/batch2048/step3569664.pt"
+    paths[candidate] = {"adv": "adv68301", "clip": "clip67901", "lr": "lr67401", "entropy": "entropy67201"}[candidate] + "/batch2048/step3569664.pt"
     if first == 67701:
         paths.update(control="base65801/batch2048/step3569664.pt", lr="lr67701/batch2048/step3569664.pt")
     if first == 68101:
@@ -72,5 +72,5 @@ def run(first=67201):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--first", type=int, choices=(67201, 67401, 67601, 67701, 67901, 68101), default=67201)
+    parser.add_argument("--first", type=int, choices=(67201, 67401, 67601, 67701, 67901, 68101, 68301), default=67201)
     run(parser.parse_args().first)

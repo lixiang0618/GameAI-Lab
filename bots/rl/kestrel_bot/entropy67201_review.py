@@ -24,7 +24,9 @@ def paired_tail(deltas):
 def review(first=67201):
     root = Path(f"outputs/kestrel/ccnu/test{first}")
     candidate = "clip" if first in (67901, 68001, 68101, 68201) else "entropy" if first in (67201, 67301) else "lr"
-    branch = {"clip": "clip68101" if first in (68101, 68201) else "clip67901", "entropy": "entropy67201",
+    if first == 68301:
+        candidate = "adv"
+    branch = {"adv": "adv68301", "clip": "clip68101" if first in (68101, 68201) else "clip67901", "entropy": "entropy67201",
               "lr": "lr67701" if first in (67701, 67801) else "lr67401"}[candidate]
     scripts = first in (67301, 67501, 67801, 68001, 68201)
     opponents = ("B", "K", "MasterBot", "AdvancedBot") if scripts else ("old", "segment")
