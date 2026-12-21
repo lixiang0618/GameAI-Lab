@@ -1146,3 +1146,9 @@ VERIFIED 4 120。seats66601.tar SHA256 aa91c19a7d78b8817702d9fe62cc597b0a9ad2ecf
 test66601.tar SHA256 4cdb0a02905eb605f503e6b4911ba066b8811df191bc449f34a8d9b64caea9c1 两端一致。51→48 胜，见 D106。CCNU approach66701_trial PID 456997，四路评测，已写入首局。开发种子 66701–66716。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test66701.log"
+
+### 2026-12-21 · test66701 完成，启动 test66801
+
+test66701.tar SHA256 9f5396716b223565f26933373e7665caf2b7bea16aa050cca20c777e04039b25 两端一致。168/192 胜，见 D107。CCNU guard66801_trial PID 457080，四路评测。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test66801.log"

@@ -38,22 +38,22 @@ class Approach(HQTrace):
         return decision
 
 
-def run():
+def run(observer=Approach, first=66701):
     torch.set_num_threads(1)
     path = "long65401/batch2048/step3569664.pt"
     net, _ = load(path)
-    root = OUT / "test66701"
+    root = OUT / f"test{first}"
     root.mkdir(exist_ok=False)
     boards = ("valley", "forward", "open")
 
     def play(seed, board, seat, opponent):
-        actor = Approach(Independent(net, True, seed * 100 + boards.index(board) * 10))
+        actor = observer(Independent(net, True, seed * 100 + boards.index(board) * 10))
         result = match(actor, opponent, seed, seat, 16384, board)
         return dict(result, board=board, checkpoint=path, snapshots=actor.snapshots,
                     hq_turns=actor.turns)
 
-    jobs = product(range(66701, 66717), boards, (1, 2), ("B", "K"))
-    for game in ordered(play, jobs, 66701):
+    jobs = product(range(first, first+16), boards, (1, 2), ("B", "K"))
+    for game in ordered(play, jobs, first):
         dest = root / "{board}-{seed}-{opponent}-{seat}.json".format(**game)
         with dest.open("x") as out:
             json.dump(game, out, allow_nan=False)
