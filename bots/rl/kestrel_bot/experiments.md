@@ -1122,3 +1122,9 @@ original66401.tar SHA256 c6a35a6d1766a651b9e894b5ee2173b782102b446ea80aeccd6501c
 repeat66401.tar SHA256 f31226c1d6c93ac89c3b0024948a70f9985af51293860646f8a77e6ee98dffd0。见 D102。CCNU PID 456563，stream_trial 4 --extended --tether --rotate --longer --reseed --late-seats。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/seats66501.log"
+
+### 2026-12-21 · seats66501 与 test66501
+
+VERIFIED 4 120，seats66501.tar SHA256 8251947cadd0159914a38040a3be0100a6400ef97ac478a1376ec961faaeb41f。见 D103。CCNU PID 456658，四进程冻结对照 192 局，种子 66501–66508。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test66501.log"

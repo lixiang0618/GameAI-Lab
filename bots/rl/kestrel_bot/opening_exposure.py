@@ -12,6 +12,7 @@ def review(arm):
     assert len(rows) == 120
     active = [None]*4
     actions, starts = Counter(), Counter()
+    by_opponent = Counter()
     for j, row in enumerate(rows):
         assert row["block"] == j and len(row["lanes"]) == 4 and row["horizon"] == 512
         for i, lane in enumerate(row["lanes"]):
@@ -36,10 +37,12 @@ def review(arm):
                 assert 0 < size <= 512
                 exposure[board] += size
                 if j >= 80:
+                    by_opponent[game["version"], seat] += size
                     actions["inherited" if start < 80 else board, seat] += size
                 active[i] = (seat, board, start, game["age"]) if game is lane else None
             assert sum(exposure.values()) == 512 and dict(exposure) == lane["board_steps"]
     assert sum(actions.values()) == 81920
+    print(arm, "opponent actions", by_opponent)
     print(arm, "starts", starts, "actions", actions)
 
 
