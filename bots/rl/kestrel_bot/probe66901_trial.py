@@ -6,6 +6,8 @@ from .approach66701_trial import run
 
 
 class Probe(Guard):
+    placebo = False
+
     def __init__(self, policy):
         super().__init__(policy)
         self.event = None
@@ -32,6 +34,15 @@ class Probe(Guard):
             return sample
         p = dist.probs.flatten()
         alt = int(p.masked_fill(~mask, -1).argmax())
+        if self.placebo:
+            # Condition on changing the original move, exclude HQ entry.
+            eligible = ~mask
+            eligible[sample] = False
+            weights = p.masked_fill(~eligible, 0)
+            if not weights.sum():
+                return sample
+            rng = torch.Generator().manual_seed(67001 + self.policy.steps)
+            alt = int(torch.multinomial(weights, 1, generator=rng))
         self.event = dict(step=self.policy.steps, mass=float(p[mask].sum()),
                           original=edges[sample].tolist(), alternative=edges[alt].tolist())
         return alt
