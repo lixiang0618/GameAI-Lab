@@ -21,6 +21,8 @@ def review(arm):
             for game in lane["completed"] + ([lane] if lane["cut"] else []):
                 if active[i] is None:
                     seat = rng.choice((1, 2))
+                    if j >= 80 and arm in ("seats66501", "seats66601"):
+                        seat = 1 + i % 2
                     seed = rng.randrange(100000, 900000)
                     board = opening(seed)[0] if j >= 80 and arm.startswith("terrain") else "valley"
                     active[i] = (seat, board, j, 0)

@@ -1116,3 +1116,9 @@ test66201.tar SHA256 e633a64df522a8706b0ee3a0be46c897baad4150dfe99fe1d163bc812a8
 ### 2026-12-21 · test66401 第一组
 
 original66401.tar SHA256 c6a35a6d1766a651b9e894b5ee2173b782102b446ea80aeccd6501ca08f5720c，已回收 test66401/original。见 D101。待 TEST_COMPLETE 后单独归档 repeat、日志和 PID，再运行 python -m bots.rl.kestrel_bot.terrain66401_summary。
+
+### 2026-12-21 · test66401 复验组与 seats66501
+
+repeat66401.tar SHA256 f31226c1d6c93ac89c3b0024948a70f9985af51293860646f8a77e6ee98dffd0。见 D102。CCNU PID 456563，stream_trial 4 --extended --tether --rotate --longer --reseed --late-seats。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/seats66501.log"
