@@ -23,11 +23,11 @@ def paired_tail(deltas):
 
 def review(first=67201):
     root = Path(f"outputs/kestrel/ccnu/test{first}")
-    candidate = "lr" if first in (67401, 67501, 67601, 67701) else "entropy"
-    scripts = first in (67301, 67501)
+    candidate = "lr" if first in (67401, 67501, 67601, 67701, 67801) else "entropy"
+    scripts = first in (67301, 67501, 67801)
     opponents = ("B", "K", "MasterBot", "AdvancedBot") if scripts else ("old", "segment")
     boards = ("valley", "forward", "open")
-    seed_start = 67601 if first == 67701 else first
+    seed_start = {67701: 67601, 67801: 67501}.get(first, first)
     seed_count = 16 if seed_start == 67601 else 8
     delta = Counter()
     assert len(list(root.glob("*.json"))) == 12 * seed_count * len(opponents)
@@ -43,8 +43,8 @@ def review(first=67201):
                 g = json.loads((root / f"{board}-{seed}-{opp}-{seat}-{model}.json").read_text())
                 assert (g["board"], g["seed"], g["opponent"], g["seat"], g["model"]) == (board, seed, opp, seat, model)
                 assert g["base"] == seed*100 + boards.index(board)*10
-                assert g["paths"]["control"] == ("base65801" if first == 67701 else "long65401") + "/batch2048/step3569664.pt"
-                assert g["paths"][candidate] == ("lr67701" if first == 67701 else "lr67401" if first in (67401, 67501, 67601, 67701) else "entropy67201") + "/batch2048/step3569664.pt"
+                assert g["paths"]["control"] == ("base65801" if first in (67701, 67801) else "long65401") + "/batch2048/step3569664.pt"
+                assert g["paths"][candidate] == ("lr67701" if first in (67701, 67801) else "lr67401" if first in (67401, 67501, 67601, 67701, 67801) else "entropy67201") + "/batch2048/step3569664.pt"
                 rows = defaultdict(list)
                 for row, kl in zip(g["entropies"], g["kl"], strict=True):
                     step, attacked, n, a, b = row
@@ -92,9 +92,9 @@ def review(first=67201):
     return effects
 
 
-def compare_streams():
+def compare_streams(scripts=False):
     """Reuse seed blocks across the two training streams, never pool as 32 seeds."""
-    a, b = review(67601), review(67701)
+    a, b = (review(67501), review(67801)) if scripts else (review(67601), review(67701))
     assert a.keys() == b.keys() and len(a) == 192
     for seat in (None, 1, 2):
         keys = [k for k in a if seat is None or k[2] == seat]

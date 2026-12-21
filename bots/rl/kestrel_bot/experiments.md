@@ -1232,3 +1232,9 @@ VERIFIED 4 120。lr67701.tar SHA256 216ee7604eb76584ca5f74b59bb7dbd91e660298ed8b
 ### 2026-12-22 · 评测窗口敏感性
 
 见 D121。test67401 和 test67601 各窗口总数校验通过。test67701 保持 PID 458295，不重复启动。
+
+### 2026-12-22 · test67701 完成，test67801 启动
+
+test67701.tar SHA256 fc3f49956caa61af76b9e08e53a7b0ddd45815c4fcee0eeafd2015c6978ffa8b 两端一致。见 D122。CCNU entropy67301_trial --first 67801 PID 458439，四路 384 局。完成后运行 entropy67201_review.compare_streams(scripts=True)。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test67801.log"
