@@ -252,7 +252,7 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
         position=position_stats(g,seat),seat=seat,group=group,version=getattr(snapshot,"version",name),board_steps=dict(boards),continuation_limit=limit,practice_pending=due,completed=completed,gae_lambda=lam,outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not ends[-1]),continued=continued,retained=retained,age=age)
 
 
-def optimize(net,opt,batch,*,anchor=None,kl_log=None,entropy_coef=.01):
+def optimize(net,opt,batch,*,anchor=None,kl_log=None,entropy_coef=.01,clip_eps=.2,clip_log=None):
     states,acts,old,adv,returns=batch
     device=next(net.parameters()).device
     acts,old,adv,returns=(x.to(device) for x in (acts,old,adv,returns))
@@ -263,7 +263,9 @@ def optimize(net,opt,batch,*,anchor=None,kl_log=None,entropy_coef=.01):
             dist,v=net(subset)
             ids=ids.to(device)
             ratio=(dist.log_prob(acts[ids])-old[ids]).exp()
-            actor=-torch.minimum(ratio*adv[ids],ratio.clamp(.8,1.2)*adv[ids]).mean()
+            if clip_log is not None:
+                clip_log.append(((ratio.detach()-1).abs() > clip_eps).float().mean())
+            actor=-torch.minimum(ratio*adv[ids],ratio.clamp(1-clip_eps,1+clip_eps)*adv[ids]).mean()
             critic=(v-returns[ids]).square().mean()
             loss=actor+.5*critic-entropy_coef*dist.entropy().mean()
             if anchor is not None:

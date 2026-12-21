@@ -18,7 +18,9 @@ from .threat_trial import PIN
 START = 3323904
 
 
-def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False, longer=False, late_lambda=False, reseed=False, vary=False, late_seats=False, late_entropy=False, late_lr=False):
+def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False, longer=False, late_lambda=False, reseed=False, vary=False, late_seats=False, late_entropy=False, late_lr=False, late_clip=False):
+    if late_clip and (not longer or vary or late_lambda or late_seats or late_entropy or late_lr or reseed or width != 4):
+        raise ValueError("Clip trial requires four original long streams")
     if late_lr and (not longer or vary or late_lambda or late_seats or late_entropy or width != 4):
         raise ValueError("LR trial requires the unmodified four-stream long control")
     if late_entropy and (not longer or vary or late_lambda or late_seats or reseed or width != 4):
@@ -60,7 +62,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
     opponents = ["step3241984.pt"]*4
     if mixed:
         opponents[1::2] = ["step1815552.pt", "step3323904.pt"]
-    dest = train.OUT/("lr67701" if late_lr and reseed else "lr67401" if late_lr else "entropy67201" if late_entropy else "seats66501" if late_seats and reseed else "seats66601" if late_seats else "terrain66201" if vary and reseed else "terrain66101" if vary else "retry65801" if reseed and late_lambda else "base65801" if reseed else "credit65501" if late_lambda else "long65401" if longer else "rotate64901" if rotate else "tether64501" if tether else "extend64201" if extended else "decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
+    dest = train.OUT/("clip67901" if late_clip else "lr67701" if late_lr and reseed else "lr67401" if late_lr else "entropy67201" if late_entropy else "seats66501" if late_seats and reseed else "seats66601" if late_seats else "terrain66201" if vary and reseed else "terrain66101" if vary else "retry65801" if reseed and late_lambda else "base65801" if reseed else "credit65501" if late_lambda else "long65401" if longer else "rotate64901" if rotate else "tether64501" if tether else "extend64201" if extended else "decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
     dest.mkdir(parents=True, exist_ok=False)
     archive = dest/"league"
     archive.mkdir()
@@ -110,7 +112,9 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                     anchor = deepcopy(net).eval().requires_grad_(False)
                 kl_log = []
                 entropy_coef = .005 if late_entropy and block >= 80 else .01
-                loss = train.optimize(net, opt, batch, anchor=anchor, kl_log=kl_log, entropy_coef=entropy_coef)
+                clip_eps = .1 if late_clip and block >= 80 else .2
+                clip_log = [] if late_clip else None
+                loss = train.optimize(net, opt, batch, anchor=anchor, kl_log=kl_log, entropy_coef=entropy_coef, clip_eps=clip_eps, clip_log=clip_log)
                 if anchor is not None and len(kl_log) != 192:
                     raise ValueError("Missing KL updates")
                 torch.cuda.synchronize()
@@ -135,6 +139,11 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                 row = dict(steps=steps, horizon=horizon, width=width, first=first, block=block, loss=loss,
                            device=str(next(net.parameters()).device), digest=digest, lanes=stats,
                            sample_s=mid-start, update_s=end-mid, save_s=perf_counter()-end)
+                if late_clip:
+                    if len(clip_log) != 192:
+                        raise ValueError("Missing PPO ratio diagnostics")
+                    row["clip_eps"] = clip_eps
+                    row["ratio_outside"] = torch.stack(clip_log).mean().item()
                 if late_lr:
                     row["learning_rates"] = [group["lr"] for group in opt.param_groups]
                 if late_entropy:
@@ -169,6 +178,7 @@ if __name__ == "__main__":
     p.add_argument("--extended", action="store_true")
     p.add_argument("--tether", action="store_true")
     p.add_argument("--late-lambda", action="store_true")
+    p.add_argument("--late-clip", action="store_true")
     p.add_argument("--late-lr", action="store_true")
     p.add_argument("--late-entropy", action="store_true")
     p.add_argument("--late-seats", action="store_true")
