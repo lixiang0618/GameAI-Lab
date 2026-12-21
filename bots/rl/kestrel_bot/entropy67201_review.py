@@ -33,6 +33,7 @@ def review(first=67201):
     assert len(list(root.glob("*.json"))) == 12 * seed_count * len(opponents)
     entropy = defaultdict(list)
     drift = defaultdict(list)
+    effects = {}
     for opp in opponents:
         pairs, net = Counter(), Counter()
         for seed, board, seat in product(range(seed_start, seed_start+seed_count), boards, (1, 2)):
@@ -70,7 +71,9 @@ def review(first=67201):
                 elif g["reason"] == "hq_capture":
                     net[model, "hq"] += 1
             pairs[tuple(pair)] += 1
-            delta[seed] += int(pair[1] == "win") - int(pair[0] == "win")
+            effect = int(pair[1] == "win") - int(pair[0] == "win")
+            effects[seed, board, seat, opp] = effect
+            delta[seed] += effect
         print(opp, pairs, net)
     assert len(delta) == seed_count
     print("Net wins by seed", list(delta.values()), "sign-flip tail", paired_tail(delta.values()))
@@ -78,6 +81,23 @@ def review(first=67201):
         print("anchor KL", key, len(values), *map(mean, zip(*values)), sum(a > b for a, b in values))
     for key, values in entropy.items():
         print(key, len(values), *map(mean, zip(*values)), sum(a > b for a, b in values))
+
+
+    return effects
+
+
+def compare_streams():
+    """Reuse seed blocks across the two training streams, never pool as 32 seeds."""
+    a, b = review(67601), review(67701)
+    assert a.keys() == b.keys() and len(a) == 192
+    for seat in (None, 1, 2):
+        keys = [k for k in a if seat is None or k[2] == seat]
+        combined = Counter()
+        for k in keys:
+            combined[k[0]] += a[k] + b[k]
+        print("seat", seat, "net by stream", sum(a[k] for k in keys), sum(b[k] for k in keys),
+              "joint flips", Counter((a[k], b[k]) for k in keys),
+              "clustered tail", paired_tail(combined.values()))
 
 
 if __name__ == "__main__":
