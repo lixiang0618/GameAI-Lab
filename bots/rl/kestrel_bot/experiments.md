@@ -1112,3 +1112,7 @@ VERIFIED 4 120，terrain66201.tar SHA256 0388b04dbaa408df9556b8586f73230b0f10d02
 test66201.tar SHA256 e633a64df522a8706b0ee3a0be46c897baad4150dfe99fe1d163bc812a8fa857。见 D100。CCNU PID 456332，四进程顺序运行 original 和 repeat，种子 66401–66408。归档后分别调用 terrain66101_review.review(66401, archive=66101) 和 archive=66201。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test66401.log"
+
+### 2026-12-21 · test66401 第一组
+
+original66401.tar SHA256 c6a35a6d1766a651b9e894b5ee2173b782102b446ea80aeccd6501ca08f5720c，已回收 test66401/original。见 D101。待 TEST_COMPLETE 后单独归档 repeat、日志和 PID，再运行 python -m bots.rl.kestrel_bot.terrain66401_summary。
