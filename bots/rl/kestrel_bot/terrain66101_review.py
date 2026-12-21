@@ -9,6 +9,9 @@ import math
 
 def review(first=66101, *, archive=None):
     root = Path(f"outputs/kestrel/ccnu/test{archive or first}")
+    if first == 66401:
+        assert archive in (66101, 66201)
+        root = Path("outputs/kestrel/ccnu/test66401") / ("repeat" if archive == 66201 else "original")
     control, terrain = ("base65801", "terrain66201") if archive == 66201 else ("long65401", "terrain66101")
     boards = ("valley", "forward", "open")
     models = ("control", "terrain")

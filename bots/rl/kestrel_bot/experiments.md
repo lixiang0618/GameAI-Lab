@@ -1106,3 +1106,9 @@ test66301.tar SHA256 e470df0ece83ca41eb5b11109624e4b00ca18214472490765d00131042c
 VERIFIED 4 120，terrain66201.tar SHA256 0388b04dbaa408df9556b8586f73230b0f10d02d43720eb1871224c91510da23。见 D99。CCNU PID 456172，四进程 192 局。完成后调用 terrain66101_review.review(66101, archive=66201)。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test66201.log"
+
+### 2026-12-21 · test66201 与 test66401
+
+test66201.tar SHA256 e633a64df522a8706b0ee3a0be46c897baad4150dfe99fe1d163bc812a8fa857。见 D100。CCNU PID 456332，四进程顺序运行 original 和 repeat，种子 66401–66408。归档后分别调用 terrain66101_review.review(66401, archive=66101) 和 archive=66201。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test66401.log"
