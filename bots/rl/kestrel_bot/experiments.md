@@ -1152,3 +1152,9 @@ test66601.tar SHA256 4cdb0a02905eb605f503e6b4911ba066b8811df191bc449f34a8d9b64ca
 test66701.tar SHA256 9f5396716b223565f26933373e7665caf2b7bea16aa050cca20c777e04039b25 两端一致。168/192 胜，见 D107。CCNU guard66801_trial PID 457080，四路评测。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test66801.log"
+
+### 2026-12-21 · test66801 完成，启动 test66901
+
+test66801.tar SHA256 e0f0f8aac168650546a4b17c16b0cbb82de405007fa3cece2e82a236d52c6a4a 两端一致。175/192 胜。见 D108。CCNU probe66901_trial PID 457175，四路诊断。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test66901.log"

@@ -38,11 +38,11 @@ class Approach(HQTrace):
         return decision
 
 
-def run(observer=Approach, first=66701):
+def run(observer=Approach, first=66701, *, archive=None):
     torch.set_num_threads(1)
     path = "long65401/batch2048/step3569664.pt"
     net, _ = load(path)
-    root = OUT / f"test{first}"
+    root = OUT / f"test{archive or first}"
     root.mkdir(exist_ok=False)
     boards = ("valley", "forward", "open")
 
