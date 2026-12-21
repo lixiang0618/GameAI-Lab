@@ -12,17 +12,18 @@ from .train import OUT
 
 
 def run(first=67301):
-    if first not in (67301, 67501, 67801, 68001):
+    if first not in (67301, 67501, 67801, 68001, 68201):
         raise ValueError(first)
     candidate, branch = {67301: ("entropy", "entropy67201"), 67501: ("lr", "lr67401"),
-                         67801: ("lr", "lr67701"), 68001: ("clip", "clip67901")}[first]
+                         67801: ("lr", "lr67701"), 68001: ("clip", "clip67901"),
+                         68201: ("clip", "clip68101")}[first]
     torch.set_num_threads(1)
     paths = dict(control="long65401/batch2048/step3569664.pt",
 
                  anchor="extend64201/batch2048/step3364864.pt",
                  segment="segment64001/batch2048/step3364864.pt", old="control_v1/step3241984.pt")
     paths[candidate] = branch + "/batch2048/step3569664.pt"
-    if first == 67801:
+    if first in (67801, 68201):
         paths["control"] = "base65801/batch2048/step3569664.pt"
     nets = {name: load(p)[0] for name, p in paths.items()}
     ref, _ = load(paths["control"].replace("3569664", "3364864"))
@@ -58,7 +59,7 @@ def run(first=67301):
         return dict(g, board=board, model=model, paths=paths, base=base,
                     hq_turns=actor.turns, kl=actor.samples, entropies=actor.entropies)
 
-    seed_start = 67501 if first == 67801 else first
+    seed_start = {67801: 67501, 68201: 68001}.get(first, first)
     jobs = product(range(seed_start, seed_start+8), boards, (1, 2), ("B", "K", "MasterBot", "AdvancedBot"), ("control", candidate))
     for g in ordered(play, jobs, first):
         path = root / "{board}-{seed}-{opponent}-{seat}-{model}.json".format(**g)
@@ -71,5 +72,5 @@ def run(first=67301):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--first", type=int, choices=(67301, 67501, 67801, 68001), default=67301)
+    parser.add_argument("--first", type=int, choices=(67301, 67501, 67801, 68001, 68201), default=67301)
     run(parser.parse_args().first)
