@@ -36,6 +36,8 @@ def report(games):
             print(m, cap, Counter(g["result"] if
                 (g["round"] if cap == 200 else max(g["moves"])) <= cap else "open"
                 for g in rows.values()))
+        print(m, "map by seat", Counter((g["board"], g["seat"]) for g in rows.values()
+                                         if g["result"] == "win"))
         for field in ("seat", "board", "opponent"):
             print(m, field, Counter(g[field] for g in rows.values() if g["result"] == "win"))
     a, b = (games[m] for m in MODELS)

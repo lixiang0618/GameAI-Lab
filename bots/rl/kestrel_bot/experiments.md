@@ -1070,3 +1070,7 @@ python -m bots.rl.kestrel_bot.material_review 已核验 1152 局，详见 D91。
 ### 2026-12-21 · 四路训练席位审计
 
 python -m bots.rl.kestrel_bot.opening_exposure 已核验四个历史分支，见 D92。地形实验回收后追加参数 terrain66101 单独复查。SSH 仍超时。
+
+### 2026-12-21 · 地图与席位交叉检查
+
+python bots/rl/kestrel_bot/cross66001_review.py 已复查四版分图换手胜场，见 D93。本地看板已返回新图。SSH 仍超时，未确认地形训练。
