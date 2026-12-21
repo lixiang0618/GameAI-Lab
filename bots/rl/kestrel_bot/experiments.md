@@ -1200,3 +1200,9 @@ test67301.tar SHA256 0b43af0c273b9d20fb32969be2560c8bc8732a10b97121be19be47ab796
 VERIFIED 4 120。lr67401.tar SHA256 c7cd5b83bf14f90618f447b400dc73fc87b4aab381f7cbd5200e127a119219c0 两端一致。见 D115。CCNU entropy67201_trial --first 67401 PID 457864，四路评测。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test67401.log"
+
+### 2026-12-21 · test67401 归档，test67501 启动
+
+test67401.tar SHA256 8a5f141777a0ba8a2c4a450034ad7c52058c46e4533b83f6a0ee2d317bb9c521 两端一致。见 D116。CCNU entropy67301_trial --first 67501 PID 457971，四路 384 局，已写入两版结果。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test67501.log"

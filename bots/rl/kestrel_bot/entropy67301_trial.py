@@ -11,16 +11,20 @@ from .independent_trial import Independent
 from .train import OUT
 
 
-def run():
+def run(first=67301):
+    if first not in (67301, 67501):
+        raise ValueError(first)
+    candidate = "lr" if first == 67501 else "entropy"
     torch.set_num_threads(1)
     paths = dict(control="long65401/batch2048/step3569664.pt",
-                 entropy="entropy67201/batch2048/step3569664.pt",
+
                  anchor="extend64201/batch2048/step3364864.pt",
                  segment="segment64001/batch2048/step3364864.pt", old="control_v1/step3241984.pt")
+    paths[candidate] = ("lr67401" if first == 67501 else "entropy67201") + "/batch2048/step3569664.pt"
     nets = {name: load(p)[0] for name, p in paths.items()}
     ref, _ = load("long65401/batch2048/step3364864.pt")
     assert all(torch.equal(t, ref.state_dict()[k]) for k, t in nets["anchor"].state_dict().items())
-    root = OUT / "test67301"
+    root = OUT / f"test{first}"
     root.mkdir(exist_ok=False)
     boards = ("valley", "forward", "open")
 
@@ -34,7 +38,7 @@ def run():
             if attacked or index % 128 == 0:
                 states = [decision[0]]
                 anchor = nets["anchor"](states)[0]
-                policies = [nets[k](states)[0] for k in ("control", "entropy")]
+                policies = [nets[k](states)[0] for k in ("control", candidate)]
                 values = [torch.distributions.kl_divergence(anchor, p).item() for p in policies]
                 self.entropies.append([index, attacked, len(states[0][2]),
                                        *(p.entropy().item() for p in policies)])
@@ -51,8 +55,8 @@ def run():
         return dict(g, board=board, model=model, paths=paths, base=base,
                     hq_turns=actor.turns, kl=actor.samples, entropies=actor.entropies)
 
-    jobs = product(range(67301, 67309), boards, (1, 2), ("B", "K", "MasterBot", "AdvancedBot"), ("control", "entropy"))
-    for g in ordered(play, jobs, 67301):
+    jobs = product(range(first, first+8), boards, (1, 2), ("B", "K", "MasterBot", "AdvancedBot"), ("control", candidate))
+    for g in ordered(play, jobs, first):
         path = root / "{board}-{seed}-{opponent}-{seat}-{model}.json".format(**g)
         with path.open("x") as out:
             json.dump(g, out, allow_nan=False)
@@ -61,4 +65,7 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--first", type=int, choices=(67301, 67501), default=67301)
+    run(parser.parse_args().first)

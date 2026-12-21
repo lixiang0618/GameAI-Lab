@@ -9,8 +9,8 @@ from statistics import mean
 
 def review(first=67201):
     root = Path(f"outputs/kestrel/ccnu/test{first}")
-    candidate = "lr" if first == 67401 else "entropy"
-    scripts = first == 67301
+    candidate = "lr" if first in (67401, 67501) else "entropy"
+    scripts = first in (67301, 67501)
     opponents = ("B", "K", "MasterBot", "AdvancedBot") if scripts else ("old", "segment")
     boards = ("valley", "forward", "open")
     assert len(list(root.glob("*.json"))) == 96 * len(opponents)
@@ -25,7 +25,7 @@ def review(first=67201):
                 assert (g["board"], g["seed"], g["opponent"], g["seat"], g["model"]) == (board, seed, opp, seat, model)
                 assert g["base"] == seed*100 + boards.index(board)*10
                 assert g["paths"]["control"] == "long65401/batch2048/step3569664.pt"
-                assert g["paths"][candidate] == ("lr67401" if first == 67401 else "entropy67201") + "/batch2048/step3569664.pt"
+                assert g["paths"][candidate] == ("lr67401" if first in (67401, 67501) else "entropy67201") + "/batch2048/step3569664.pt"
                 rows = defaultdict(list)
                 for row, kl in zip(g["entropies"], g["kl"], strict=True):
                     step, attacked, n, a, b = row
@@ -40,6 +40,10 @@ def review(first=67201):
                     drift[model, key].append(stats[2:])
                 pair.append(g["result"])
                 count = g["decisions"] if scripts else max(g["moves"])
+                if not scripts and count > 8192:
+                    before = max((v for v in g["trace"] if max(v["moves"]) <= 8192),
+                                 key=lambda v: sum(v["moves"]))
+                    print("late", model, seed, board, seat, opp, before["moves"], before["hp"], g["result"])
                 for limit in (4096, 8192, 200):
                     if (g["round"] if limit == 200 else count) > limit:
                         net[model, limit] += 1
