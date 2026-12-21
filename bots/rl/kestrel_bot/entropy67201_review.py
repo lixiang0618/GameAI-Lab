@@ -1,0 +1,53 @@
+"""Matched games and shared-state policy entropy in nats, equally weighted per game."""
+from collections import Counter, defaultdict
+from itertools import product
+import json
+import math
+from pathlib import Path
+from statistics import mean
+
+
+def review(first=67201):
+    root = Path(f"outputs/kestrel/ccnu/test{first}")
+    scripts = first == 67301
+    opponents = ("B", "K", "MasterBot", "AdvancedBot") if scripts else ("old", "segment")
+    boards = ("valley", "forward", "open")
+    assert len(list(root.glob("*.json"))) == 96 * len(opponents)
+    entropy = defaultdict(list)
+    for opp in opponents:
+        pairs, net = Counter(), Counter()
+        for seed, board, seat in product(range(first, first+8), boards, (1, 2)):
+            pair = []
+            for model in ("control", "entropy"):
+                g = json.loads((root / f"{board}-{seed}-{opp}-{seat}-{model}.json").read_text())
+                assert (g["board"], g["seed"], g["opponent"], g["seat"], g["model"]) == (board, seed, opp, seat, model)
+                assert g["base"] == seed*100 + boards.index(board)*10
+                assert g["paths"]["control"] == "long65401/batch2048/step3569664.pt"
+                assert g["paths"]["entropy"] == "entropy67201/batch2048/step3569664.pt"
+                rows = defaultdict(list)
+                for row, kl in zip(g["entropies"], g["kl"], strict=True):
+                    step, attacked, n, a, b = row
+                    assert row[:2] == kl[:2] and n >= 1
+                    assert all(-1e-5 <= h <= math.log(n)+1e-5 for h in (a, b))
+                    if n > 1:
+                        rows[attacked].append((a, b))
+                for key, values in rows.items():
+                    entropy[model, key].append(tuple(map(mean, zip(*values))))
+                pair.append(g["result"])
+                count = g["decisions"] if scripts else max(g["moves"])
+                for limit in (4096, 8192, 200):
+                    if (g["round"] if limit == 200 else count) > limit:
+                        net[model, limit] += 1
+                if g["result"] == "win":
+                    net[model, board] += 1
+                    net[model, seat] += 1
+                elif g["reason"] == "hq_capture":
+                    net[model, "hq"] += 1
+            pairs[tuple(pair)] += 1
+        print(opp, pairs, net)
+    for key, values in entropy.items():
+        print(key, len(values), *map(mean, zip(*values)), sum(a > b for a, b in values))
+
+
+if __name__ == "__main__":
+    review()
