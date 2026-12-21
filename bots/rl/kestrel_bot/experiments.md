@@ -1134,3 +1134,9 @@ VERIFIED 4 120，seats66501.tar SHA256 8251947cadd0159914a38040a3be0100a6400ef97
 test66501.tar SHA256 735818e843f32bcfdf9692902f6213b6aea990e42d704ee167d44b5d0b946271。随机席位 59/96，指定席位 51/96，见 D104。CCNU PID 456794，stream_trial 4 --extended --tether --rotate --longer --late-seats。已确认 UPDATE 4 3325952 cuda:0。seats66601_trial.py 已准备，待核验训练后上传。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/seats66601.log"
+
+### 2026-12-21 · seats66601 归档与 test66601
+
+VERIFIED 4 120。seats66601.tar SHA256 aa91c19a7d78b8817702d9fe62cc597b0a9ad2ecfea341c20fc919868c367d04，两端一致。见 D105。CCNU seats66601_trial PID 456914，EVAL_WORKERS 4。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test66601.log"
