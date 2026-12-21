@@ -23,13 +23,13 @@ def paired_tail(deltas):
 
 def review(first=67201):
     root = Path(f"outputs/kestrel/ccnu/test{first}")
-    candidate = "clip" if first in (67901, 68001) else "entropy" if first in (67201, 67301) else "lr"
-    branch = {"clip": "clip67901", "entropy": "entropy67201",
+    candidate = "clip" if first in (67901, 68001, 68101) else "entropy" if first in (67201, 67301) else "lr"
+    branch = {"clip": "clip68101" if first == 68101 else "clip67901", "entropy": "entropy67201",
               "lr": "lr67701" if first in (67701, 67801) else "lr67401"}[candidate]
     scripts = first in (67301, 67501, 67801, 68001)
     opponents = ("B", "K", "MasterBot", "AdvancedBot") if scripts else ("old", "segment")
     boards = ("valley", "forward", "open")
-    seed_start = {67701: 67601, 67801: 67501}.get(first, first)
+    seed_start = {67701: 67601, 67801: 67501, 68101: 67901}.get(first, first)
     seed_count = 16 if seed_start == 67601 else 8
     delta = Counter()
     assert len(list(root.glob("*.json"))) == 12 * seed_count * len(opponents)
@@ -45,7 +45,7 @@ def review(first=67201):
                 g = json.loads((root / f"{board}-{seed}-{opp}-{seat}-{model}.json").read_text())
                 assert (g["board"], g["seed"], g["opponent"], g["seat"], g["model"]) == (board, seed, opp, seat, model)
                 assert g["base"] == seed*100 + boards.index(board)*10
-                assert g["paths"]["control"] == ("base65801" if first in (67701, 67801) else "long65401") + "/batch2048/step3569664.pt"
+                assert g["paths"]["control"] == ("base65801" if first in (67701, 67801, 68101) else "long65401") + "/batch2048/step3569664.pt"
                 assert g["paths"][candidate] == branch + "/batch2048/step3569664.pt"
                 rows = defaultdict(list)
                 for row, kl in zip(g["entropies"], g["kl"], strict=True):

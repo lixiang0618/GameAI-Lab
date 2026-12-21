@@ -1262,3 +1262,9 @@ test67901.tar SHA256 dfa5ed3bdebc21a70db32660956e6e3e9467b3c767e122e328f4a257ccc
 test68001.tar SHA256 0c2d62783a28dade688ed6337d6bc3121d99f7b63106edf2630f23bbe720a5bd 两端一致。见 D126。CCNU PID 458810，stream_trial 4 --extended --tether --rotate --longer --late-clip --reseed。已确认 cuda:0 更新。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/clip68101.log"
+
+### 2026-12-22 · clip68101 归档，test68101 启动
+
+VERIFIED 4 120。clip68101.tar SHA256 a1157ebbb1d5cd50842bdfd83ee70f6628ce428a9b0e7645e0eb957e1b4d831d 两端一致。见 D127。CCNU entropy67201_trial --first 68101 PID 458905，四路 192 局。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test68101.log"
