@@ -23,25 +23,26 @@ def paired_tail(deltas):
 
 def review(first=67201):
     root = Path(f"outputs/kestrel/ccnu/test{first}")
-    candidate = "lr" if first in (67401, 67501, 67601) else "entropy"
+    candidate = "lr" if first in (67401, 67501, 67601, 67701) else "entropy"
     scripts = first in (67301, 67501)
     opponents = ("B", "K", "MasterBot", "AdvancedBot") if scripts else ("old", "segment")
     boards = ("valley", "forward", "open")
-    seed_count = 16 if first == 67601 else 8
+    seed_start = 67601 if first == 67701 else first
+    seed_count = 16 if seed_start == 67601 else 8
     delta = Counter()
     assert len(list(root.glob("*.json"))) == 12 * seed_count * len(opponents)
     entropy = defaultdict(list)
     drift = defaultdict(list)
     for opp in opponents:
         pairs, net = Counter(), Counter()
-        for seed, board, seat in product(range(first, first+seed_count), boards, (1, 2)):
+        for seed, board, seat in product(range(seed_start, seed_start+seed_count), boards, (1, 2)):
             pair = []
             for model in ("control", candidate):
                 g = json.loads((root / f"{board}-{seed}-{opp}-{seat}-{model}.json").read_text())
                 assert (g["board"], g["seed"], g["opponent"], g["seat"], g["model"]) == (board, seed, opp, seat, model)
                 assert g["base"] == seed*100 + boards.index(board)*10
-                assert g["paths"]["control"] == "long65401/batch2048/step3569664.pt"
-                assert g["paths"][candidate] == ("lr67401" if first in (67401, 67501, 67601) else "entropy67201") + "/batch2048/step3569664.pt"
+                assert g["paths"]["control"] == ("base65801" if first == 67701 else "long65401") + "/batch2048/step3569664.pt"
+                assert g["paths"][candidate] == ("lr67701" if first == 67701 else "lr67401" if first in (67401, 67501, 67601, 67701) else "entropy67201") + "/batch2048/step3569664.pt"
                 rows = defaultdict(list)
                 for row, kl in zip(g["entropies"], g["kl"], strict=True):
                     step, attacked, n, a, b = row

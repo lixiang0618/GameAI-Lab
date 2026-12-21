@@ -1216,3 +1216,9 @@ test67501.tar SHA256 5acd6b863f871076c00ed0573e5e95bb60963a4ef116de5dbb8d0eed645
 ### 2026-12-21 · 分组复核
 
 见 D118。按种子翻转净胜差的双侧比例在 test67401 和 test67501 分别为 0.5625 和 0.4375。test67601 保留原 PID 和分析口径。
+
+### 2026-12-22 · test67601 归档，lr67701 启动
+
+test67601.tar SHA256 7f140cb51164f03e085275f553f0ac8f19cb92d9ebc50892f397bcc2fbf88318 两端一致。D119。CCNU PID 458197，stream_trial 4 --extended --tether --rotate --longer --late-lr --reseed，确认 cuda:0 更新。核验后上传新版 entropy67201_trial.py 并传 --first 67701。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/lr67701.log"
