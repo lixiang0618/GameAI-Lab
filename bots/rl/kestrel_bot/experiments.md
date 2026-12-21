@@ -1074,3 +1074,7 @@ python -m bots.rl.kestrel_bot.opening_exposure 已核验四个历史分支，见
 ### 2026-12-21 · 地图与席位交叉检查
 
 python bots/rl/kestrel_bot/cross66001_review.py 已复查四版分图换手胜场，见 D93。本地看板已返回新图。SSH 仍超时，未确认地形训练。
+
+### 2026-12-21 · 配对席位复核
+
+python -m bots.rl.kestrel_bot.seat_pairs 已核验完整配对与 512 步采样点。见 D94。未启动新的远端任务。
