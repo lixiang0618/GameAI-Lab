@@ -1176,3 +1176,9 @@ test67001.tar SHA256 8d227d1d017b048f3c3caf790bdf1aa2650be963229049ac48d52c4decb
 test67101.tar SHA256 a4cb6f354319fafd91011af4a58e2a61f5c7ff7ce1822870ba27e073431089c8 两端一致。D111。CCNU PID 457493，stream_trial 4 --extended --tether --rotate --longer --late-entropy 已确认 cuda:0 更新。entropy67201_trial 待训练核验后上传。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/entropy67201.log"
+
+### 2026-12-21 · entropy67201 归档，test67201 启动
+
+VERIFIED 4 120。entropy67201.tar SHA256 23ef6634a4659081b3a5ac092fa6ad33626f171429f8c37527b9186c558466a7 两端一致。D112。CCNU entropy67201_trial PID 457591，四路评测。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test67201.log"

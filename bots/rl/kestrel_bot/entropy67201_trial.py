@@ -33,8 +33,10 @@ def run():
             if attacked or index % 128 == 0:
                 states = [decision[0]]
                 anchor = nets["anchor"](states)[0]
-                values = [torch.distributions.kl_divergence(anchor, nets[k](states)[0]).item()
-                          for k in ("control", "entropy")]
+                policies = [nets[k](states)[0] for k in ("control", "entropy")]
+                values = [torch.distributions.kl_divergence(anchor, p).item() for p in policies]
+                self.entropies.append([index, attacked, len(states[0][2]),
+                                       *(p.entropy().item() for p in policies)])
                 self.samples.append([index, attacked, *values])
             return decision
 
@@ -42,11 +44,12 @@ def run():
         base = seed*100 + boards.index(board)*10
         actor = Probe(Independent(nets[model], True, base))
         actor.samples = []
+        actor.entropies = []
         other = Independent(nets[opponent], True, base+1)
         g = duel(actor, other, seed, seat, 16384, board)
         g["opponent"] = opponent
         return dict(g, board=board, model=model, paths=paths, base=base,
-                    hq_turns=actor.turns, kl=actor.samples)
+                    hq_turns=actor.turns, kl=actor.samples, entropies=actor.entropies)
 
     jobs = product(range(67201, 67209), boards, (1, 2), ("old", "segment"), ("control", "entropy"))
     for g in ordered(play, jobs, 67201):
