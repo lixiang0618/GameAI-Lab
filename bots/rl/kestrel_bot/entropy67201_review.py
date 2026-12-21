@@ -15,6 +15,7 @@ def review(first=67201):
     boards = ("valley", "forward", "open")
     assert len(list(root.glob("*.json"))) == 96 * len(opponents)
     entropy = defaultdict(list)
+    drift = defaultdict(list)
     for opp in opponents:
         pairs, net = Counter(), Counter()
         for seed, board, seat in product(range(first, first+8), boards, (1, 2)):
@@ -31,9 +32,12 @@ def review(first=67201):
                     assert row[:2] == kl[:2] and n >= 1
                     assert all(-1e-5 <= h <= math.log(n)+1e-5 for h in (a, b))
                     if n > 1:
-                        rows[attacked].append((a, b))
+                        assert all(math.isfinite(x) and x >= -1e-5 for x in kl[2:])
+                        rows[attacked].append((a, b, *kl[2:]))
                 for key, values in rows.items():
-                    entropy[model, key].append(tuple(map(mean, zip(*values))))
+                    stats = tuple(map(mean, zip(*values)))
+                    entropy[model, key].append(stats[:2])
+                    drift[model, key].append(stats[2:])
                 pair.append(g["result"])
                 count = g["decisions"] if scripts else max(g["moves"])
                 for limit in (4096, 8192, 200):
@@ -46,6 +50,8 @@ def review(first=67201):
                     net[model, "hq"] += 1
             pairs[tuple(pair)] += 1
         print(opp, pairs, net)
+    for key, values in drift.items():
+        print("anchor KL", key, len(values), *map(mean, zip(*values)), sum(a > b for a, b in values))
     for key, values in entropy.items():
         print(key, len(values), *map(mean, zip(*values)), sum(a > b for a, b in values))
 

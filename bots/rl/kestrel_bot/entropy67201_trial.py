@@ -1,4 +1,4 @@
-"""Compare default vs reduced late entropy on paired games and on identical pre-action states."""
+"""Compare default vs reduced late entropy or learning rate on paired games and on identical pre-action states."""
 from itertools import product
 import json
 import torch
