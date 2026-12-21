@@ -1298,3 +1298,9 @@ test68301.tar SHA256 17ceebbdbc0e7f3bb337ab3c85d7e0ffd0169f9b127a3994b0312ae2052
 test68401.tar SHA256 afeb63d63740292801f220398099b09a21cdc3a4b6595ae62f43b2cf87332fbb 两端一致。见 D132。CCNU PID 459361，stream_trial 4 --extended --tether --rotate --longer --shift。确认 cuda:0 更新。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/shift68501.log"
+
+### 2026-12-22 · shift68501 归档，test68501 启动
+
+VERIFIED 4 120。shift68501.tar SHA256 5fd586e8e02b862ba95e23aa78cd38880795ca6b43db7240470b48082c6f41fb 两端一致。见 D133。CCNU entropy67201_trial --first 68501 PID 459456，四路 192 局。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test68501.log"
