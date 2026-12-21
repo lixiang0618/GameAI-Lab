@@ -1244,3 +1244,9 @@ test67701.tar SHA256 fc3f49956caa61af76b9e08e53a7b0ddd45815c4fcee0eeafd2015c6978
 test67801.tar SHA256 919fdfebfabe472e87a364708b5e7df140ff2b3ecafde69805b9faa2a836ea8c 两端一致。见 D123。CCNU PID 458520，stream_trial 4 --extended --tether --rotate --longer --late-clip。确认 cuda:0，首批 clip_eps 0.2、ratio_outside 0.009277。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/clip67901.log"
+
+### 2026-12-22 · clip67901 归档，test67901 启动
+
+VERIFIED 4 120。clip67901.tar SHA256 f25db8df052b4a836e45ec8c738e1266d0645d08d2bb91245fc6eff570b2a082 两端一致。见 D124。CCNU entropy67201_trial --first 67901 PID 458621，四路 192 局。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test67901.log"

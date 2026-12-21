@@ -23,7 +23,9 @@ def paired_tail(deltas):
 
 def review(first=67201):
     root = Path(f"outputs/kestrel/ccnu/test{first}")
-    candidate = "lr" if first in (67401, 67501, 67601, 67701, 67801) else "entropy"
+    candidate = "clip" if first == 67901 else "entropy" if first in (67201, 67301) else "lr"
+    branch = {"clip": "clip67901", "entropy": "entropy67201",
+              "lr": "lr67701" if first in (67701, 67801) else "lr67401"}[candidate]
     scripts = first in (67301, 67501, 67801)
     opponents = ("B", "K", "MasterBot", "AdvancedBot") if scripts else ("old", "segment")
     boards = ("valley", "forward", "open")
@@ -44,7 +46,7 @@ def review(first=67201):
                 assert (g["board"], g["seed"], g["opponent"], g["seat"], g["model"]) == (board, seed, opp, seat, model)
                 assert g["base"] == seed*100 + boards.index(board)*10
                 assert g["paths"]["control"] == ("base65801" if first in (67701, 67801) else "long65401") + "/batch2048/step3569664.pt"
-                assert g["paths"][candidate] == ("lr67701" if first in (67701, 67801) else "lr67401" if first in (67401, 67501, 67601, 67701, 67801) else "entropy67201") + "/batch2048/step3569664.pt"
+                assert g["paths"][candidate] == branch + "/batch2048/step3569664.pt"
                 rows = defaultdict(list)
                 for row, kl in zip(g["entropies"], g["kl"], strict=True):
                     step, attacked, n, a, b = row
