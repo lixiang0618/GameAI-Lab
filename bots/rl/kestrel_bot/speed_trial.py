@@ -51,7 +51,10 @@ def init(opponent="step3241984.pt"):
 def sample(index, block, weights, fixed_seat=None, horizon=512, lam=.995, rotate=False, seed_offset=0, vary=False):
     opening = None
     if vary and block >= 80:
-        from .training_openings import opening
+        if vary == "shift":
+            from .shift_openings import opening
+        else:
+            from .training_openings import opening
     if block == 0:
         carry.clear()
     if rotate and block == 20:
