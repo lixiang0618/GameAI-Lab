@@ -1250,3 +1250,9 @@ test67801.tar SHA256 919fdfebfabe472e87a364708b5e7df140ff2b3ecafde69805b9faa2a83
 VERIFIED 4 120。clip67901.tar SHA256 f25db8df052b4a836e45ec8c738e1266d0645d08d2bb91245fc6eff570b2a082 两端一致。见 D124。CCNU entropy67201_trial --first 67901 PID 458621，四路 192 局。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test67901.log"
+
+### 2026-12-22 · test67901 完成，test68001 启动
+
+test67901.tar SHA256 dfa5ed3bdebc21a70db32660956e6e3e9467b3c767e122e328f4a257ccca2e81 两端一致。见 D125。CCNU entropy67301_trial --first 68001 PID 458726，四路 384 局。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test68001.log"

@@ -12,19 +12,18 @@ from .train import OUT
 
 
 def run(first=67301):
-    if first not in (67301, 67501, 67801):
+    if first not in (67301, 67501, 67801, 68001):
         raise ValueError(first)
-    candidate = "lr" if first == 67501 else "entropy"
+    candidate, branch = {67301: ("entropy", "entropy67201"), 67501: ("lr", "lr67401"),
+                         67801: ("lr", "lr67701"), 68001: ("clip", "clip67901")}[first]
     torch.set_num_threads(1)
     paths = dict(control="long65401/batch2048/step3569664.pt",
 
                  anchor="extend64201/batch2048/step3364864.pt",
                  segment="segment64001/batch2048/step3364864.pt", old="control_v1/step3241984.pt")
-    paths[candidate] = ("lr67401" if first == 67501 else "entropy67201") + "/batch2048/step3569664.pt"
+    paths[candidate] = branch + "/batch2048/step3569664.pt"
     if first == 67801:
-        candidate = "lr"
-        del paths["entropy"]
-        paths.update(control="base65801/batch2048/step3569664.pt", lr="lr67701/batch2048/step3569664.pt")
+        paths["control"] = "base65801/batch2048/step3569664.pt"
     nets = {name: load(p)[0] for name, p in paths.items()}
     ref, _ = load(paths["control"].replace("3569664", "3364864"))
     assert all(torch.equal(t, ref.state_dict()[k]) for k, t in nets["anchor"].state_dict().items())
@@ -72,5 +71,5 @@ def run(first=67301):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--first", type=int, choices=(67301, 67501, 67801), default=67301)
+    parser.add_argument("--first", type=int, choices=(67301, 67501, 67801, 68001), default=67301)
     run(parser.parse_args().first)
