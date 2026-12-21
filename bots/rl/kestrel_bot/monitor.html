@@ -20,7 +20,7 @@ details{margin-top:14px;padding:16px 26px;border-radius:14px}summary{cursor:poin
 @media(max-width:680px){main{padding:18px 10px}section,details{padding:16px 12px}.legend button{padding-left:7px;font-size:12px}.legend{gap:3px;margin-top:20px}nav{width:100%}nav button{flex:1;padding:7px 4px}svg{height:300px}header{margin:0 6px 12px}.actions{width:100%;justify-content:space-between}select{max-width:48%}#note{font-size:12px}}
 </style>
 <main>
-<header><h1>Kestrel<span>地形训练 · 120 批完成</span></h1><div id="live">正在同步…</div></header>
+<header><h1>Kestrel<span>地形训练复验</span></h1><div id="live">正在同步…</div></header>
 <section>
 <div class="row">
 <nav><button data-view="win" aria-pressed="true">训练胜率</button><button data-view="open">未完率</button><button data-view="fixed">固定评测</button></nav>
@@ -36,11 +36,12 @@ details{margin-top:14px;padding:16px 26px;border-radius:14px}summary{cursor:poin
 <svg id="chart" role="img" aria-label="三个方案随训练步数的变化，移动指针查看各组数值"></svg>
 <div id="point"></div><p id="note"></p>
 </section>
+<section style="margin-top:14px"><strong>同权重对战 · 后手胜场</strong><br>山谷 <meter max="64" value="35"></meter>35/64<br>前置生产 <meter max="64" value="38"></meter>38/64<br>开放图 <meter max="64" value="35"></meter>35/64<p>四个版本合计后手赢 108/192，个别版本先手占优。</p></section>
 <section style="margin-top:14px"><strong>固定 → 变化地形 · 各图 32 局胜场</strong><br>开放图 <meter max="32" value="24"></meter>16 → 24<br>山谷 <meter max="32" value="23"></meter>26 → 23<br>前置生产 <meter max="32" value="17"></meter>17 → 17<p>先手均赢 26 局，后手从 33 增至 38。尚未更换主力。</p></section>
 <section style="margin-top:14px"><strong>后 40 批 · 变体地图动作占比</strong> <meter max="81920" value="40320"></meter> 49.2%<p>变体地图中后手动作占 65.6%。冻结评测已完成，各 96 局。</p></section>
 <section style="margin-top:14px" aria-label="冻结评测">
 <div class="row"><strong>前置生产地图 · 换手胜场</strong><small>历史评测，每个席位 48 局</small></div>
-<div class="scroll"><table><thead><tr><th>训练组</th><th>先手</th><th>后手</th></tr></thead><tbody><tr><td>原种子 · 固定 λ</td><td><meter max='48' value='20'>20</meter> 20</td><td><meter max='48' value='29'>29</meter> 29</td></tr><tr><td>原种子 · 提高 λ</td><td><meter max='48' value='16'>16</meter> 16</td><td><meter max='48' value='34'>34</meter> 34</td></tr><tr><td>换种子 · 固定 λ</td><td><meter max='48' value='14'>14</meter> 14</td><td><meter max='48' value='36'>36</meter> 36</td></tr><tr><td>换种子 · 提高 λ</td><td><meter max='48' value='21'>21</meter> 21</td><td><meter max='48' value='37'>37</meter> 37</td></tr></tbody></table></div><p>192 对换手中，仅先手赢 21 对，仅后手赢 86 对。双方合计 512 步时，先手总 HP 领先 67 局，后手领先 134 局。相同权重换手对照正在运行。</p></section>
+<div class="scroll"><table><thead><tr><th>训练组</th><th>先手</th><th>后手</th></tr></thead><tbody><tr><td>原种子 · 固定 λ</td><td><meter max='48' value='20'>20</meter> 20</td><td><meter max='48' value='29'>29</meter> 29</td></tr><tr><td>原种子 · 提高 λ</td><td><meter max='48' value='16'>16</meter> 16</td><td><meter max='48' value='34'>34</meter> 34</td></tr><tr><td>换种子 · 固定 λ</td><td><meter max='48' value='14'>14</meter> 14</td><td><meter max='48' value='36'>36</meter> 36</td></tr><tr><td>换种子 · 提高 λ</td><td><meter max='48' value='21'>21</meter> 21</td><td><meter max='48' value='37'>37</meter> 37</td></tr></tbody></table></div><p>192 对换手中，仅先手赢 21 对，仅后手赢 86 对。双方合计 512 步时，先手总 HP 领先 67 局，后手领先 134 局。同权重对照已完成。</p></section>
 <details id="history"><summary>历史实验与分项诊断</summary><details open><summary>后 40 批训练 · 先手动作占比</summary>原种子 <meter max="81920" value="44029"></meter>54% → <meter max="81920" value="58942"></meter>72%<br>换种子 <meter max="81920" value="20312"></meter>25% → <meter max="81920" value="29772"></meter>36%<p>箭头表示提高 λ 前后。训练样本不均衡，评测仍双向换手。</p></details>
 <details><summary>两版均落后时 · 新版净增胜场</summary>双方合计动作数<br>512 步　原训练 +1　换种子 +4<br>1024 步　原训练 −3　换种子 −4<p>按兵力和总 HP 同时落后筛选。翻盘优势没有持续。</p></details>
 <details><summary>训练地图 · 99 种布局离线核验</summary>总部间最短路径数量（只考虑水域）<br>原图 <meter max="2704156" value="569716"></meter>57 万<br>变体最高 <meter max="2704156" value="1715000"></meter>172 万<br>开放图 <meter max="2704156" value="2704156"></meter>270 万<p>最短距离均为 24 格。尚无地形训练评测结果。</p></details>

@@ -1094,3 +1094,9 @@ terrain66101.tar SHA256 c53e8def781ec8b43a288c37441d8f2e9b8077c8a8e20d3398019fda
 test66101.tar SHA256 0808093b5f85e04c55792833b10d83dabf51d6dfdeb66978f8fedbe26497cd48。见 D97。CCNU PID 455928 四进程，192 局同权重席位对照。回收后执行 python -m bots.rl.kestrel_bot.seat66301_trial --review。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test66301.log"
+
+### 2026-12-21 · test66301 与 terrain66201
+
+test66301.tar SHA256 e470df0ece83ca41eb5b11109624e4b00ca18214472490765d00131042c48902。见 D98。CCNU PID 456077，stream_trial 4 --extended --tether --rotate --longer --vary --reseed，已见 cuda:0 更新。terrain66201_trial.py 已准备，待核验训练后上传。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/terrain66201.log"
