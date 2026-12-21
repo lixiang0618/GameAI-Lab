@@ -1082,3 +1082,9 @@ python -m bots.rl.kestrel_bot.seat_pairs 已核验完整配对与 512 步采样�
 ### 2026-12-21 · 同权重席位对照准备
 
 D95 已完成离线排程与合成数据检查。SSH 仍超时。地形实验优先，后续空闲时在 CCNU 执行 seat66301_trial，回收后加 --review 汇总。
+
+### 2026-12-21 · terrain66101 与 test66101
+
+terrain66101.tar SHA256 c53e8def781ec8b43a288c37441d8f2e9b8077c8a8e20d3398019fda2ada8ed0。见 D96。CCNU PID 455795，四进程冻结对照 192 局。seat66301_trial.py 已上传，等待本轮结束。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test66101.log"
