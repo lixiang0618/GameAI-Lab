@@ -1212,3 +1212,7 @@ test67401.tar SHA256 8a5f141777a0ba8a2c4a450034ad7c52058c46e4533b83f6a0ee2d317bb
 test67501.tar SHA256 5acd6b863f871076c00ed0573e5e95bb60963a4ef116de5dbb8d0eed6457cb49 两端一致。见 D117。CCNU entropy67201_trial --first 67601 PID 458051，四路 384 局。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test67601.log"
+
+### 2026-12-21 · 分组复核
+
+见 D118。按种子翻转净胜差的双侧比例在 test67401 和 test67501 分别为 0.5625 和 0.4375。test67601 保留原 PID 和分析口径。

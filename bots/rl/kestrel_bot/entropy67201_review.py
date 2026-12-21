@@ -7,6 +7,20 @@ from pathlib import Path
 from statistics import mean
 
 
+def paired_tail(deltas):
+    """Two-sided sign-flip diagnostic assuming exchangeability within seed blocks."""
+    values = tuple(deltas)
+    counts = Counter({0: 1})
+    for value in values:
+        updated = Counter()
+        for total, n in counts.items():
+            updated[total + value] += n
+            updated[total - value] += n
+        counts = updated
+    observed = abs(sum(values))
+    return sum(n for total, n in counts.items() if abs(total) >= observed) / (2 ** len(values))
+
+
 def review(first=67201):
     root = Path(f"outputs/kestrel/ccnu/test{first}")
     candidate = "lr" if first in (67401, 67501, 67601) else "entropy"
@@ -57,7 +71,8 @@ def review(first=67201):
             pairs[tuple(pair)] += 1
             delta[seed] += int(pair[1] == "win") - int(pair[0] == "win")
         print(opp, pairs, net)
-    print("Net wins by seed", list(delta.values()))
+    assert len(delta) == seed_count
+    print("Net wins by seed", list(delta.values()), "sign-flip tail", paired_tail(delta.values()))
     for key, values in drift.items():
         print("anchor KL", key, len(values), *map(mean, zip(*values)), sum(a > b for a, b in values))
     for key, values in entropy.items():
