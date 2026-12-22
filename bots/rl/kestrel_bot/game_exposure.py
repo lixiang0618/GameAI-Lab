@@ -18,7 +18,7 @@ def audit(arm):
         lanes = row["lanes"]
         assert row["block"] == j and len(lanes) == 4 and row["horizon"] == 512
         weights, log = actor_weights(lanes, 512)
-        if arm == "weight69601":
+        if arm in ("weight69601", "weight69801"):
             assert row.get("seat_weight") == (log if j >= 80 else None)
         segments = []
         for i, lane in enumerate(lanes):

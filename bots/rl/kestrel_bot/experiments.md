@@ -1414,3 +1414,9 @@ weight69601.tar 两端 SHA256 619db6bba318c8d42007cc916522919dc410965e262de2bc9a
 test69601.tar 两端 SHA256 99c1a6b546f04902095ee7055f00beee4ac944b506c18aaca4caa3b2e1bfd47f，192 局通过复核。test69701 PID 462657。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test69701.log"
+
+### D153 席位加权四脚本复测
+
+test69701.tar 两端 SHA256 92532deba1e472b33018b2e9b304870ba9f6324fb1a2a4afb972761888bbe44d，384 局通过复核。weight69801 PID 462817，stream_trial 4 --extended --tether --rotate --longer --seat-weight --reseed。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/weight69801.log"
