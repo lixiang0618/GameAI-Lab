@@ -1402,3 +1402,9 @@ test69501.tar 两端 SHA256 a8136f85ccc3f37a657f3b668b952aa7265509173fb55d926b03
 ### D150 局龄权重离线反例
 
 game_exposure 同时输出原始、席位和局龄加权结果。回归四组历史，原始及席位结果与 D149 一致。远端状态尚未核实。
+
+### D151 席位加权归档
+
+weight69601.tar 两端 SHA256 619db6bba318c8d42007cc916522919dc410965e262de2bc9a4384af5a4d079b，VERIFIED 4 120。coverage、opening_exposure 和 game_exposure 通过。看板已支持 test69601，PID 462488。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test69601.log"
