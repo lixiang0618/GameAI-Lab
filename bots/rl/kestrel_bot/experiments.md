@@ -1474,3 +1474,9 @@ mixk70301.tar 两端 SHA256 27fc6e5d8ecd3c2541a6f40f244165e5a88ddb8a4eec03f8ebc9
 test70301.tar 两端 SHA256 146eb7d08ceda14ee1b42299e2df59b7f5b85991dc28853baa762bc5e6425f73，compare_streams(mixk=True) 通过。test70401 PID 465134。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test70401.log"
+
+### D163 K 轮转复训脚本评测
+
+test70401.tar 两端 SHA256 ec423472a5b61a64745a029c38c5656e3f4bb21a07c43c94c743e0ffa5e39d73，compare_streams(scripts=True, mixk=True) 通过。test70501 PID 465292。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test70501.log"
