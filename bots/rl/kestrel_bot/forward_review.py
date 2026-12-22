@@ -28,6 +28,17 @@ for seed in range(first, first + (20 if first == 70601 else 40)):
             pair.append(g)
         groups[tuple(g["result"] for g in pair)].append(pair)
 print(wins, "seed differences", Counter(net.values()), "net", sum(net.values()))
+# Swap both seats together within a seed under the exchangeability null.
+counts = Counter({0: 1})
+for delta in net.values():
+    next_counts = Counter()
+    for total, count in counts.items():
+        next_counts[total + delta] += count
+        next_counts[total - delta] += count
+    counts = next_counts
+assert sum(counts.values()) == 2 ** len(net)
+tail = sum(n for total, n in counts.items() if abs(total) >= abs(sum(net.values())))
+print("two-sided seed sign flip", tail / sum(counts.values()))
 groups["all"] = [pair for pairs in groups.values() for pair in pairs]
 for key, pairs in groups.items():
     print(key, len(pairs), "seat1", sum(a["seat"] == 1 for a,b in pairs))
