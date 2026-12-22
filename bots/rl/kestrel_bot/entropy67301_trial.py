@@ -12,19 +12,19 @@ from .train import OUT
 
 
 def run(first=67301):
-    if first not in (67301, 67501, 67801, 68001, 68201, 68401, 68601, 68801, 69101, 69301, 69501, 69701):
+    if first not in (67301, 67501, 67801, 68001, 68201, 68401, 68601, 68801, 69101, 69301, 69501, 69701, 69901):
         raise ValueError(first)
     candidate, branch = {67301: ("entropy", "entropy67201"), 67501: ("lr", "lr67401"),
                          67801: ("lr", "lr67701"), 68001: ("clip", "clip67901"),
                          68201: ("clip", "clip68101"), 68401: ("adv", "adv68301"),
-                         68601: ("shift", "shift68501"), 68801: ("shift", "shift68701"), 69101: ("weak", "anchor69001"), 69301: ("weak", "anchor69001"), 69501: ("weak", "anchor69401"), 69701: ("weighted", "weight69601")}[first]
+                         68601: ("shift", "shift68501"), 68801: ("shift", "shift68701"), 69101: ("weak", "anchor69001"), 69301: ("weak", "anchor69001"), 69501: ("weak", "anchor69401"), 69701: ("weighted", "weight69601"), 69901: ("weighted", "weight69801")}[first]
     torch.set_num_threads(1)
     paths = dict(control="long65401/batch2048/step3569664.pt",
 
                  anchor="extend64201/batch2048/step3364864.pt",
                  segment="segment64001/batch2048/step3364864.pt", old="control_v1/step3241984.pt")
     paths[candidate] = branch + "/batch2048/step3569664.pt"
-    if first in (67801, 68201, 69501):
+    if first in (67801, 68201, 69501, 69901):
         paths["control"] = "base65801/batch2048/step3569664.pt"
     nets = {name: load(p)[0] for name, p in paths.items()}
     ref, _ = load(paths["control"].replace("3569664", "3364864"))
@@ -60,7 +60,7 @@ def run(first=67301):
         return dict(g, board=board, model=model, paths=paths, base=base,
                     hq_turns=actor.turns, kl=actor.samples, entropies=actor.entropies)
 
-    seed_start = {67801: 67501, 68201: 68001, 68801: 68601, 69501: 69101}.get(first, first)
+    seed_start = {67801: 67501, 68201: 68001, 68801: 68601, 69501: 69101, 69901: 69701}.get(first, first)
     jobs = product(range(seed_start, seed_start+8), boards, (1, 2), ("B", "K", "MasterBot", "AdvancedBot"), ("control", candidate))
     for g in ordered(play, jobs, first):
         path = root / "{board}-{seed}-{opponent}-{seat}-{model}.json".format(**g)
@@ -73,5 +73,5 @@ def run(first=67301):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--first", type=int, choices=(67301, 67501, 67801, 68001, 68201, 68401, 68601, 68801, 69101, 69301, 69501, 69701), default=67301)
+    parser.add_argument("--first", type=int, choices=(67301, 67501, 67801, 68001, 68201, 68401, 68601, 68801, 69101, 69301, 69501, 69701, 69901), default=67301)
     run(parser.parse_args().first)

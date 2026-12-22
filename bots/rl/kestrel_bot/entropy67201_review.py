@@ -30,14 +30,14 @@ def review(first=67201):
         candidate = "shift"
     if first in (69001, 69101, 69201, 69301, 69401, 69501):
         candidate = "weak"
-    if first in (69601, 69701):
+    if first in (69601, 69701, 69801, 69901):
         candidate = "weighted"
-    branch = {"weighted": "weight69601", "weak": "anchor69401" if first in (69401, 69501) else "anchor69001", "shift": "shift68701" if first in (68701, 68801, 68901) else "shift68501", "adv": "adv68301", "clip": "clip68101" if first in (68101, 68201) else "clip67901", "entropy": "entropy67201",
+    branch = {"weighted": "weight69801" if first in (69801, 69901) else "weight69601", "weak": "anchor69401" if first in (69401, 69501) else "anchor69001", "shift": "shift68701" if first in (68701, 68801, 68901) else "shift68501", "adv": "adv68301", "clip": "clip68101" if first in (68101, 68201) else "clip67901", "entropy": "entropy67201",
               "lr": "lr67701" if first in (67701, 67801) else "lr67401"}[candidate]
-    scripts = first in (67301, 67501, 67801, 68001, 68201, 68401, 68601, 68801, 69101, 69301, 69501, 69701)
+    scripts = first in (67301, 67501, 67801, 68001, 68201, 68401, 68601, 68801, 69101, 69301, 69501, 69701, 69901)
     opponents = ("B", "K", "MasterBot", "AdvancedBot") if scripts else ("old", "segment")
     boards = ("valley", "forward", "open")
-    seed_start = {67701: 67601, 67801: 67501, 68101: 67901, 68201: 68001, 68701: 68501, 68801: 68601, 69401: 69001, 69501: 69101}.get(first, first)
+    seed_start = {67701: 67601, 67801: 67501, 68101: 67901, 68201: 68001, 68701: 68501, 68801: 68601, 69401: 69001, 69501: 69101, 69801: 69601, 69901: 69701}.get(first, first)
     seed_count = 16 if seed_start == 67601 else 8
     delta = Counter()
     assert len(list(root.glob("*.json"))) == 12 * seed_count * len(opponents)
@@ -54,7 +54,7 @@ def review(first=67201):
                 g = json.loads((root / f"{board}-{seed}-{opp}-{seat}-{model}.json").read_text())
                 assert (g["board"], g["seed"], g["opponent"], g["seat"], g["model"]) == (board, seed, opp, seat, model)
                 assert g["base"] == seed*100 + boards.index(board)*10
-                assert g["paths"]["control"] == ("base65801" if first in (67701, 67801, 68101, 68201, 69401, 69501) else "long65401") + "/batch2048/step3569664.pt"
+                assert g["paths"]["control"] == ("base65801" if first in (67701, 67801, 68101, 68201, 69401, 69501, 69801, 69901) else "long65401") + "/batch2048/step3569664.pt"
                 assert g["paths"][candidate] == branch + "/batch2048/step3569664.pt"
                 rows = defaultdict(list)
                 for row, kl in zip(g["entropies"], g["kl"], strict=True):
@@ -105,15 +105,17 @@ def review(first=67201):
     return effects
 
 
-def compare_streams(scripts=False, clip=False, weak=False):
+def compare_streams(scripts=False, clip=False, weak=False, weighted=False):
     """Reuse seed blocks across the two training streams, never pool as 32 seeds."""
-    if weak:
+    if weighted:
+        a, b = (review(69701), review(69901)) if scripts else (review(69601), review(69801))
+    elif weak:
         a, b = (review(69101), review(69501)) if scripts else (review(69001), review(69401))
     elif clip:
         a, b = (review(68001), review(68201)) if scripts else (review(67901), review(68101))
     else:
         a, b = (review(67501), review(67801)) if scripts else (review(67601), review(67701))
-    assert a.keys() == b.keys() and len(a) == (96 if (clip or weak) and not scripts else 192)
+    assert a.keys() == b.keys() and len(a) == (96 if (clip or weak or weighted) and not scripts else 192)
     for seat in (None, 1, 2):
         keys = [k for k in a if seat is None or k[2] == seat]
         combined = Counter()

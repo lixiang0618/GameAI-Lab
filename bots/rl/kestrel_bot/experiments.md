@@ -1420,3 +1420,9 @@ test69601.tar 两端 SHA256 99c1a6b546f04902095ee7055f00beee4ac944b506c18aaca4ca
 test69701.tar 两端 SHA256 92532deba1e472b33018b2e9b304870ba9f6324fb1a2a4afb972761888bbe44d，384 局通过复核。weight69801 PID 462817，stream_trial 4 --extended --tether --rotate --longer --seat-weight --reseed。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/weight69801.log"
+
+### D154 席位加权第二训练流
+
+weight69801.tar 两端 SHA256 912cf8fc741c7104e1753e2b8f7cd0baf7741080b17f2857483cfab533a68dee，VERIFIED 4 120。coverage、opening_exposure、game_exposure 及 69601、69701 回归通过。test69801 PID 463239。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test69801.log"
