@@ -1328,3 +1328,9 @@ shift68701.tar 两端 SHA256 c8aadc4e6daf717962c09231fdec1ea600bfe4ae0373b46c3c7
 test68701.tar SHA256 885fcb7cac4c38a096d1cef5ee83b3977b12cddb209cf06d2cd75c50d1399969 两端一致。58/96，未晋级。test68801 PID 459981，四进程复用 68601–68608。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test68801.log"
+
+### D138 四脚本复核与新种子验证
+
+test68801.tar 两端 SHA256 9dbf154bae5c41d558311e89139346cac8cece1625ef1c4a9a4485f98f45162d，384 局验证通过。test68901 PID 460129，四进程评测 long65401 和 shift68701。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test68901.log"

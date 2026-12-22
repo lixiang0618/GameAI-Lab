@@ -26,9 +26,9 @@ def review(first=67201):
     candidate = "clip" if first in (67901, 68001, 68101, 68201) else "entropy" if first in (67201, 67301) else "lr"
     if first in (68301, 68401):
         candidate = "adv"
-    if first in (68501, 68601, 68701, 68801):
+    if first in (68501, 68601, 68701, 68801, 68901):
         candidate = "shift"
-    branch = {"shift": "shift68701" if first in (68701, 68801) else "shift68501", "adv": "adv68301", "clip": "clip68101" if first in (68101, 68201) else "clip67901", "entropy": "entropy67201",
+    branch = {"shift": "shift68701" if first in (68701, 68801, 68901) else "shift68501", "adv": "adv68301", "clip": "clip68101" if first in (68101, 68201) else "clip67901", "entropy": "entropy67201",
               "lr": "lr67701" if first in (67701, 67801) else "lr67401"}[candidate]
     scripts = first in (67301, 67501, 67801, 68001, 68201, 68401, 68601, 68801)
     opponents = ("B", "K", "MasterBot", "AdvancedBot") if scripts else ("old", "segment")
