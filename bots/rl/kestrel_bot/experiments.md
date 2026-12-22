@@ -1497,3 +1497,9 @@ test70501.tar 两端 SHA256 737c6400759586cf14e92a0483e3fc878c887a1fdc9b16800c28
 test70601-part1.tar 两端 SHA256 e588ffe39ebbd397213290a2562dfe6001568f4df151720470268a245e5e5f24，存于独立 part70601 目录，336 局完整配对。PID 465459 继续运行。
 
     python -m bots.rl.kestrel_bot.champion70601_review --partial
+
+### D166 · 2026-12-23 · 短预算胜局的换模复核
+
+test70601 的 14 个完整种子共 336 局，按同图、同种子、同席位、同对手配对。对旧版，control 在 4096 内赢而 mixk 未决的 7 对中，mixk 最终 6 胜 1 负。反向 6 对全部延长后获胜。对冠军两个方向各 1 对，均延长后获胜。双方都有慢胜，不能据此认定 mixk 特有收尾退化，也不能把所有超预算局折算成胜。仅统计一方短胜另一方未决的子集，不代表总胜率。
+
+champion70601_review --partial 复算通过，默认模式缺文件时报错，防止误报完整验收。华师 SSH 多次在 banner exchange 断开，aTrust 进程存在但登录状态未知。待恢复后核实 TEST_COMPLETE 与 480 局归档，再复算，不重复启动。
