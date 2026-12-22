@@ -207,7 +207,7 @@ def sync():
         verified=sections[0].strip()==b"verified" and len({len(s) for s in streams.values()})==1
         status="SSH 已同步"
     except (OSError,ValueError,KeyError,subprocess.SubprocessError):
-        status="同步失败 · 本地缓存"
+        status="同步失败 · 远端状态未知 · 显示本地缓存"
         pilot=""
         running=None
     finally:
