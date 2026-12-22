@@ -1426,3 +1426,9 @@ test69701.tar 两端 SHA256 92532deba1e472b33018b2e9b304870ba9f6324fb1a2a4afb972
 weight69801.tar 两端 SHA256 912cf8fc741c7104e1753e2b8f7cd0baf7741080b17f2857483cfab533a68dee，VERIFIED 4 120。coverage、opening_exposure、game_exposure 及 69601、69701 回归通过。test69801 PID 463239。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test69801.log"
+
+### D155 第二训练流历史模型复测
+
+test69801.tar 两端 SHA256 cfa6f62229f93746ab41811583ef735b5bb99e9653ab6a00ae39eb830a0eedf7，compare_streams(weighted=True) 通过。test69901 PID 463397。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test69901.log"
