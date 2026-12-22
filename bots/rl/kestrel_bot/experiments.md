@@ -1456,3 +1456,9 @@ test70001.tar 两端 SHA256 ae3971787abf7c91106fe2dbf04a3dbb4a5a55af1ce6847f9142
 test70101.tar 两端 SHA256 86a4a57904cffed222ea6a99676f1fd3b39e159d75d59940a4dd490c2c19162e，384 局通过复核。test70201 PID 464384。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test70201.log"
+
+### D160 K 轮转跨评测种子复测
+
+test70201.tar 两端 SHA256 820a6f11375778c221c421e9e81b3b09b4bb29815759207017eb1ce0ad0c5091，192 局验证通过。mixk70301 PID 464553，stream_trial 4 --extended --tether --rotate --longer --late-k --reseed。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/mixk70301.log"

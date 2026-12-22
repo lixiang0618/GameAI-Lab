@@ -47,7 +47,7 @@ def sync():
         cmd=[f"cd {REMOTE} || exit 1",
              "if ps -p $(cat compare.pid) -o args= | grep -q bots.rl.kestrel_bot.compare; "
              "then echo active; "
-             "elif test -s test70201.pid && ps -p $(cat test70201.pid) -o args= | grep -q 'entropy67201_trial --first 70201'; then echo weighttest; "
+             "elif test -s mixk70301.pid && ps -p $(cat mixk70301.pid) -o args= | grep -q 'stream_trial 4 --extended --tether --rotate --longer --late-k --reseed'; then echo weighttest; "
              "elif test -s weight69601.pid && ps -p $(cat weight69601.pid) -o args= | grep -q 'stream_trial 4 --extended --tether --rotate --longer --seat-weight'; then echo raretest; "
              "elif test -s shift68701.pid && ps -p $(cat shift68701.pid) -o args= | grep -q 'kestrel_bot[.]stream_trial 4 --extended --tether --rotate --longer --rare-shift'; then echo latecheck; "
              "elif test -s late61001.pid && ps -p $(cat late61001.pid) -o args= | grep -q 'late61001[.]sh'; then "
@@ -150,7 +150,7 @@ def sync():
         if phase.startswith(b"reflect"):
             pilot="镜像坐标复测 · "+("总部势差" if b"hq_v1" in phase else "稀疏奖励" if b"control_v1" in phase else "排队中")
         if phase==b"weighttest":
-            pilot="K 轮转 · 新种子复验（四脚本 185/192，对照 174/192）"
+            pilot="K 轮转 · 换种子复训（历史模型 135/192，对照 104/192）"
         elif phase==b"raretest":
             pilot="PPO 训练 · 按先后手动作数调整策略损失"
         elif phase==b"latecheck":
