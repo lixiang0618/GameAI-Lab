@@ -26,14 +26,14 @@ def review(first=67201):
     candidate = "clip" if first in (67901, 68001, 68101, 68201) else "entropy" if first in (67201, 67301) else "lr"
     if first in (68301, 68401):
         candidate = "adv"
-    if first in (68501, 68601):
+    if first in (68501, 68601, 68701, 68801):
         candidate = "shift"
-    branch = {"shift": "shift68501", "adv": "adv68301", "clip": "clip68101" if first in (68101, 68201) else "clip67901", "entropy": "entropy67201",
+    branch = {"shift": "shift68701" if first in (68701, 68801) else "shift68501", "adv": "adv68301", "clip": "clip68101" if first in (68101, 68201) else "clip67901", "entropy": "entropy67201",
               "lr": "lr67701" if first in (67701, 67801) else "lr67401"}[candidate]
-    scripts = first in (67301, 67501, 67801, 68001, 68201, 68401, 68601)
+    scripts = first in (67301, 67501, 67801, 68001, 68201, 68401, 68601, 68801)
     opponents = ("B", "K", "MasterBot", "AdvancedBot") if scripts else ("old", "segment")
     boards = ("valley", "forward", "open")
-    seed_start = {67701: 67601, 67801: 67501, 68101: 67901, 68201: 68001}.get(first, first)
+    seed_start = {67701: 67601, 67801: 67501, 68101: 67901, 68201: 68001, 68701: 68501, 68801: 68601}.get(first, first)
     seed_count = 16 if seed_start == 67601 else 8
     delta = Counter()
     assert len(list(root.glob("*.json"))) == 12 * seed_count * len(opponents)
