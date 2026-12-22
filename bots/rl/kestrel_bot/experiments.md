@@ -1334,3 +1334,9 @@ test68701.tar SHA256 885fcb7cac4c38a096d1cef5ee83b3977b12cddb209cf06d2cd75c50d13
 test68801.tar 两端 SHA256 9dbf154bae5c41d558311e89139346cac8cece1625ef1c4a9a4485f98f45162d，384 局验证通过。test68901 PID 460129，四进程评测 long65401 和 shift68701。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test68901.log"
+
+### D139 新种子复核与后期 KL 对照
+
+test68901.tar 两端 SHA256 ed37ddf7014843dd35d51053fa8f6697edc76e0ef2ce14b49e535112fa4d919a。anchor69001 PID 460316，stream_trial 4 --extended --tether --rotate --longer --late-anchor，确认 cuda:0 更新。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/anchor69001.log"
