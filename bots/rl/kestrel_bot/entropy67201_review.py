@@ -30,9 +30,11 @@ def review(first=67201):
         candidate = "shift"
     if first in (69001, 69101, 69201, 69301, 69401, 69501):
         candidate = "weak"
-    branch = {"weak": "anchor69401" if first in (69401, 69501) else "anchor69001", "shift": "shift68701" if first in (68701, 68801, 68901) else "shift68501", "adv": "adv68301", "clip": "clip68101" if first in (68101, 68201) else "clip67901", "entropy": "entropy67201",
+    if first in (69601, 69701):
+        candidate = "weighted"
+    branch = {"weighted": "weight69601", "weak": "anchor69401" if first in (69401, 69501) else "anchor69001", "shift": "shift68701" if first in (68701, 68801, 68901) else "shift68501", "adv": "adv68301", "clip": "clip68101" if first in (68101, 68201) else "clip67901", "entropy": "entropy67201",
               "lr": "lr67701" if first in (67701, 67801) else "lr67401"}[candidate]
-    scripts = first in (67301, 67501, 67801, 68001, 68201, 68401, 68601, 68801, 69101, 69301, 69501)
+    scripts = first in (67301, 67501, 67801, 68001, 68201, 68401, 68601, 68801, 69101, 69301, 69501, 69701)
     opponents = ("B", "K", "MasterBot", "AdvancedBot") if scripts else ("old", "segment")
     boards = ("valley", "forward", "open")
     seed_start = {67701: 67601, 67801: 67501, 68101: 67901, 68201: 68001, 68701: 68501, 68801: 68601, 69401: 69001, 69501: 69101}.get(first, first)

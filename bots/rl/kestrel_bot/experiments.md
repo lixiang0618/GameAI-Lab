@@ -1388,3 +1388,7 @@ test69401.tar 两端 SHA256 02dd72a30e379fee4df47ab36cb6e86d15ecec4f6d74e41abe87
 test69501.tar 两端 SHA256 a8136f85ccc3f37a657f3b668b952aa7265509173fb55d926b0382621072ba78，384 局验证通过。weight69601 PID 462069，stream_trial 4 --extended --tether --rotate --longer --seat-weight。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/weight69601.log"
+
+### D148 席位加权评测准备
+
+69601 和 69701 使用 long65401 与 weight69601，候选键 weighted。已通过编译和既有结果读取回归。远端待恢复连接后上传，尚无新对战结果。
