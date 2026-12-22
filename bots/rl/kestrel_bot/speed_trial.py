@@ -35,6 +35,8 @@ class Lane:
             return "self", self.enemy, "anchor"
         enemy = self.pool[self.cursor]
         self.cursor = (self.cursor+1) % len(self.pool)
+        if enemy is None:
+            return "K", None, "script_k"
         return "self", enemy, "anchor"
 
 
@@ -48,7 +50,7 @@ def init(opponent="step3241984.pt"):
     carry = {}
 
 
-def sample(index, block, weights, fixed_seat=None, horizon=512, lam=.995, rotate=False, seed_offset=0, vary=False):
+def sample(index, block, weights, fixed_seat=None, horizon=512, lam=.995, rotate=False, seed_offset=0, vary=False, late_k=False):
     opening = None
     if vary and block >= 80:
         if vary == "rare_shift":
@@ -61,6 +63,8 @@ def sample(index, block, weights, fixed_seat=None, horizon=512, lam=.995, rotate
         carry.clear()
     if rotate and block == 20:
         lane.activate(index)
+    if late_k and block == 80:
+        lane.pool.append(None)  # K enters only at the next vacant rotation slot.
     seed = 810000 + seed_offset + block*N + index
     random.seed(seed)
     train.np.random.seed(seed)

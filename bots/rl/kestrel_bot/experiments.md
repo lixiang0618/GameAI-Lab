@@ -1432,3 +1432,9 @@ weight69801.tar 两端 SHA256 912cf8fc741c7104e1753e2b8f7cd0baf7741080b17f285748
 test69801.tar 两端 SHA256 cfa6f62229f93746ab41811583ef735b5bb99e9653ab6a00ae39eb830a0eedf7，compare_streams(weighted=True) 通过。test69901 PID 463397。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test69901.log"
+
+### D156 对手覆盖实验
+
+test69901.tar 两端 SHA256 82762032592226f9bedf70fa2c448ae54179bd88217ccbb9df92da98d5926753。compare_streams(scripts=True, weighted=True) 通过。mixk70001 PID 463568，stream_trial 4 --extended --tether --rotate --longer --late-k。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/mixk70001.log"
