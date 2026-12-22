@@ -1408,3 +1408,9 @@ game_exposure 同时输出原始、席位和局龄加权结果。回归四组历
 weight69601.tar 两端 SHA256 619db6bba318c8d42007cc916522919dc410965e262de2bc9a4384af5a4d079b，VERIFIED 4 120。coverage、opening_exposure 和 game_exposure 通过。看板已支持 test69601，PID 462488。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test69601.log"
+
+### D152 席位加权历史评测
+
+test69601.tar 两端 SHA256 99c1a6b546f04902095ee7055f00beee4ac944b506c18aaca4caa3b2e1bfd47f，192 局通过复核。test69701 PID 462657。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test69701.log"
