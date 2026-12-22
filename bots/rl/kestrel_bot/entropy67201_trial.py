@@ -11,9 +11,9 @@ from .train import OUT
 
 
 def run(first=67201):
-    if first not in (67201, 67401, 67601, 67701, 67901, 68101, 68301, 68501, 68701, 68901, 69001, 69201, 69401, 69601, 69801, 70001, 70201, 70301, 70601):
+    if first not in (67201, 67401, 67601, 67701, 67901, 68101, 68301, 68501, 68701, 68901, 69001, 69201, 69401, 69601, 69801, 70001, 70201, 70301, 70601, 70701):
         raise ValueError(first)
-    candidate = {67201: "entropy", 67901: "clip", 68101: "clip", 68301: "adv", 68501: "shift", 68701: "shift", 68901: "shift", 69001: "weak", 69201: "weak", 69401: "weak", 69601: "weighted", 69801: "weighted", 70001: "mixk", 70201: "mixk", 70301: "mixk", 70601: "mixk"}.get(first, "lr")
+    candidate = {67201: "entropy", 67901: "clip", 68101: "clip", 68301: "adv", 68501: "shift", 68701: "shift", 68901: "shift", 69001: "weak", 69201: "weak", 69401: "weak", 69601: "weighted", 69801: "weighted", 70001: "mixk", 70201: "mixk", 70301: "mixk", 70601: "mixk", 70701: "mixk"}.get(first, "lr")
     torch.set_num_threads(1)
     paths = dict(control="long65401/batch2048/step3569664.pt",
 
@@ -72,6 +72,8 @@ def run(first=67201):
 
     seed_start = {67701: 67601, 68101: 67901, 68701: 68501, 69401: 69001, 69801: 69601, 70301: 70001}.get(first, first)
     jobs = product(range(seed_start, seed_start+(20 if first == 70601 else 16 if seed_start == 67601 else 8)), boards, (1, 2), opponents, ("control", candidate))
+    if first == 70701:
+        jobs = product(range(70701, 70741), ("forward",), (1, 2), ("old",), ("control", candidate))
     for g in ordered(play, jobs, first):
         path = root / "{board}-{seed}-{opponent}-{seat}-{model}.json".format(**g)
         with path.open("x") as out:
@@ -83,5 +85,5 @@ def run(first=67201):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--first", type=int, choices=(67201, 67401, 67601, 67701, 67901, 68101, 68301, 68501, 68701, 68901, 69001, 69201, 69401, 69601, 69801, 70001, 70201, 70301, 70601), default=67201)
+    parser.add_argument("--first", type=int, choices=(67201, 67401, 67601, 67701, 67901, 68101, 68301, 68501, 68701, 68901, 69001, 69201, 69401, 69601, 69801, 70001, 70201, 70301, 70601, 70701), default=67201)
     run(parser.parse_args().first)
