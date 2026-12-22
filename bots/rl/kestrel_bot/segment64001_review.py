@@ -10,10 +10,10 @@ def coverage(arm):
     root = Path("outputs/kestrel/ccnu") / arm / "batch2048"
     rows = list(map(json.loads, (root / "metrics.jsonl").read_text().splitlines()))
     hashes = json.loads((root / "audit.json").read_text())
-    count = 120 if arm in ("long65401", "credit65501", "base65801", "retry65801", "terrain66101", "terrain66201", "seats66501", "seats66601", "entropy67201", "lr67401", "lr67701", "clip67901", "clip68101", "adv68301", "shift68501", "shift68701", "anchor69001") else 80 if arm in ("extend64201", "tether64501", "rotate64901") else 20
+    count = 120 if arm in ("long65401", "credit65501", "base65801", "retry65801", "terrain66101", "terrain66201", "seats66501", "seats66601", "entropy67201", "lr67401", "lr67701", "clip67901", "clip68101", "adv68301", "shift68501", "shift68701", "anchor69001", "anchor69401") else 80 if arm in ("extend64201", "tether64501", "rotate64901") else 20
     assert len(rows) == len(hashes) == count
-    if arm in ("entropy67201", "lr67401", "lr67701", "clip67901", "clip68101", "adv68301", "shift68501", "shift68701", "anchor69001"):
-        if arm == "anchor69001":
+    if arm in ("entropy67201", "lr67401", "lr67701", "clip67901", "clip68101", "adv68301", "shift68501", "shift68701", "anchor69001", "anchor69401"):
+        if arm in ("anchor69001", "anchor69401"):
             assert [r["anchor_coef"] for r in rows] == [.1]*80 + [.05]*40
         elif arm in ("shift68501", "shift68701"):
             assert all("adv_cap" not in row for row in rows)
@@ -35,7 +35,7 @@ def coverage(arm):
             initial = rows[0]["learning_rates"]
             assert initial and all(math.isfinite(x) and x > 0 for x in initial)
             assert [r["learning_rates"] for r in rows] == [initial]*80 + [[x/2 for x in initial]]*40
-        control = root.parents[1] / ("base65801" if arm in ("lr67701", "clip68101") else "long65401") / "batch2048"
+        control = root.parents[1] / ("base65801" if arm in ("lr67701", "clip68101", "anchor69401") else "long65401") / "batch2048"
         for j in range(20, 81, 20):
             name = f"step{3323904 + j*2048}.pt"
             assert (root / name).read_bytes() == (control / name).read_bytes()
@@ -43,7 +43,7 @@ def coverage(arm):
         prior = root.parents[1] / "rotate64901" / "batch2048" / "audit.json"
         prefix = json.loads(prior.read_text())
         assert len(prefix) == 80
-        if arm in ("credit65501", "base65801", "retry65801", "terrain66101", "terrain66201", "seats66501", "seats66601", "entropy67201", "lr67401", "lr67701", "clip67901", "clip68101", "adv68301", "shift68501", "shift68701", "anchor69001"):
+        if arm in ("credit65501", "base65801", "retry65801", "terrain66101", "terrain66201", "seats66501", "seats66601", "entropy67201", "lr67401", "lr67701", "clip67901", "clip68101", "adv68301", "shift68501", "shift68701", "anchor69001", "anchor69401"):
             assert all(hashes[k] == v for k,v in prefix.items())
         print("Identical snapshots", sum(hashes[k] == v for k,v in prefix.items()))
     if count >= 80:
@@ -51,7 +51,7 @@ def coverage(arm):
         baseline = list(map(json.loads, (old / "metrics.jsonl").read_text().splitlines()))
         print("Matching prefix digests", sum(a["digest"] == b["digest"]
               for a, b in zip(rows[:20], baseline, strict=True)))
-        if arm in ("tether64501", "rotate64901", "long65401", "credit65501", "base65801", "retry65801", "terrain66101", "terrain66201", "seats66501", "seats66601", "entropy67201", "lr67401", "lr67701", "clip67901", "clip68101", "adv68301", "shift68501", "shift68701", "anchor69001"):
+        if arm in ("tether64501", "rotate64901", "long65401", "credit65501", "base65801", "retry65801", "terrain66101", "terrain66201", "seats66501", "seats66601", "entropy67201", "lr67401", "lr67701", "clip67901", "clip68101", "adv68301", "shift68501", "shift68701", "anchor69001", "anchor69401"):
             assert all(r["anchor_kl"] is None for r in rows[:20])
             assert all(math.isfinite(r["anchor_kl"]) and r["anchor_kl"] > 0 for r in rows[20:])
             assert all(a["digest"] == b["digest"] for a, b in zip(rows[:20], baseline, strict=True))
@@ -77,7 +77,7 @@ def coverage(arm):
     steps = direct = weight = substantial = 0
     results = Counter()
     for j, row in enumerate(rows):
-        if arm in ("base65801", "retry65801", "terrain66201", "seats66501", "lr67701", "clip68101"):
+        if arm in ("base65801", "retry65801", "terrain66201", "seats66501", "lr67701", "clip68101", "anchor69401"):
             assert row["seed_offset"] == (100000 if j >= 80 else 0)
         if arm in ("credit65501", "retry65801") and j == 80:
             lam = .999
@@ -99,7 +99,7 @@ def coverage(arm):
             assert lane["continued"] == bool(ages[i])
             assert lane["reward_mode"] == "control_v1" and lane["gae_lambda"] == lam
             assert lane["continuation_limit"] == 8192
-            if arm in ("rotate64901", "long65401", "credit65501", "base65801", "retry65801", "terrain66101", "terrain66201", "seats66501", "seats66601", "entropy67201", "lr67401", "lr67701", "clip67901", "clip68101", "adv68301", "shift68501", "shift68701", "anchor69001"):
+            if arm in ("rotate64901", "long65401", "credit65501", "base65801", "retry65801", "terrain66101", "terrain66201", "seats66501", "seats66601", "entropy67201", "lr67401", "lr67701", "clip67901", "clip68101", "adv68301", "shift68501", "shift68701", "anchor69001", "anchor69401"):
                 remaining_steps = h
                 for game in lane["completed"] + ([lane] if lane["cut"] else []):
                     if current[i] is None:
@@ -137,7 +137,7 @@ def coverage(arm):
             ages[i] += remaining
             assert ages[i] == (lane["age"] if lane["cut"] else 0)
             steps += h
-    if arm in ("rotate64901", "long65401", "credit65501", "base65801", "retry65801", "terrain66101", "terrain66201", "seats66501", "seats66601", "entropy67201", "lr67401", "lr67701", "clip67901", "clip68101", "adv68301", "shift68501", "shift68701", "anchor69001"):
+    if arm in ("rotate64901", "long65401", "credit65501", "base65801", "retry65801", "terrain66101", "terrain66201", "seats66501", "seats66601", "entropy67201", "lr67401", "lr67701", "clip67901", "clip68101", "adv68301", "shift68501", "shift68701", "anchor69001", "anchor69401"):
         assert sum(exposure.values()) == (count-20)*2048
         print("Post-anchor decisions", exposure)
         print("Post-anchor finishes", finishes)
