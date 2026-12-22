@@ -1346,3 +1346,9 @@ test68901.tar 两端 SHA256 ed37ddf7014843dd35d51053fa8f6697edc76e0ef2ce14b49e53
 anchor69001.tar 两端 SHA256 8076dd30e3dc8a30e96487efe7d450e553034b07800080c3bf31dc21fab59ad5，VERIFIED 4 120。回归复核 68901、68801。test69001 PID 460739，四进程，候选键 weak。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test69001.log"
+
+### D141 历史对手复测
+
+test69001.tar 两端 SHA256 021356c77b4981379a1d41c72bf81f58cb884fd127c74f2b5e3546f60c3e6b76，192 局通过复核。test69101 PID 460870，四进程复核脚本。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test69101.log"
