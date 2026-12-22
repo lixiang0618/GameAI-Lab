@@ -1,6 +1,6 @@
 """Compare matched forward games at fixed combined action counts."""
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import median
 import sys
@@ -9,14 +9,26 @@ first = int(sys.argv[1])
 assert first in (70601, 70701)
 root = Path("outputs/kestrel/ccnu") / f"test{first}"
 groups = defaultdict(list)
+wins = Counter()
+net = Counter()
+if first == 70701:
+    assert len(list(root.glob("*.json"))) == 160
 for seed in range(first, first + (20 if first == 70601 else 40)):
     for seat in (1, 2):
         pair = []
         for model in ("control", "mixk"):
             g = json.loads((root / f"forward-{seed}-old-{seat}-{model}.json").read_text())
             assert (g["seed"], g["seat"], g["model"], g["opponent"], g["board"], g["base"]) == (seed, seat, model, "old", "forward", seed*100+10)
+            for name, path in dict(control="long65401/batch2048/step3569664.pt",
+                                   mixk="mixk70001/batch2048/step3569664.pt",
+                                   old="control_v1/step3241984.pt").items():
+                assert g["paths"][name] == path
+            wins[model, seat, g["result"]] += 1
+            net[seed] += (1 if model == "mixk" else -1) * (g["result"] == "win")
             pair.append(g)
         groups[tuple(g["result"] for g in pair)].append(pair)
+print(wins, "seed differences", Counter(net.values()), "net", sum(net.values()))
+groups["all"] = [pair for pairs in groups.values() for pair in pairs]
 for key, pairs in groups.items():
     print(key, len(pairs), "seat1", sum(a["seat"] == 1 for a,b in pairs))
     for t in (512, 1024):
