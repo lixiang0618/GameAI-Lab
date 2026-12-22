@@ -210,6 +210,7 @@ def sync():
         status="同步失败 · 远端状态未知 · 显示本地缓存"
         pilot=""
         running=None
+        verified=False
     finally:
         LOCK.release()
 

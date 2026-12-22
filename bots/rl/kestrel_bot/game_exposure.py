@@ -11,13 +11,16 @@ def audit(arm):
     assert len(rows) == 120
     active = [None] * 4
     raw, weighted = Counter(), Counter()
-    late = [0, 0.]
+    age_mass = Counter()
+    terminal = [0, 0.]
+    late = [0, 0., 0.]
     for j, row in enumerate(rows):
         lanes = row["lanes"]
         assert row["block"] == j and len(lanes) == 4 and row["horizon"] == 512
         weights, log = actor_weights(lanes, 512)
         if arm == "weight69601":
             assert row.get("seat_weight") == (log if j >= 80 else None)
+        segments = []
         for i, lane in enumerate(lanes):
             assert lane["continued"] == (active[i] is not None)
             pos = i * 512
@@ -28,6 +31,7 @@ def audit(arm):
                 n = end - start
                 assert 0 < n <= 512
                 if j >= 80:
+                    segments.append((key, start, end, game is not lane))
                     raw[key] += n
                     weighted[key] += sum(weights[pos:pos+n])
                     tail = max(0, end - max(start, 4096))
@@ -36,8 +40,20 @@ def audit(arm):
                 pos += n
                 active[i] = (key, end) if game is lane else None
             assert pos == (i+1)*512
-    print(arm, "games", len(raw), "late", late)
-    for label, mass in (("raw", raw), ("weighted", weighted)):
+        if j >= 80:
+            # Offline-only counterfactual. Use age known before each action.
+            parts = [(key, start, finished, [4096 / (4096 + age) for age in range(start, end)])
+                     for key, start, end, finished in segments]
+            scale = 2048 / sum(sum(part) for _, _, _, part in parts)
+            for key, start, finished, part in parts:
+                age_mass[key] += scale * sum(part)
+                late[2] += scale * sum(part[max(0, 4096-start):])
+                if finished:
+                    terminal[0] += len(part)
+                    terminal[1] += scale * sum(part)
+    print(arm, "finishing segments raw/age", terminal)
+    print(arm, "games", len(raw), "late raw/seat/age", late)
+    for label, mass in (("raw", raw), ("weighted", weighted), ("age", age_mass)):
         assert abs(sum(mass.values()) - 81920) < 1e-6
         print(label, "top4", round(sum(x for _, x in mass.most_common(4)), 2),
               "by seat", [round(sum(x for key, x in mass.items() if key[-1] == s), 2)
