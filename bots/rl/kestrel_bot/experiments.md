@@ -1340,3 +1340,9 @@ test68801.tar 两端 SHA256 9dbf154bae5c41d558311e89139346cac8cece1625ef1c4a9a44
 test68901.tar 两端 SHA256 ed37ddf7014843dd35d51053fa8f6697edc76e0ef2ce14b49e535112fa4d919a。anchor69001 PID 460316，stream_trial 4 --extended --tether --rotate --longer --late-anchor，确认 cuda:0 更新。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/anchor69001.log"
+
+### D140 后期 KL 减半完成
+
+anchor69001.tar 两端 SHA256 8076dd30e3dc8a30e96487efe7d450e553034b07800080c3bf31dc21fab59ad5，VERIFIED 4 120。回归复核 68901、68801。test69001 PID 460739，四进程，候选键 weak。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test69001.log"

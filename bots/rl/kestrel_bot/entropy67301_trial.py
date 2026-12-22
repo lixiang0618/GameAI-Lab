@@ -12,12 +12,12 @@ from .train import OUT
 
 
 def run(first=67301):
-    if first not in (67301, 67501, 67801, 68001, 68201, 68401, 68601, 68801):
+    if first not in (67301, 67501, 67801, 68001, 68201, 68401, 68601, 68801, 69101):
         raise ValueError(first)
     candidate, branch = {67301: ("entropy", "entropy67201"), 67501: ("lr", "lr67401"),
                          67801: ("lr", "lr67701"), 68001: ("clip", "clip67901"),
                          68201: ("clip", "clip68101"), 68401: ("adv", "adv68301"),
-                         68601: ("shift", "shift68501"), 68801: ("shift", "shift68701")}[first]
+                         68601: ("shift", "shift68501"), 68801: ("shift", "shift68701"), 69101: ("weak", "anchor69001")}[first]
     torch.set_num_threads(1)
     paths = dict(control="long65401/batch2048/step3569664.pt",
 
@@ -73,5 +73,5 @@ def run(first=67301):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--first", type=int, choices=(67301, 67501, 67801, 68001, 68201, 68401, 68601, 68801), default=67301)
+    parser.add_argument("--first", type=int, choices=(67301, 67501, 67801, 68001, 68201, 68401, 68601, 68801, 69101), default=67301)
     run(parser.parse_args().first)
