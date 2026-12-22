@@ -28,7 +28,7 @@ def review(first=67201):
         candidate = "adv"
     if first in (68501, 68601, 68701, 68801, 68901):
         candidate = "shift"
-    if first in (69001, 69101):
+    if first in (69001, 69101, 69201):
         candidate = "weak"
     branch = {"weak": "anchor69001", "shift": "shift68701" if first in (68701, 68801, 68901) else "shift68501", "adv": "adv68301", "clip": "clip68101" if first in (68101, 68201) else "clip67901", "entropy": "entropy67201",
               "lr": "lr67701" if first in (67701, 67801) else "lr67401"}[candidate]
