@@ -1480,3 +1480,14 @@ test70301.tar 两端 SHA256 146eb7d08ceda14ee1b42299e2df59b7f5b85991dc28853baa76
 test70401.tar 两端 SHA256 ec423472a5b61a64745a029c38c5656e3f4bb21a07c43c94c743e0ffa5e39d73，compare_streams(scripts=True, mixk=True) 通过。test70501 PID 465292。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test70501.log"
+
+### D164 脚本复测与冠军开发对照
+
+test70501.tar 两端 SHA256 737c6400759586cf14e92a0483e3fc878c887a1fdc9b16800c2821da7ee0ed5c。test70601 PID 465459。远端权重 SHA256 如下。
+
+    8ad80b8960110d26e0027cd240c8cd5f515ffb1b6b688b79de769b5cc701e8fe  slow/step1815552.pt
+    779563f86e72e262f28157cf5b21433ed345584d6e76a56e106405c7323c8dde  control_v1/step3241984.pt
+    e8960720a4f19d4ee17fb6a34c07224127792e2ad8d8282e47a4ee2c85ee287c  mixk70001/batch2048/step3569664.pt
+    f09f85d438fff677371f44f2e64b43230f67fb5bffdbbabdfbbbb32917c820d4  long65401/batch2048/step3569664.pt
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test70601.log"

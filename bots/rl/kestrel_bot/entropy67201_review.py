@@ -32,7 +32,7 @@ def review(first=67201):
         candidate = "weak"
     if first in (69601, 69701, 69801, 69901):
         candidate = "weighted"
-    if first in (70001, 70101, 70201, 70301, 70401, 70501):
+    if first in (70001, 70101, 70201, 70301, 70401, 70501, 70601):
         candidate = "mixk"
     branch = {"mixk": "mixk70301" if first in (70301, 70401) else "mixk70001", "weighted": "weight69801" if first in (69801, 69901) else "weight69601", "weak": "anchor69401" if first in (69401, 69501) else "anchor69001", "shift": "shift68701" if first in (68701, 68801, 68901) else "shift68501", "adv": "adv68301", "clip": "clip68101" if first in (68101, 68201) else "clip67901", "entropy": "entropy67201",
               "lr": "lr67701" if first in (67701, 67801) else "lr67401"}[candidate]
@@ -40,7 +40,9 @@ def review(first=67201):
     opponents = ("B", "K", "MasterBot", "AdvancedBot") if scripts else ("old", "segment")
     boards = ("valley", "forward", "open")
     seed_start = {67701: 67601, 67801: 67501, 68101: 67901, 68201: 68001, 68701: 68501, 68801: 68601, 69401: 69001, 69501: 69101, 69801: 69601, 69901: 69701, 70301: 70001, 70401: 70101}.get(first, first)
-    seed_count = 16 if seed_start == 67601 else 8
+    if first == 70601:
+        opponents = ("old", "champion")
+    seed_count = 20 if first == 70601 else 16 if seed_start == 67601 else 8
     delta = Counter()
     assert len(list(root.glob("*.json"))) == 12 * seed_count * len(opponents)
     entropy = defaultdict(list)
@@ -58,6 +60,9 @@ def review(first=67201):
                 assert g["base"] == seed*100 + boards.index(board)*10
                 assert g["paths"]["control"] == ("base65801" if first in (67701, 67801, 68101, 68201, 69401, 69501, 69801, 69901, 70301, 70401) else "long65401") + "/batch2048/step3569664.pt"
                 assert g["paths"][candidate] == branch + "/batch2048/step3569664.pt"
+                if first == 70601:
+                    assert g["paths"]["champion"] == "slow/step1815552.pt"
+                    assert g["paths"]["old"] == "control_v1/step3241984.pt"
                 rows = defaultdict(list)
                 for row, kl in zip(g["entropies"], g["kl"], strict=True):
                     step, attacked, n, a, b = row
