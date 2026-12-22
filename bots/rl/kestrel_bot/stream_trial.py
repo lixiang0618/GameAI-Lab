@@ -18,8 +18,10 @@ from .threat_trial import PIN
 START = 3323904
 
 
-def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False, longer=False, late_lambda=False, reseed=False, vary=False, late_seats=False, late_entropy=False, late_lr=False, late_clip=False, late_adv=False, shift=False, rare_shift=False, late_anchor=False):
-    if late_anchor and (width != 4 or not longer or not rotate or any((mixed, balanced, long_segment, slow_decay, late_lambda, vary, late_seats, late_entropy, late_lr, late_clip, late_adv, shift, rare_shift))):
+def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False, longer=False, late_lambda=False, reseed=False, vary=False, late_seats=False, late_entropy=False, late_lr=False, late_clip=False, late_adv=False, shift=False, rare_shift=False, late_anchor=False, seat_weight=False):
+    if seat_weight and (late_anchor or reseed):
+        raise ValueError("Seat weights require the original training stream and anchor")
+    if (late_anchor or seat_weight) and (width != 4 or not longer or not rotate or any((mixed, balanced, long_segment, slow_decay, late_lambda, vary, late_seats, late_entropy, late_lr, late_clip, late_adv, shift, rare_shift))):
         raise ValueError("Late anchor requires the unmodified four-worker long rotation")
     if rare_shift:
         if shift:
@@ -74,7 +76,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
     opponents = ["step3241984.pt"]*4
     if mixed:
         opponents[1::2] = ["step1815552.pt", "step3323904.pt"]
-    dest = train.OUT/("anchor69401" if late_anchor and reseed else "anchor69001" if late_anchor else "shift68701" if rare_shift else "shift68501" if shift else "adv68301" if late_adv else "clip68101" if late_clip and reseed else "clip67901" if late_clip else "lr67701" if late_lr and reseed else "lr67401" if late_lr else "entropy67201" if late_entropy else "seats66501" if late_seats and reseed else "seats66601" if late_seats else "terrain66201" if vary and reseed else "terrain66101" if vary else "retry65801" if reseed and late_lambda else "base65801" if reseed else "credit65501" if late_lambda else "long65401" if longer else "rotate64901" if rotate else "tether64501" if tether else "extend64201" if extended else "decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
+    dest = train.OUT/("weight69601" if seat_weight else "anchor69401" if late_anchor and reseed else "anchor69001" if late_anchor else "shift68701" if rare_shift else "shift68501" if shift else "adv68301" if late_adv else "clip68101" if late_clip and reseed else "clip67901" if late_clip else "lr67701" if late_lr and reseed else "lr67401" if late_lr else "entropy67201" if late_entropy else "seats66501" if late_seats and reseed else "seats66601" if late_seats else "terrain66201" if vary and reseed else "terrain66101" if vary else "retry65801" if reseed and late_lambda else "base65801" if reseed else "credit65501" if late_lambda else "long65401" if longer else "rotate64901" if rotate else "tether64501" if tether else "extend64201" if extended else "decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
     dest.mkdir(parents=True, exist_ok=False)
     archive = dest/"league"
     archive.mkdir()
@@ -129,7 +131,11 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                 adv_stats = {} if late_adv else None
                 adv_cap = 3.0 if late_adv and block >= 80 else None
                 anchor_coef = .05 if late_anchor and block >= 80 else .1
-                loss = train.optimize(net, opt, batch, anchor=anchor, kl_log=kl_log, entropy_coef=entropy_coef, clip_eps=clip_eps, clip_log=clip_log, anchor_coef=anchor_coef, adv_cap=adv_cap, adv_stats=adv_stats)
+                weights_by_action = None
+                if seat_weight and block >= 80:
+                    from .seat_weight import actor_weights
+                    weights_by_action, seat_log = actor_weights(stats, horizon)
+                loss = train.optimize(net, opt, batch, anchor=anchor, kl_log=kl_log, entropy_coef=entropy_coef, clip_eps=clip_eps, clip_log=clip_log, anchor_coef=anchor_coef, actor_weights=weights_by_action, adv_cap=adv_cap, adv_stats=adv_stats)
                 if anchor is not None and len(kl_log) != 192:
                     raise ValueError("Missing KL updates")
                 torch.cuda.synchronize()
@@ -167,6 +173,8 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                     row["entropy_coef"] = entropy_coef
                 if reseed:
                     row["seed_offset"] = offset
+                if weights_by_action is not None:
+                    row["seat_weight"] = seat_log
                 if late_anchor:
                     row["anchor_coef"] = anchor_coef
                 if tether:
@@ -197,6 +205,7 @@ if __name__ == "__main__":
     p.add_argument("--extended", action="store_true")
     p.add_argument("--tether", action="store_true")
     p.add_argument("--late-lambda", action="store_true")
+    p.add_argument("--seat-weight", action="store_true")
     p.add_argument("--late-anchor", action="store_true")
     p.add_argument("--late-adv", action="store_true")
     p.add_argument("--late-clip", action="store_true")

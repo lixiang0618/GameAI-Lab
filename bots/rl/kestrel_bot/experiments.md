@@ -1382,3 +1382,9 @@ anchor69401.tar 两端 SHA256 e599ba72453c18884dd6e6a68906c8fda2bea798efe8c62a1e
 test69401.tar 两端 SHA256 02dd72a30e379fee4df47ab36cb6e86d15ecec4f6d74e41abe87c6ab340d8e76，192 局通过复核。test69501 PID 461891。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test69501.log"
+
+### D147 四脚本复验与席位加权
+
+test69501.tar 两端 SHA256 a8136f85ccc3f37a657f3b668b952aa7265509173fb55d926b0382621072ba78，384 局验证通过。weight69601 PID 462069，stream_trial 4 --extended --tether --rotate --longer --seat-weight。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/weight69601.log"
