@@ -1444,3 +1444,9 @@ test69901.tar 两端 SHA256 82762032592226f9bedf70fa2c448ae54179bd88217ccbb9df92
 mixk70001.tar 两端 SHA256 4b10902c791a4234cc924eef5a4f71a156c4442b9b16165712f622d42f683655，VERIFIED 4 120。coverage、opening_exposure、game_exposure 及 69801、69901 回归通过。test70001 PID 464058。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test70001.log"
+
+### D158 K 轮转历史对手复测
+
+test70001.tar 两端 SHA256 ae3971787abf7c91106fe2dbf04a3dbb4a5a55af1ce6847f91429fd0f7c4167b，192 局通过复核。test70101 PID 464226。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test70101.log"
