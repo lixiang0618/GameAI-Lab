@@ -1358,3 +1358,9 @@ test69001.tar 两端 SHA256 021356c77b4981379a1d41c72bf81f58cb884fd127c74f2b5e35
 test69101.tar 两端 SHA256 014b6d80d2f722b79ac72cd499cb21858aa48c23379246b731b0864880dfc557，384 局通过复核。test69201 PID 461016，四进程复测历史模型。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test69201.log"
+
+### D143 历史模型跨种子复验
+
+test69201.tar 两端 SHA256 a0455d822346280ce4c400cf9a914dc576f5ece72d7d944f886000b03cd39f68，192 局验证通过。test69301 PID 461159，四进程复测脚本。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test69301.log"
