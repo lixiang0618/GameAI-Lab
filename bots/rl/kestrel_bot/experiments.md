@@ -1322,3 +1322,9 @@ test68601.tar SHA256 d029c3783ea9fc8eb5dd03db0c42640f19fae3886b084cf23a3fa424d8c
 shift68701.tar 两端 SHA256 c8aadc4e6daf717962c09231fdec1ea600bfe4ae0373b46c3c77346e1f91600d。VERIFIED 4 120。已回归复核 test68501、test68601。test68701 PID 459834 四进程，待验 192 局。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test68701.log"
+
+### D137 低频布局历史对手复核
+
+test68701.tar SHA256 885fcb7cac4c38a096d1cef5ee83b3977b12cddb209cf06d2cd75c50d1399969 两端一致。58/96，未晋级。test68801 PID 459981，四进程复用 68601–68608。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test68801.log"
