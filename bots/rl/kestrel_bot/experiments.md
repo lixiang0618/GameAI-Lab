@@ -1438,3 +1438,9 @@ test69801.tar 两端 SHA256 cfa6f62229f93746ab41811583ef735b5bb99e9653ab6a00ae39
 test69901.tar 两端 SHA256 82762032592226f9bedf70fa2c448ae54179bd88217ccbb9df92da98d5926753。compare_streams(scripts=True, weighted=True) 通过。mixk70001 PID 463568，stream_trial 4 --extended --tether --rotate --longer --late-k。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/mixk70001.log"
+
+### D157 K 轮转训练归档
+
+mixk70001.tar 两端 SHA256 4b10902c791a4234cc924eef5a4f71a156c4442b9b16165712f622d42f683655，VERIFIED 4 120。coverage、opening_exposure、game_exposure 及 69801、69901 回归通过。test70001 PID 464058。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test70001.log"

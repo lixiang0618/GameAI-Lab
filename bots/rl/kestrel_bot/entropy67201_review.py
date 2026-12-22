@@ -32,9 +32,11 @@ def review(first=67201):
         candidate = "weak"
     if first in (69601, 69701, 69801, 69901):
         candidate = "weighted"
-    branch = {"weighted": "weight69801" if first in (69801, 69901) else "weight69601", "weak": "anchor69401" if first in (69401, 69501) else "anchor69001", "shift": "shift68701" if first in (68701, 68801, 68901) else "shift68501", "adv": "adv68301", "clip": "clip68101" if first in (68101, 68201) else "clip67901", "entropy": "entropy67201",
+    if first in (70001, 70101):
+        candidate = "mixk"
+    branch = {"mixk": "mixk70001", "weighted": "weight69801" if first in (69801, 69901) else "weight69601", "weak": "anchor69401" if first in (69401, 69501) else "anchor69001", "shift": "shift68701" if first in (68701, 68801, 68901) else "shift68501", "adv": "adv68301", "clip": "clip68101" if first in (68101, 68201) else "clip67901", "entropy": "entropy67201",
               "lr": "lr67701" if first in (67701, 67801) else "lr67401"}[candidate]
-    scripts = first in (67301, 67501, 67801, 68001, 68201, 68401, 68601, 68801, 69101, 69301, 69501, 69701, 69901)
+    scripts = first in (67301, 67501, 67801, 68001, 68201, 68401, 68601, 68801, 69101, 69301, 69501, 69701, 69901, 70101)
     opponents = ("B", "K", "MasterBot", "AdvancedBot") if scripts else ("old", "segment")
     boards = ("valley", "forward", "open")
     seed_start = {67701: 67601, 67801: 67501, 68101: 67901, 68201: 68001, 68701: 68501, 68801: 68601, 69401: 69001, 69501: 69101, 69801: 69601, 69901: 69701}.get(first, first)
