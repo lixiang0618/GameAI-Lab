@@ -1491,3 +1491,9 @@ test70501.tar 两端 SHA256 737c6400759586cf14e92a0483e3fc878c887a1fdc9b16800c28
     f09f85d438fff677371f44f2e64b43230f67fb5bffdbbabdfbbbb32917c820d4  long65401/batch2048/step3569664.pt
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test70601.log"
+
+### D165 冠军开发对照中途诊断
+
+test70601-part1.tar 两端 SHA256 e588ffe39ebbd397213290a2562dfe6001568f4df151720470268a245e5e5f24，存于独立 part70601 目录，336 局完整配对。PID 465459 继续运行。
+
+    python -m bots.rl.kestrel_bot.champion70601_review --partial
