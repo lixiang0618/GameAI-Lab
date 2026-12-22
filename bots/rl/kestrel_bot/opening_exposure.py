@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from random import Random
 from .training_openings import opening
-from .shift_openings import opening as shift_opening
+from .shift_openings import opening as shift_opening, rare_opening
 
 
 def review(arm):
@@ -28,7 +28,7 @@ def review(arm):
                     seed = rng.randrange(100000, 900000)
                     board = opening(seed)[0] if j >= 80 and arm.startswith("terrain") else "valley"
                     if j >= 80 and arm.startswith("shift"):
-                        board = shift_opening(seed)[0]
+                        board = (rare_opening if arm == "shift68701" else shift_opening)(seed)[0]
                     active[i] = (seat, board, j, 0)
                     if j >= 80:
                         starts[board, seat] += 1

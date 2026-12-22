@@ -13,3 +13,10 @@ def opening(seed):
             board[y][x], board[dy][dx] = board[dy][dx], board[y][x]
             x, y, dx, dy = 14-x, 14-y, 14-dx, 14-dy
     return name, board
+
+
+def rare_opening(seed):
+    """Keep one third of the original perturbations without changing their direction."""
+    if Random(seed + 3190000).randrange(3) == 0:
+        return opening(seed)
+    return "valley", [row[:] for row in VALLEY]
