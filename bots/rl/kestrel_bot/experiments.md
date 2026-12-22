@@ -1450,3 +1450,9 @@ mixk70001.tar 两端 SHA256 4b10902c791a4234cc924eef5a4f71a156c4442b9b16165712f6
 test70001.tar 两端 SHA256 ae3971787abf7c91106fe2dbf04a3dbb4a5a55af1ce6847f91429fd0f7c4167b，192 局通过复核。test70101 PID 464226。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test70101.log"
+
+### D159 K 轮转四脚本评测
+
+test70101.tar 两端 SHA256 86a4a57904cffed222ea6a99676f1fd3b39e159d75d59940a4dd490c2c19162e，384 局通过复核。test70201 PID 464384。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test70201.log"

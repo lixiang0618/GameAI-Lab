@@ -32,7 +32,7 @@ def review(first=67201):
         candidate = "weak"
     if first in (69601, 69701, 69801, 69901):
         candidate = "weighted"
-    if first in (70001, 70101):
+    if first in (70001, 70101, 70201):
         candidate = "mixk"
     branch = {"mixk": "mixk70001", "weighted": "weight69801" if first in (69801, 69901) else "weight69601", "weak": "anchor69401" if first in (69401, 69501) else "anchor69001", "shift": "shift68701" if first in (68701, 68801, 68901) else "shift68501", "adv": "adv68301", "clip": "clip68101" if first in (68101, 68201) else "clip67901", "entropy": "entropy67201",
               "lr": "lr67701" if first in (67701, 67801) else "lr67401"}[candidate]
