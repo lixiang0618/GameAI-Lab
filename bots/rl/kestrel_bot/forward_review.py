@@ -50,3 +50,14 @@ for key, pairs in groups.items():
                 a,b = snaps
                 deltas.append([b[k][0]-b[k][1]-a[k][0]+a[k][1] for k in ("units","hp")])
         print(t, len(deltas), [median(x) for x in zip(*deltas)], "hp negative", sum(h < 0 for u,h in deltas))
+
+# Equal action counts need not represent equal game rounds.
+for t in (512, 1024):
+    offsets = []
+    for pair in groups["all"]:
+        rounds = [v["rounds"] for g in pair for v in g["trace"] if sum(v["moves"]) == t]
+        if len(rounds) == 2:
+            offsets.append(rounds[1] - rounds[0])
+    if offsets:
+        print(t, "round offsets", len(offsets), "equal", offsets.count(0),
+              "median absolute", median(map(abs, offsets)), "range", min(offsets), max(offsets))
