@@ -1370,3 +1370,9 @@ test69201.tar 两端 SHA256 a0455d822346280ce4c400cf9a914dc576f5ece72d7d944f8860
 test69301.tar 两端 SHA256 b14f71060fb8398f2caa8537d506ad0c3d5e3bb46c279404ed580ee193de3100，384 局通过复核。anchor69401 PID 461319，stream_trial 4 --extended --tether --rotate --longer --late-anchor --reseed。
 
     ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/anchor69401.log"
+
+### D145 换训练随机流复核
+
+anchor69401.tar 两端 SHA256 e599ba72453c18884dd6e6a68906c8fda2bea798efe8c62a1e31f65351f8f5e3，VERIFIED 4 120。回归复核 69001、69101 及 clip 跨流比较。test69401 PID 461741，四进程对照 base65801。
+
+    ssh ccnu-l40s "tail -F /workspace/home/TempoForge/outputs/kestrel/test69401.log"
