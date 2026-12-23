@@ -1,0 +1,35 @@
+"""Paired normal openings for both pilots and their frozen source."""
+from itertools import product
+import json
+import torch
+from .duel import load
+from .evaluate import match
+from .eval_pool import ordered
+from .independent_trial import Independent
+from .train import OUT
+
+
+def run():
+    torch.set_num_threads(1)
+    paths = {a: f"warn72801_{a}/step3610624.pt" for a in ("ordinary", "warning")}
+    paths["mixk"] = "mixk70001/batch2048/step3569664.pt"
+    nets = {k: load(v)[0] for k, v in paths.items()}
+    root = OUT/"test72901"
+    root.mkdir(exist_ok=False)
+
+    def play(seed, board, seat, opponent, model):
+        actor = Independent(nets[model], True, seed*100 + seat)
+        game = match(actor, opponent, seed, seat, 8192, board)
+        return dict(game, board=board, model=model, path=paths[model])
+
+    jobs = product(range(72901, 72909), ("valley", "open", "forward"), (1, 2), ("K", "B"), paths)
+    for game in ordered(play, jobs, 72901):
+        name = "{seed}-{board}-{seat}-{opponent}-{model}.json".format(**game)
+        with (root/name).open("x") as f:
+            json.dump(game, f, allow_nan=False)
+        print(name, game["result"], game["decisions"], flush=True)
+    print("TEST_COMPLETE")
+
+
+if __name__ == "__main__":
+    run()
