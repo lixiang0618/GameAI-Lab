@@ -23,12 +23,13 @@ class Conditional(LateSampler):
         return super().act(game)
 
 
-def run():
+def run(first=71701):
+    assert first in (71701,71801)
     torch.set_num_threads(1)
     path = "mixk70001/batch2048/step3569664.pt"
     old = "control_v1/step3241984.pt"
     net, ref = load(path)[0], load(old)[0]
-    root = OUT / "test71701"
+    root = OUT / f"test{first}"
     root.mkdir(exist_ok=False)
 
     def play(seed, board, seat, arm):
@@ -39,8 +40,8 @@ def run():
         return dict(g, arm=arm, board=board, path=path, old=old, snapshot=actor.snapshot,
                     temperature=actor.temperature, digest=actor.digest.hexdigest())
 
-    jobs = product(range(71701,71717), ("valley","open"), (1,2), ("base","cool","conditional"))
-    for g in ordered(play,jobs,71701):
+    jobs = product(range(first,first+16), ("valley","open"), (1,2), ("base","cool","conditional"))
+    for g in ordered(play,jobs,first):
         p = root / "{seed}-{board}-{seat}-{arm}.json".format(**g)
         with p.open("x") as f:
             json.dump(g,f,allow_nan=False)
@@ -49,4 +50,5 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    import sys
+    run(int(sys.argv[1]) if len(sys.argv)>1 else 71701)

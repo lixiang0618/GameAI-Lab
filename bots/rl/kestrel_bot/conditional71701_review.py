@@ -5,10 +5,11 @@ import json
 import sys
 
 partial = "--partial" in sys.argv
-root = Path("outputs/kestrel/ccnu") / ("part71701" if partial else "") / "test71701"
+first = 71801 if "71801" in sys.argv else 71701
+root = Path("outputs/kestrel/ccnu") / (f"part{first}" if partial else "") / f"test{first}"
 arms = ("base","cool","conditional")
 groups = []
-for seed, board, seat in product(range(71701,71717), ("valley","open"), (1,2)):
+for seed, board, seat in product(range(first,first+16), ("valley","open"), (1,2)):
     paths = [root / f"{seed}-{board}-{seat}-{arm}.json" for arm in arms]
     if partial and not all(p.exists() for p in paths):
         continue
@@ -35,3 +36,8 @@ for board,seat in [(None,None),*product(("valley","open"),(1,2))]:
             c=Counter("open" if t and (g["round"] if t==200 else max(g["moves"]))>t else g["result"] for g in games)
             stats.append(tuple(c[k] for k in ("win","loss","open")))
         print(board,seat,arm,stats)
+
+for seat in (1,2):
+    pairs=[(a,c) for a,b,c in groups if a["seat"]==seat and c["temperature"]<1]
+    print(seat,len(pairs),Counter((max(a["moves"])>4096,max(c["moves"])>4096) for a,c in pairs),
+          Counter((a["result"],c["result"]) for a,c in pairs))
