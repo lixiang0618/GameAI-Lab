@@ -29,11 +29,12 @@ class Opening(Track):
         return decision
 
 
-def run():
+def run(first=72601):
+    assert first in (72601,72701)
     torch.set_num_threads(1)
     paths = dict(anchor="extend64201/batch2048/step3364864.pt",mixk="mixk70001/batch2048/step3569664.pt")
     nets = {k:load(v)[0] for k,v in paths.items()}
-    root = OUT/"test72601"
+    root = OUT/f"test{first}"
     root.mkdir(exist_ok=False)
 
     def play(seed,board,seat,model):
@@ -41,8 +42,8 @@ def run():
         g = match(actor,"K",seed,seat,8192,board,round_limit=40)
         return dict(g,board=board,model=model,path=paths[model],turns=actor.turns,proximity=actor.proximity)
 
-    jobs = product(range(72601,72633),("valley","open","forward"),(1,2),paths)
-    for g in ordered(play,jobs,72601):
+    jobs = product(range(first,first+32),("valley","open","forward"),(1,2),paths)
+    for g in ordered(play,jobs,first):
         p=root/"{seed}-{board}-{seat}-{model}.json".format(**g)
         with p.open("x") as out:
             json.dump(g,out,allow_nan=False)
@@ -51,4 +52,5 @@ def run():
 
 
 if __name__=="__main__":
-    run()
+    import sys
+    run(int(sys.argv[1]) if len(sys.argv)>1 else 72601)
