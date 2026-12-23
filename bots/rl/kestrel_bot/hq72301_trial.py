@@ -36,14 +36,18 @@ class Track(HQTrace):
         return decision
 
 
-def run():
+def run(first=72301):
+    assert first in (72301,72401)
     torch.set_num_threads(1)
-    root=OUT/"test72301"
+    root=OUT/f"test{first}"
     root.mkdir(exist_ok=False)
     net,_=load("mixk70001/batch2048/step3569664.pt")
 
-    def play(seed,board):
+    def play(seed,board,seat=1):
         a=Track(Independent(net,True,seed*100))
+        if first==72401:
+            g=match(a,"K",seed,seat,8192,board)
+            return dict(g,board=board,turns=[a.turns],digest=a.policy.digest.hexdigest())
         if board=="B":
             g=match(a,"B",seed,2,16384,"valley")
             old=json.loads((OUT/"test71901"/f"{seed}-2-B-base.json").read_text())
@@ -55,8 +59,12 @@ def run():
 
     jobs=[(s,"B") for s in (71903,71904,71908,71909,71912,71915)]
     jobs.extend(product(range(72301,72309),("valley","open","forward")))
-    for g in ordered(play,jobs,72301):
+    if first==72401:
+        jobs=product(range(72401,72417),("valley","open","forward"),(1,2))
+    for g in ordered(play,jobs,first):
         p=root/"{seed}-{board}.json".format(**g)
+        if first==72401:
+            p=root/"{seed}-{board}-{seat}.json".format(**g)
         with p.open("x") as out:
             json.dump(g,out,allow_nan=False)
         print(p.name,g["result"],list(map(len,g["turns"])),flush=True)
@@ -64,4 +72,5 @@ def run():
 
 
 if __name__=="__main__":
-    run()
+    import sys
+    run(int(sys.argv[1]) if len(sys.argv)>1 else 72301)
