@@ -1,47 +1,32 @@
-from collections import Counter
-from statistics import median
 import json
-from paired_review import ROOT, reports
+from collections import Counter
+from itertools import product
+from pathlib import Path
+from statistics import median
+import sys
 
-
-def review(first):
-    pairs = []
-    for arm in ("streams6492","mixed6492"):
-        old = reports(arm,first,3364864,"batch2048")["mirror","hq"]
-        keys = {k for k,g in old.items() if g["result"]=="open"}
-        groups = []
-        for mode in ("mirror","late"):
-            files = sorted((ROOT/f"{mode}{first}"/arm).glob("*.json"))
-            group = {}
-            for f in files:
-                g = json.loads(f.read_bytes())
-                key = g["opponent"],g["seed"],g["seat"]
-                if (key in group or key not in keys or g["prefix"] != old[key]["position"]
-                        or g["checkpoint"] != old[key]["checkpoint"] or g["board"]!="mirror"
-                        or not 4096 < g["decisions"] <= 8192
-                        or g["attrition"]["decisions"] != g["decisions"]-4096
-                        or g["checkpoints"][:8] != old[key]["checkpoints"]
-                        or g["movement"]["before4096"] != old[key]["movement"]["before4096"]):
-                    raise ValueError(f)
-                group[key] = g
-            if group.keys()!=keys:
-                raise ValueError("Incomplete pair set")
-            groups.append(group)
-        for k in keys:
-            a,b = (x[k] for x in groups)
-            if first==61301 and (a["prefix_sha"]!=b["prefix_sha"] or b["prefix_check"]!="sha256"):
-                raise ValueError("Prefix mismatch")
-            pairs.append((a,b))
-    print(first,Counter((a["result"],b["result"]) for a,b in pairs))
-    for group in zip(*pairs):
-        stats = Counter()
-        for g in group:
-            stats.update(g["attrition"])
-        print(stats,median(g["decisions"]-4096 for g in group),Counter(g["reason"] for g in group))
-    return pairs
-
-
-if __name__ == "__main__":
-    pairs = review(61001)+review(61301)
-    print(Counter((a["opponent"],a["result"],b["result"]) for a,b in pairs))
-    print("faster on shared wins",sum(b["decisions"]<a["decisions"] for a,b in pairs if a["result"]==b["result"]=="win"))
+first = int(sys.argv[1])
+root = Path(f"outputs/kestrel/ccnu/test{first}")
+assert len(list(root.glob("*.json"))) == 128
+pairs = []
+early = 0
+for seed, seat, bot in product(range(first, first+8), (1,2), ("AdvancedBot","MasterBot","K","B")):
+    pair = []
+    for t in (1., {70801:1.15,70901:0.85}[first]):
+        g = json.loads((root / f"{seed}-{seat}-{bot}-{t}.json").read_text())
+        assert (g["seed"],g["seat"],g["opponent"],g["temperature"],g["board"]) == (seed,seat,bot,t,"valley")
+        assert g["path"] == "mixk70001/batch2048/step3569664.pt"
+        pair.append(g)
+    a,b = pair
+    if min(a["decisions"],b["decisions"]) <= 2048:
+        assert all(a[k]==b[k] for k in ("digest","result","reason","decisions"))
+        early += 1
+    pairs.append(pair)
+print("early identical",early)
+for group in zip(*pairs):
+    for limit,key in [(4096,"decisions"),(8192,"decisions"),(200,"round"),(99999,"decisions")]:
+        print(limit,Counter(g["result"] if g[key]<=limit else "open" for g in group))
+    print(Counter((g["opponent"],g["result"],g["reason"]) for g in group if g["decisions"]>4096 or g["result"]!="win"))
+print(Counter((a["decisions"]>4096,b["decisions"]>4096) for a,b in pairs))
+diff=[b["decisions"]-a["decisions"] for a,b in pairs if a["result"]==b["result"]=="win" and a["decisions"]>2048]
+print(len(diff),median(diff),sum(x<0 for x in diff))

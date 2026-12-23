@@ -16,11 +16,12 @@ class LateSampler(Independent):
         return super().choose(dist)
 
 
-def run():
+def run(first=70801):
+    temperature = {70801: 1.15, 70901: 0.85}[first]
     torch.set_num_threads(1)
     path = "mixk70001/batch2048/step3569664.pt"
     net, _ = load(path)
-    root = OUT / "test70801"
+    root = OUT / f"test{first}"
     root.mkdir(exist_ok=False)
 
     def play(seed, seat, opponent, temperature):
@@ -30,8 +31,8 @@ def run():
         return dict(g, opponent=opponent, temperature=temperature, path=path,
                     board="valley", digest=actor.digest.hexdigest())
 
-    jobs = product(range(70801, 70809), (1, 2), ("B", "K", "MasterBot", "AdvancedBot"), (1., 1.15))
-    for g in ordered(play, jobs, 70801):
+    jobs = product(range(first, first+8), (1, 2), ("B", "K", "MasterBot", "AdvancedBot"), (1., temperature))
+    for g in ordered(play, jobs, first):
         p = root / "{seed}-{seat}-{opponent}-{temperature}.json".format(**g)
         with p.open("x") as out:
             json.dump(g, out, allow_nan=False)
@@ -40,4 +41,5 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    import sys
+    run(int(sys.argv[1]) if len(sys.argv)>1 else 70801)
