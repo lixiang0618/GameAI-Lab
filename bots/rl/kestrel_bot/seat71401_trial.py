@@ -9,7 +9,7 @@ from .train import OUT
 
 
 def run(first=71401):
-    assert first in (71401,71501)
+    assert first in (71401,71501,71601)
     if first == 71501:
         from .swapped_trial import swap
         from .duel import BOARDS
@@ -26,8 +26,11 @@ def run(first=71401):
 
     def play(seed, board, model, seat):
         a,b = [Independent(nets[model], True, seed*100+i) for i in (0,1)]
+        if first == 71601:
+            other = "old" if model == "mixk" else "mixk"
+            b = Independent(nets[other], True, seed*100+1)
         g = duel(a,b,seed,seat,16384,board)
-        return dict(g, board=board, model=model, path=paths[model], swapped=first == 71501)
+        return dict(g, board=board, model=model, path=paths[model], swapped=first == 71501, opponent=other if first == 71601 else model)
 
     jobs = product(range(71401,71417), ("valley","open"), ("mixk","old"), (1,2))
     for g in ordered(play,jobs,first):

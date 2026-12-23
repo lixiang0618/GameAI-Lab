@@ -1311,3 +1311,9 @@ test71401 日志、PID、128 局归档两端 SHA256 352b304d5f97821226dc05855168
 - open old 3/9/20、9/17/6、7/14/11、13/19/0。
 
 mixk 在 valley 的反例说明不能把跨版本先手失分全归于规则。每组仅 16 个种子，且短预算截断严重。test71501 沿用原种子和双向采样流，仅在评测进程交换初始归属，验证交换可逆，保留行动顺序。配对比较胜负翻转，出生位置和朝向仍可能共同影响结果。PID 467120。监控 ssh ccnu-l40s "tail -5 /workspace/home/TempoForge/outputs/kestrel/test71501.log"
+
+### D182 · 2026-12-23 · 对调出生点等价于旋转
+
+test71501 已归档日志、PID 与 128 局，两端 SHA256 414d0c7cf2010633ef6da0d9ddae6aaa11f19271683f7f2ef3dd6a9a6de156a1。seat71401_review 71501 四档统计均与 D181 相同。逐文件比对 128 对胜负和双方动作数全部一致。远端 setup 用 self 核实两图玩家一仍先动，HQ 从 [1,1] 换到 [13,13]，swap 等于旋转 180 度，Canonical 会旋回。不能当新增独立样本，也无法据此归因先手经济。
+
+test71601 保持 D181 的种子、地图和采样流，改为新旧版交叉对战。按先手模型及先手使用的采样流配对同权重组，检查替换对手后先手胜率变化。共享服务器仅用两个低优先级 CPU 评测进程。PID 467832。监控 ssh ccnu-l40s "tail -5 /workspace/home/TempoForge/outputs/kestrel/test71601.log"
