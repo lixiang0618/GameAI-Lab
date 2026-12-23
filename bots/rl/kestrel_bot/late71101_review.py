@@ -5,7 +5,8 @@ import json
 import sys
 
 first = int(sys.argv[1]) if __name__ == "__main__" and len(sys.argv)>1 else 71101
-assert first in (71101,71201)
+assert first in (71101,71201,71301)
+board = "open" if first == 71301 else "valley"
 opponents = ("old", "champion") if first == 71101 else ("old",)
 seeds = range(first, first + 32 // len(opponents))
 
@@ -17,7 +18,7 @@ for opp in opponents:
         pair = []
         for t in (1.,0.85):
             g = json.loads((root / f"{seed}-{seat}-{opp}-{t}.json").read_text())
-            assert (g["seed"],g["seat"],g["opponent"],g["temperature"],g["board"]) == (seed,seat,opp,t,"valley")
+            assert (g["seed"],g["seat"],g["opponent"],g["temperature"],g["board"]) == (seed,seat,opp,t,board)
             assert g["steps"] == g["moves"][seat-1]
             pair.append(g)
         a,b = pair

@@ -1,10 +1,11 @@
-"""Frozen cooling check against historical opponents on valley."""
+"""Frozen cooling check against historical opponents on valley or open."""
 from itertools import product
 import json
 import sys
 
 first = int(sys.argv[1]) if __name__ == "__main__" and len(sys.argv)>1 else 71101
-assert first in (71101,71201)
+assert first in (71101,71201,71301)
+board = "open" if first == 71301 else "valley"
 opponents = ("old", "champion") if first == 71101 else ("old",)
 seeds = range(first, first + 32 // len(opponents))
 import torch
@@ -27,9 +28,9 @@ def run():
         actor = LateSampler(nets["candidate"], True, seed*100)
         actor.temperature = temperature
         other = Independent(nets[opponent], True, seed*100+1)
-        g = duel(actor, other, seed, seat, 16384, "valley")
+        g = duel(actor, other, seed, seat, 16384, board)
         return dict(g, opponent=opponent, temperature=temperature, paths=paths,
-                    board="valley", digest=actor.digest.hexdigest(), steps=actor.steps)
+                    board=board, digest=actor.digest.hexdigest(), steps=actor.steps)
 
     jobs = product(seeds, (1,2), opponents, (1.,0.85))
     for g in ordered(play, jobs, first):
