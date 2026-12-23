@@ -8,20 +8,29 @@ from .eval_pool import ordered
 from .train import OUT
 
 
-def run():
+def run(first=71401):
+    assert first in (71401,71501)
+    if first == 71501:
+        from .swapped_trial import swap
+        from .duel import BOARDS
+        for name in ("valley","open"):
+            original = BOARDS[name]
+            flipped = swap(original)
+            assert original != flipped and swap(flipped) == original
+            BOARDS[name] = flipped
     torch.set_num_threads(1)
     paths = dict(mixk="mixk70001/batch2048/step3569664.pt", old="control_v1/step3241984.pt")
     nets = {k:load(v)[0] for k,v in paths.items()}
-    root = OUT / "test71401"
+    root = OUT / f"test{first}"
     root.mkdir(exist_ok=False)
 
     def play(seed, board, model, seat):
         a,b = [Independent(nets[model], True, seed*100+i) for i in (0,1)]
         g = duel(a,b,seed,seat,16384,board)
-        return dict(g, board=board, model=model, path=paths[model])
+        return dict(g, board=board, model=model, path=paths[model], swapped=first == 71501)
 
     jobs = product(range(71401,71417), ("valley","open"), ("mixk","old"), (1,2))
-    for g in ordered(play,jobs,71401):
+    for g in ordered(play,jobs,first):
         path = root / "{seed}-{board}-{model}-{seat}.json".format(**g)
         with path.open("x") as out:
             json.dump(g,out,allow_nan=False)
@@ -30,4 +39,5 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    import sys
+    run(int(sys.argv[1]) if len(sys.argv)>1 else 71401)
