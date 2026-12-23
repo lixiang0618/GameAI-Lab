@@ -47,13 +47,14 @@ def init(index, arm):
     streams.lane = lane
 
 
-def collect(index, block, weights, horizon=512):
+def collect(index, block, weights, horizon=512, offset=0):
     streams.lane.events.clear()
-    payload = streams.sample(index, block, weights, seed_offset=300000, horizon=horizon)
+    payload = streams.sample(index, block, weights, seed_offset=300000+offset, horizon=horizon)
     return payload, list(streams.lane.events)
 
 
-def run(arm):
+def run(arm, trial=72801):
+    offset = {72801: 0, 73101: 100000}[trial]
     os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
@@ -63,7 +64,7 @@ def run(arm):
     if arm == "smoke":
         for mode in ("ordinary", "warning"):
             init(0, mode)
-            payload, events = collect(0, 0, pickle.dumps(net.state_dict()), 16)
+            payload, events = collect(0, 0, pickle.dumps(net.state_dict()), 16, offset)
             batch, _ = streams.unpack([payload])
             assert len(batch[0]) == 16 and len(events) == int(mode == "warning")
             print(mode, events, pickle.loads(payload)[1]["version"])
@@ -73,7 +74,7 @@ def run(arm):
     net.train().cuda()
     opt = torch.optim.Adam(net.parameters(), lr=1e-5)
     opt.load_state_dict(torch.load(source, map_location="cpu", weights_only=True)["optimizer"])
-    dest = train.OUT / ("warn72801_" + arm)
+    dest = train.OUT / (f"warn{trial}_" + arm)
     archive = dest / "league"
     dest.mkdir(exist_ok=False)
     archive.mkdir()
@@ -85,14 +86,14 @@ def run(arm):
             train.check()
             start = perf_counter()
             weights = pickle.dumps({k:v.cpu() for k,v in net.state_dict().items()})
-            jobs = [w.submit(collect, i, block, weights) for i,w in enumerate(workers)]
+            jobs = [w.submit(collect, i, block, weights, offset=offset) for i,w in enumerate(workers)]
             payloads, events = zip(*(j.result() for j in jobs))
             batch, digest = streams.unpack(payloads)
             stats = [pickle.loads(p)[1] for p in payloads]
             assert len(batch[0]) == 2048
             assert all(r["reward_nonzero"] == len(r["completed"]) for r in stats)
             mid = perf_counter()
-            torch.manual_seed(371300 + block)
+            torch.manual_seed(371300 + offset + block)
             loss = train.optimize(net, opt, batch)
             assert math.isfinite(loss)
             steps += 2048
@@ -102,7 +103,7 @@ def run(arm):
             torch.save(snap, path)
             hashes[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
             full = dict(snap, optimizer=opt.state_dict(), rng=torch.get_rng_state(),
-                        arm=arm, block=block, source=PIN, shaping_id="control_v1")
+                        arm=arm, trial=trial, block=block, source=PIN, shaping_id="control_v1")
             torch.save(full, dest/"latest.tmp")
             os.replace(dest/"latest.tmp", dest/"latest.pt")
             row = dict(steps=steps, block=block, lanes=stats, prefixes=events, loss=loss,
@@ -117,4 +118,4 @@ def run(arm):
 
 
 if __name__ == "__main__":
-    run(sys.argv[1])
+    run(sys.argv[1], int(sys.argv[2]) if len(sys.argv)>2 else 72801)

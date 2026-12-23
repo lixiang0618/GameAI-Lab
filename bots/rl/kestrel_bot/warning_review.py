@@ -4,12 +4,13 @@ from pathlib import Path
 import hashlib
 import json
 import math
+import sys
 
 
-def audit(root):
+def audit(root, trial=72801):
     for arm in ("ordinary", "warning"):
-        folder = root / f"warn72801_{arm}"
-        assert f"VERIFIED {arm} 3610624" in (root/"warn72801.log").read_text()
+        folder = root / f"warn{trial}_{arm}"
+        assert f"VERIFIED {arm} 3610624" in (root/f"warn{trial}.log").read_text()
         records = list(map(json.loads, (folder/"metrics.jsonl").read_text().splitlines()))
         hashes = json.loads((folder/"audit.json").read_text())
         assert len(records) == len(hashes) == 20
@@ -35,4 +36,4 @@ def audit(root):
 
 
 if __name__ == "__main__":
-    audit(Path("outputs/kestrel/ccnu"))
+    audit(Path("outputs/kestrel/ccnu"), int(sys.argv[1]) if len(sys.argv)>1 else 72801)
