@@ -6,6 +6,7 @@ import json
 import sys
 
 first = int(sys.argv[1]) if len(sys.argv)>1 else 72901
+trial = {72901: 72801, 73001: 72801, 73201: 73101}[first]
 root = Path(f"outputs/kestrel/ccnu/test{first}")
 models = ("ordinary", "warning", "mixk")
 boards = ("valley", "open", "forward")
@@ -17,7 +18,7 @@ for key in product(range(first,first+8), boards, (1,2), ("K","B"), models):
     g = json.loads((root/("-".join(map(str,key))+".json")).read_text())
     assert tuple(g[k] for k in ("seed","board","seat","opponent","model")) == key
     assert g["path"] == ("mixk70001/batch2048/step3569664.pt" if model=="mixk"
-                          else f"warn72801_{model}/step3610624.pt")
+                          else f"warn{trial}_{model}/step3610624.pt")
     assert 0 <= g["decisions"] <= 8192 and g["result"] in ("win","loss","open")
     assert g["result"]!="open" or g["decisions"]==8192
     games[key] = g

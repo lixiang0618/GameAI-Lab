@@ -11,9 +11,9 @@ from .train import OUT
 
 
 def run(first):
-    assert first in (72901, 73001)
+    trial = {72901: 72801, 73001: 72801, 73201: 73101}[first]
     torch.set_num_threads(1)
-    paths = {a: f"warn72801_{a}/step3610624.pt" for a in ("ordinary", "warning")}
+    paths = {a: f"warn{trial}_{a}/step3610624.pt" for a in ("ordinary", "warning")}
     paths["mixk"] = "mixk70001/batch2048/step3569664.pt"
     nets = {k: load(v)[0] for k, v in paths.items()}
     root = OUT/f"test{first}"
