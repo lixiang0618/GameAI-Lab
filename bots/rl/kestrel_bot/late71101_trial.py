@@ -1,6 +1,12 @@
 """Frozen cooling check against historical opponents on valley."""
 from itertools import product
 import json
+import sys
+
+first = int(sys.argv[1]) if __name__ == "__main__" and len(sys.argv)>1 else 71101
+assert first in (71101,71201)
+opponents = ("old", "champion") if first == 71101 else ("old",)
+seeds = range(first, first + 32 // len(opponents))
 import torch
 from .late70801_trial import LateSampler
 from .independent_trial import Independent
@@ -14,7 +20,7 @@ def run():
     paths = dict(candidate="mixk70001/batch2048/step3569664.pt",
                  old="control_v1/step3241984.pt", champion="slow/step1815552.pt")
     nets = {k: load(v)[0] for k,v in paths.items()}
-    root = OUT / "test71101"
+    root = OUT / f"test{first}"
     root.mkdir(exist_ok=False)
 
     def play(seed, seat, opponent, temperature):
@@ -25,8 +31,8 @@ def run():
         return dict(g, opponent=opponent, temperature=temperature, paths=paths,
                     board="valley", digest=actor.digest.hexdigest(), steps=actor.steps)
 
-    jobs = product(range(71101,71117), (1,2), ("old","champion"), (1.,0.85))
-    for g in ordered(play, jobs, 71101):
+    jobs = product(seeds, (1,2), opponents, (1.,0.85))
+    for g in ordered(play, jobs, first):
         p = root / "{seed}-{seat}-{opponent}-{temperature}.json".format(**g)
         with p.open("x") as out:
             json.dump(g,out,allow_nan=False)
