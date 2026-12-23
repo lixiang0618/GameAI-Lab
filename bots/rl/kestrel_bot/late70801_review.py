@@ -12,7 +12,7 @@ pairs = []
 early = 0
 for seed, seat, bot in product(range(first, first+8), (1,2), ("AdvancedBot","MasterBot","K","B")):
     pair = []
-    for t in (1., {70801:1.15,70901:0.85}[first]):
+    for t in (1., {70801:1.15,70901:0.85, 71001:0.85}[first]):
         g = json.loads((root / f"{seed}-{seat}-{bot}-{t}.json").read_text())
         assert (g["seed"],g["seat"],g["opponent"],g["temperature"],g["board"]) == (seed,seat,bot,t,"valley")
         assert g["path"] == "mixk70001/batch2048/step3569664.pt"

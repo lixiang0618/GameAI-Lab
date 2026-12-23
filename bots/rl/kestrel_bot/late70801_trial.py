@@ -17,7 +17,7 @@ class LateSampler(Independent):
 
 
 def run(first=70801):
-    temperature = {70801: 1.15, 70901: 0.85}[first]
+    temperature = {70801: 1.15, 70901: 0.85, 71001: 0.85}[first]
     torch.set_num_threads(1)
     path = "mixk70001/batch2048/step3569664.pt"
     net, _ = load(path)
