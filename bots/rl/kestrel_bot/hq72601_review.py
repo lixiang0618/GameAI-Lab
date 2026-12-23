@@ -19,6 +19,9 @@ for model in ("anchor","mixk"):
                       if own>guard and 1<=d<=radius and (hit is None or int(t)<hit)),default=None)
             c["exposed"]+=hit is not None
             c["alarm"]+=warn is not None
+            if warn is not None and g['proximity'][str(warn)][2] < 256:
+                c['prefix'] += 1
+                c['prefix_hit'] += hit is not None
             if warn is not None and hit is not None:
                 leads.append(hit-warn)
             if warn is not None and hit is None:
