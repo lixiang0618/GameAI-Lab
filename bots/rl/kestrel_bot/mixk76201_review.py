@@ -7,12 +7,13 @@ import json
 
 import sys
 name = sys.argv[1] if len(sys.argv)>1 else "test76201"
-assert name in ("test76201","test76301")
+assert name in ("test76201","test76301","test76401")
 root = Path("outputs/kestrel/ccnu")/name
 assert "TEST_COMPLETE" in root.with_suffix(".log").read_text()
 assert len(list(root.glob("*.json")))==48
+first = 76401 if name=='test76401' else 76201
 pairs = []
-for seed,board,seat in product(range(76201,76209),("valley","forward","open"),(1,2)):
+for seed,board,seat in product(range(first,first+8),("valley","forward","open"),(1,2)):
     r = json.loads((root/f"{seed}-{board}-{seat}.json").read_text())
     assert r["board"]==board and 0<=r["mean_tv"]<=1
     assert r["path"]=="mixk70001/batch2048/step3569664.pt"
