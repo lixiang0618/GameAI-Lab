@@ -75,7 +75,7 @@ for arm in zip(*(games for n,b,s,games in rows if n=="old" and b!="valley")):
 if no_k:
     # Compare map effects with and without late K on the same evaluation seeds.
     for key in ("old_transfer","B_hq","K_hq"):
-        contrasts = Counter()
+        contrasts, effects = Counter(),Counter()
         for name,b,s,(a,z) in rows:
             if key=="old_transfer":
                 if name!="old" or b=="valley":
@@ -93,7 +93,12 @@ if no_k:
             x,y = [other["games"][f"{arm}/batch2048/step3569664.pt"] for arm in ("mixk70001","pair77501")]
             assert all((g["seed"],g["seat"])==(i,s) for g in (x,y))
             contrasts[i] += score(z)-score(a)-score(y)+score(x)
+            effects[i] += (score(z)-score(a)+score(y)-score(x))/2
         assert len(contrasts)==16
         rng = Random(77901)
         boot = sorted(sum(rng.choices(list(contrasts.values()),k=16)) for _ in range(5000))
         print(key,"no-K minus K map effect",sum(contrasts.values()),boot[125],boot[4875])
+
+        rng = Random(77901)
+        boot = sorted(sum(rng.choices(list(effects.values()),k=16)) for _ in range(5000))
+        print(key,"mean map effect across K settings",sum(effects.values()),boot[125],boot[4875])
