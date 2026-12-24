@@ -38,3 +38,23 @@ if "--partial" not in sys.argv:
         if j<80:
             assert audit[name]==original[name]
     assert sum(steps.values())==81920 and any(k.startswith("pair_") for k in steps)
+
+for arm,series in (("mixk",base),("pair",rows)):
+    exposure,ends = Counter(),Counter()
+    for row in series[80:]:
+        for lane in row["lanes"]:
+            counts = Counter(lane["board_steps"])
+            for g in lane["completed"]:
+                n = g["segment"]["steps"]
+                counts[g["board"]] -= n
+                exposure[g["opponent"],g["seat"],g["board"]!="valley"] += n
+                ends[g["opponent"],g["result"],g["reason"]] += 1
+            if lane["cut"]:
+                remaining = [(k,v) for k,v in counts.items() if v]
+                assert len(remaining)==1 and remaining[0][1]==lane["segment"]["steps"]
+                board,n = remaining[0]
+                exposure["K" if lane["version"]=="K" else "self",lane["seat"],board!="valley"] += n
+            else:
+                assert not any(counts.values())
+    assert sum(exposure.values())==2048*max(0,len(series)-80)
+    print(arm,exposure,ends)

@@ -1,0 +1,39 @@
+"""Development-only paired script and frozen historical evaluation."""
+from itertools import product
+from .mixk75901 import torch, hashlib, json, OUT, PATH, PIN, REF, load, duel, ordered
+from .evaluate import match
+
+PAIR = "pair77501/batch2048/step3569664.pt"
+SHA = "f0176536aa4e7b5d4fe1e5ff0299a25cc4784a53a43676c4f3db26bb9bfb8d27"
+
+
+def run():
+    torch.set_num_threads(1)
+    models = {}
+    for path,pin in ((PATH,PIN),(PAIR,SHA)):
+        assert hashlib.sha256((OUT/path).read_bytes()).hexdigest()==pin
+        models[path],steps = load(path)
+        assert steps==3569664
+    ref,steps = load(REF)
+    assert steps==3241984
+    root = OUT/"test77601"
+    root.mkdir(exist_ok=False)
+
+    def job(name,seed,board,seat):
+        games = {}
+        for path,net in models.items():
+            games[path] = (duel(net,ref,seed,seat,16384,board) if name=="old"
+                           else match(net,name,seed,seat,16384,board))
+        return f"{seed}-{name}-{board}-{seat}.json",dict(games=games,board=board,opponent=name,reference=REF)
+
+    jobs = list(product(("B","K","AdvancedBot","MasterBot","old"),range(77601,77609),
+                        ("valley","forward","open"),(1,2)))
+    for name,g in ordered(job,jobs,77601):
+        with (root/name).open("x") as f:
+            json.dump(g,f,allow_nan=False)
+        print(name,*(x["result"] for x in g["games"].values()))
+    print("TEST_COMPLETE")
+
+
+if __name__=="__main__":
+    run()

@@ -1961,3 +1961,9 @@ pair_openings_review.py 核对 mixk70001 本段 245760 个动作均来自 valley
 stream_trial.py 新增 --pair，仅允许原始 late_k 随机流。speed_trial.sample 从第 81 批起仅给新开 self 局传入 pair_openings，续局保持原图，K 轮换和奖励配置不变。实际 K 占比仍受局长影响。华师 pair77501 PID 506392 从 3323904 独立启动，单 CUDA 学习器加四个低优先级采样进程，120 批各 2048 步。pair77501_review.py 远程 --partial 已核对前两批轨迹摘要和损失一致，尚未验证完整前缀或后段曝光。监控用 ssh ccnu-l40s "tail -5 /workspace/home/TempoForge/outputs/kestrel/pair77501.log"。
 
 完成后核验 VERIFIED 4 120，回收完整目录及日志 PID，运行 pair77501_review.py 检查前 80 批和全部历史 SHA，按实际地图、席位、对手步数和结算审查末段，并以全新开发种子冻结对照。未更换默认 Bot。
+
+### D245 · 2026-12-25 双工厂训练完成，实际对手曝光发生变化
+
+pair77501 日志 VERIFIED 4 120。完整目录、日志和 PID 已回收，tar SHA256 两端一致。pair77501_review.py 通过 120 个历史权重校验，前 80 批轨迹摘要、损失和快照 SHA 与 mixk70001 相同。按结算片段和剩余步数重建末 81920 步，8 种新图共 27817 步（34.0%），先手 14280、后手 13537。原图 54103 步。K 轮换规则未变，实际步数却从 10415 增至 19068（23.3%），其中后手 16035。先手总步数 29294→35545。对 K 结算由 2 胜 1 次丢总部变为 4 胜，但样本少且对手曝光不同，不能将变化归因于布局或据此晋级。
+
+华师 pair77601.py PID 506841 在 77601–77608 开发种子三图换手，冻结双方同一步数版本，各对 B、K、Advanced、Master 和强旧版评测 48 局，共 240 对。先查 B 总部失守和先手退化，再查非 valley 泛化与长局。首个种子 forward 后手已有原版胜新版负的反例，待全量核查。正式策略仍保留 mixk。监控用 ssh ccnu-l40s "tail -5 /workspace/home/TempoForge/outputs/kestrel/test77601.log"。
