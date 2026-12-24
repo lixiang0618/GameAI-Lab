@@ -53,7 +53,9 @@ def init(opponent="step3241984.pt"):
 def sample(index, block, weights, fixed_seat=None, horizon=512, lam=.995, rotate=False, seed_offset=0, vary=False, late_k=False):
     opening = None
     if vary and block >= 80:
-        if vary == "rare_shift":
+        if vary == "pair":
+            from .pair_openings import opening
+        elif vary == "rare_shift":
             from .shift_openings import rare_opening as opening
         elif vary == "shift":
             from .shift_openings import opening

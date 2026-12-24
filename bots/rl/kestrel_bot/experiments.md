@@ -1953,3 +1953,11 @@ test77401 共 192 局，日志和 PID 已归档，tar 两端 SHA256 一致。mix
 pair_openings_review.py 核对 mixk70001 本段 245760 个动作均来自 valley，不能据此推断全部祖先权重的经历。此前 shift_openings 只移动一对建筑，training_openings 只改水域。新增独立训练候选 pair_openings.py，半数概率保留原图，另半数对称移动两对工厂，避开 forward 的目标位置。1000 种子检查得到 10 种布局，地块计数、对称工厂、可重复性、原图和全局随机状态均通过。交换地块会改变道路位置，不能声称单独隔离距离影响。尚未接入 PPO，无模型变化。
 
 下一步先核查旧 shift 失败记录及 speed_trial 的续局、采样与路径，再对新布局做引擎合法性检查，通过后以独立目录测试受控训练分支，和 mixk 同预算同随机流核对前缀与末段地图实际曝光，保持原奖励和 K 配比。不得用验收种子或 forward_open 训练。
+
+### D244 · 2026-12-25 双工厂地图 PPO 对照启动
+
+旧单工厂实验 test68601 四脚本胜 185→183，总部失守 5→6；test68801 低频扰动仅 177 胜，先手失守增加。因此本次不假定地图扰动有效，后续须独立复查 B 与先手风险。华师 pair_engine.py 在 10 种地图、两席各两个工厂核对合法 Warrior 生产，并在克隆局面执行 40 次，ENGINE_PASS 10。
+
+stream_trial.py 新增 --pair，仅允许原始 late_k 随机流。speed_trial.sample 从第 81 批起仅给新开 self 局传入 pair_openings，续局保持原图，K 轮换和奖励配置不变。实际 K 占比仍受局长影响。华师 pair77501 PID 506392 从 3323904 独立启动，单 CUDA 学习器加四个低优先级采样进程，120 批各 2048 步。pair77501_review.py 远程 --partial 已核对前两批轨迹摘要和损失一致，尚未验证完整前缀或后段曝光。监控用 ssh ccnu-l40s "tail -5 /workspace/home/TempoForge/outputs/kestrel/pair77501.log"。
+
+完成后核验 VERIFIED 4 120，回收完整目录及日志 PID，运行 pair77501_review.py 检查前 80 批和全部历史 SHA，按实际地图、席位、对手步数和结算审查末段，并以全新开发种子冻结对照。未更换默认 Bot。
