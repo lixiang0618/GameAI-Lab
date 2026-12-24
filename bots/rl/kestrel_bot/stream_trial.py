@@ -18,7 +18,9 @@ from .threat_trial import PIN
 START = 3323904
 
 
-def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False, longer=False, late_lambda=False, reseed=False, vary=False, late_seats=False, late_entropy=False, late_lr=False, late_clip=False, late_adv=False, shift=False, rare_shift=False, late_anchor=False, seat_weight=False, late_k=False, pair=False):
+def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False, longer=False, late_lambda=False, reseed=False, vary=False, late_seats=False, late_entropy=False, late_lr=False, late_clip=False, late_adv=False, shift=False, rare_shift=False, late_anchor=False, seat_weight=False, late_k=False, pair=False, credit=None):
+    if credit is not None and (credit not in (512,1024) or not late_k or pair or reseed):
+        raise ValueError("Matched GAE requires original late K rotation")
     if pair and (seat_weight or late_anchor or reseed):
         raise ValueError("Pair requires original unweighted streams")
     if late_k and (seat_weight or late_anchor):
@@ -81,6 +83,9 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
     if mixed:
         opponents[1::2] = ["step1815552.pt", "step3323904.pt"]
     dest = train.OUT/("pair77801" if pair and not late_k else "pair77501" if pair else "mixk70301" if late_k and reseed else "mixk70001" if late_k else "weight69801" if seat_weight and reseed else "weight69601" if seat_weight else "anchor69401" if late_anchor and reseed else "anchor69001" if late_anchor else "shift68701" if rare_shift else "shift68501" if shift else "adv68301" if late_adv else "clip68101" if late_clip and reseed else "clip67901" if late_clip else "lr67701" if late_lr and reseed else "lr67401" if late_lr else "entropy67201" if late_entropy else "seats66501" if late_seats and reseed else "seats66601" if late_seats else "terrain66201" if vary and reseed else "terrain66101" if vary else "retry65801" if reseed and late_lambda else "base65801" if reseed else "credit65501" if late_lambda else "long65401" if longer else "rotate64901" if rotate else "tether64501" if tether else "extend64201" if extended else "decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
+    if credit:
+        blocks = 100
+        dest = train.OUT/f"credit78301/span{credit}"
     dest.mkdir(parents=True, exist_ok=False)
     archive = dest/"league"
     archive.mkdir()
@@ -100,6 +105,9 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
             if f.result() != 1:
                 raise RuntimeError("Unexpected CPU threads")
         for block in range(blocks):
+            span = credit if block>=80 else None
+            if span:
+                horizon = 1024
             offset = 100000 if reseed and block >= 80 else 0
             if late_lr and block == 80:
                 for group in opt.param_groups:
@@ -110,7 +118,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                 train.check()
                 start = perf_counter()
                 weights = pickle.dumps({k:v.cpu() for k,v in net.state_dict().items()})
-                jobs = [workers[i].submit(sample, i, block, weights, 1+i%2 if balanced or (late_seats and block >= 80) else None, horizon, lam, rotate, offset, "pair" if pair else vary, late_k) for i in range(first,first+width)]
+                jobs = [workers[i].submit(sample, i, block, weights, 1+i%2 if balanced or (late_seats and block >= 80) else None, horizon, lam, rotate, offset, "pair" if pair else vary, late_k, span) for i in range(first,first+width)]
                 payloads = [f.result() for f in jobs]
                 batch, digest = unpack(payloads)
                 stats = [pickle.loads(p)[1] for p in payloads]
@@ -140,7 +148,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                     from .seat_weight import actor_weights
                     weights_by_action, seat_log = actor_weights(stats, horizon)
                 loss = train.optimize(net, opt, batch, anchor=anchor, kl_log=kl_log, entropy_coef=entropy_coef, clip_eps=clip_eps, clip_log=clip_log, anchor_coef=anchor_coef, actor_weights=weights_by_action, adv_cap=adv_cap, adv_stats=adv_stats)
-                if anchor is not None and len(kl_log) != 192:
+                if anchor is not None and len(kl_log) != 3*width*horizon//32:
                     raise ValueError("Missing KL updates")
                 torch.cuda.synchronize()
                 end = perf_counter()
@@ -155,7 +163,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                 if first+width == 4:
                     full = dict(snap, optimizer=opt.state_dict(), rng=torch.get_rng_state(),
                                 shaping_id="control_v1", update=steps//512, width=width,
-                                optimizer_updates=(steps-START)//(horizon*width), block=block)
+                                optimizer_updates=len(hashes), block=block)
                     torch.save(full, dest/"latest.tmp")
                     os.replace(dest/"latest.tmp",dest/"latest.pt")
                     if extended and (block+1) % 20 == 0:
@@ -164,6 +172,10 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                 row = dict(steps=steps, horizon=horizon, width=width, first=first, block=block, loss=loss,
                            device=str(next(net.parameters()).device), digest=digest, lanes=stats,
                            sample_s=mid-start, update_s=end-mid, save_s=perf_counter()-end)
+                if span:
+                    row["gae_span"] = span
+                    row["trajectory"] = hashlib.sha256(b"".join(
+                        a.tobytes() for payload in payloads for a in pickle.loads(payload)[0][:-2])).hexdigest()
                 if late_adv:
                     row.update(adv_cap=adv_cap, adv_stats=adv_stats)
                 if late_clip:
@@ -187,7 +199,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                     print(json.dumps(row, allow_nan=False), file=f)
                 print("UPDATE", width, steps, row["device"], loss, flush=True)
                 del batch,payloads,jobs
-    if steps != START + blocks*4*horizon or len(hashes) != blocks*4//width:
+    if steps != START + (245760 if credit else blocks*4*horizon) or len(hashes) != blocks*4//width:
         raise ValueError("Incomplete stream trial")
     for name, digest in hashes.items():
         if hashlib.sha256((archive/name).read_bytes()).hexdigest() != digest:
@@ -218,6 +230,7 @@ if __name__ == "__main__":
     p.add_argument("--late-entropy", action="store_true")
     p.add_argument("--late-seats", action="store_true")
     p.add_argument("--rare-shift", action="store_true")
+    p.add_argument("--credit", type=int, choices=[512,1024])
     p.add_argument("--pair", action="store_true")
     p.add_argument("--shift", action="store_true")
     p.add_argument("--vary", action="store_true")

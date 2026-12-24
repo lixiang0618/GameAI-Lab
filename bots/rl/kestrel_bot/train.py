@@ -82,6 +82,14 @@ def gae(rewards,values,ends,bootstrap,gamma=0.999,lam=0.98):
     return torch.tensor(advantages[::-1],dtype=torch.float32)
 
 
+def window_gae(rewards,values,ends,last,lam,span):
+    """Bootstrap each window from its actual successor without crossing terminals."""
+    stop = len(rewards)
+    return torch.cat([gae(rewards[i:i+span],values[i:i+span],ends[i:i+span],
+                          values[i+span] if i+span<stop else last,gamma=1.,lam=lam)
+                      for i in range(0,stop,span)])
+
+
 def endgame(seed,seat,name):
     # Only the initial position comes from scripted play. No action labels.
     g,enemy=setup(seed,seat,name)
@@ -143,7 +151,7 @@ def position_stats(g,seat):
 
 
 def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=False,league=None,
-            finish_reward_v1=False,shaper=None,mirror_transform=None,fixed_seat=None,opening=None):
+            finish_reward_v1=False,shaper=None,mirror_transform=None,fixed_seat=None,opening=None,gae_span=None):
     if shaper is not None and not finish_reward_v1:
         raise ValueError("Shaping requires the undiscounted finish objective")
     phi=potential if shaper is None else shaper
@@ -244,7 +252,12 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
         carry["board"]=board
         carry["game"]=(g,seat,name,enemy,snapshot,age)
     states,acts,logp,vals=zip(*data)
-    adv=gae(rewards,vals,ends,last,gamma=1. if finish_reward_v1 else .999,lam=lam)
+    if gae_span is None:
+        adv=gae(rewards,vals,ends,last,gamma=1. if finish_reward_v1 else .999,lam=lam)
+    else:
+        if not finish_reward_v1 or n!=1024 or gae_span not in (512,1024):
+            raise ValueError("Invalid matched GAE window")
+        adv=window_gae(rewards,vals,ends,last,lam,gae_span)
     return (states,torch.tensor(acts),torch.tensor(logp),adv,adv+torch.tensor(vals)),dict(
         reward_mode=shaper.mode if shaper is not None else ("finish_v1" if finish_reward_v1 else "sparse"),
         reward_sum=sum(rewards),reward_nonzero=sum(abs(x)>1e-9 for x in rewards),
