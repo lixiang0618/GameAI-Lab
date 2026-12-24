@@ -58,7 +58,7 @@ for i,board,seat in product(seeds,("valley","forward","open"),(1,2)):
 for limit in (4096,8192,16384):
     print(limit,Counter(g["result"] if max(g["moves"])<=limit else "open" for g in games))
 print("missing",sum(g["frame"] is None for g in games))
-pairs,auc,_ = report(data)
+pairs,auc,loss = report(data)
 rng = random.Random(77001)
 diffs = []
 for _ in range(2000):
@@ -70,3 +70,34 @@ for _ in range(2000):
 for c,col in enumerate(zip(*diffs),1):
     x = sorted(col)
     print(labels[c],"minus critic",auc[c]-auc[0],x[int(.025*len(x))],x[int(.975*len(x))])
+
+# Exploratory calibration check, separate from the primary ranking comparison.
+for board in ("valley","forward","open"):
+    subset = [g for g in games if g["board"]==board]
+    print(board,Counter(g["result"] for g in subset),
+          "after round 200",sum(g["round"]>200 for g in subset))
+    report([r for r in data if r[1][0]==board])
+rng = random.Random(77001)
+for c in (1,2):
+    delta = {}
+    for seed in seeds:
+        delta[seed] = [log(1+exp(-a[c] if w else a[c]))-log(1+exp(-a[0] if w else a[0]))
+                       for i,_,w,a in data if i==seed]
+    samples = sorted(mean(x for seed in rng.choices(seeds,k=len(seeds)) for x in delta[seed])
+                     for _ in range(2000))
+    print(labels[c],"logloss difference",loss[c]-loss[0],samples[50],samples[1950])
+
+# Is the map gap consistent across independent native batches?
+for batch in (75801,76201,76401,76701,77001):
+    by_seed = {}
+    for fn in (root/f"test{batch}").glob("*.json"):
+        seed,board,seat = fn.stem.split("-")
+        raw = json.loads(fn.read_text())
+        assert raw["reference"]=="control_v1/step3241984.pt"
+        assert raw["path"]=="mixk70001/batch2048/step3569664.pt"
+        g = raw.get("base",raw)
+        assert g["result"] in ("win","loss")
+        by_seed.setdefault(seed,{})[board,seat] = int(g["result"]=="win")
+    assert all(len(v)==6 for v in by_seed.values())
+    print(batch,len(by_seed),{b:[sum(v[b,s] for v in by_seed.values()) for s in ("1","2")]
+                              for b in ("valley","forward","open")})
