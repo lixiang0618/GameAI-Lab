@@ -8,17 +8,20 @@ from statistics import median
 
 root = Path("outputs/kestrel/ccnu")
 first = int(sys.argv[1]) if len(sys.argv)>1 else 73801
-assert first in (73801,74201)
+assert first in (73801,74201,74401)
+target = 74401 if first == 74401 else first+100
+if target == 74401:
+    first = 73801
 pairs = []
-for trial in (first,first+100):
+for trial in (first,target):
     assert "TEST_COMPLETE" in (root/f"test{74301 if first==74201 else trial}.log").read_text()
     assert len(list((root/f"test{trial}").glob("*.json"))) == 128
 for seed,name,seat in product(range(first,first+16),("AdvancedBot","MasterBot","K","B"),(1,2)):
-    a,b = [json.loads((root/f"test{t}/{seed}-{name}-{seat}.json").read_text()) for t in (first,first+100)]
+    a,b = [json.loads((root/f"test{t}/{seed}-{name}-{seat}.json").read_text()) for t in (first,target)]
     for g in (a,b):
         assert (g["seed"],g["opponent"],g["seat"]) == (seed,name,seat)
         assert 0 < g["decisions"] <= 16384 and g["result"] in ("win","loss","draw","open")
-    assert b["switch"] == 2048 and b["power"] == .25
+    assert b["switch"] == 2048 and (b["top_p"] == .9 if target==74401 else b["power"] == .25)
     for k in ("checkpoints","potential_samples"):
         assert [x for x in a[k] if x["step"]<=2048] == [x for x in b[k] if x["step"]<=2048]
     if a["decisions"]<=2048:
