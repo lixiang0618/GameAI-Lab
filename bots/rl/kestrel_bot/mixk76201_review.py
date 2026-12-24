@@ -5,7 +5,10 @@ from pathlib import Path
 from statistics import median
 import json
 
-root = Path("outputs/kestrel/ccnu/test76201")
+import sys
+name = sys.argv[1] if len(sys.argv)>1 else "test76201"
+assert name in ("test76201","test76301")
+root = Path("outputs/kestrel/ccnu")/name
 assert "TEST_COMPLETE" in root.with_suffix(".log").read_text()
 assert len(list(root.glob("*.json")))==48
 pairs = []
@@ -17,6 +20,9 @@ for seed,board,seat in product(range(76201,76209),("valley","forward","open"),(1
     for g in (r["base"],r["trial"]):
         assert (g["seed"],g["seat"])==(seed,seat)
         assert max(g["moves"])<=16384 and (g["stop"]=="decisions")==(g["result"]=="open")
+    if name=="test76301":
+        control = json.loads((root.parent/"test76201"/f"{seed}-{board}-{seat}.json").read_text())
+        assert r["base"]==control["base"]
     pairs.append(r)
 for limit in (4096,8192,16384):
     def outcome(g):
@@ -25,3 +31,11 @@ for limit in (4096,8192,16384):
         rows = [r for r in pairs if key in ("all",r["board"],r["base"]["seat"])]
         changes = Counter((outcome(r["base"]),outcome(r["trial"])) for r in rows)
         print(limit,key,changes,median(r["mean_tv"] for r in rows))
+
+for arm in ("base","trial"):
+    games = [r[arm] for r in pairs]
+    print(arm,median(g["round"] for g in games),Counter(g["reason"] for g in games))
+    for t in (512,2048,4096):
+        frames = [(g,g["trace"][t//512]) for g in games if len(g["trace"])>t//512]
+        ahead = [g for g,f in frames if all(f[k][0]>f[k][1] for k in ("hp","units"))]
+        print(arm,t,len(frames),len(ahead),Counter(g["result"] for g in ahead))
