@@ -5,8 +5,9 @@ import json
 from pathlib import Path
 import sys
 
-first = 74701 if "74701" in sys.argv else 74601
-root = Path(f"outputs/kestrel/ccnu/test{first}")
+target = 75701 if "75701" in sys.argv else 74701 if "74701" in sys.argv else 74601
+first = 74701 if target == 75701 else target
+root = Path(f"outputs/kestrel/ccnu/test{target}")
 partial = "--partial" in sys.argv
 if not partial:
     assert "TEST_COMPLETE" in root.with_suffix(".log").read_text()
@@ -20,7 +21,7 @@ for seed, board, seat in product(range(first,first+8), ("valley","forward","open
     assert (r["seed"],r["board"],r["seat"]) == (seed,board,seat)
     assert r["path"] == "mixk70001/batch2048/step3569664.pt"
     assert r["reference"] == "control_v1/step3241984.pt"
-    assert r["switch"] == 2048 and r["top_p"] == .9
+    assert r["switch"] == 2048 and r["top_p"] == (.8 if target==75701 else .9)
     a,b = r["base"],r["nucleus"]
     for g in (a,b):
         assert (g["seed"],g["seat"]) == (seed,seat)
@@ -37,6 +38,13 @@ for seed, board, seat in product(range(first,first+8), ("valley","forward","open
         assert r["active"] == (snap is not None and snap["units"][0]>=2*max(1,snap["units"][1]))
         if not r["active"]:
             assert a == b
+    if target == 75701:
+        old = json.loads((root.parent/"test74701"/path.name).read_text())
+        assert old["base"]==a and old["snapshot"]==r["snapshot"]
+        assert r["reused"] == (not r["active"])
+        if r["reused"]:
+            assert b==old["nucleus"]
+        r["previous"] = old["nucleus"]
     rows.append(r)
 assert rows
 if first == 74701:
@@ -47,3 +55,7 @@ for limit in (4096,8192,16384):
     for board in ("all","valley","forward","open"):
         print(limit,board,Counter((outcome(r["base"]), outcome(r["nucleus"]))
                                   for r in rows if board in ("all",r["board"])))
+
+    if target==75701:
+        print("active 0.9 -> 0.8",Counter((outcome(r["previous"]),outcome(r["nucleus"]))
+                                         for r in rows if r["active"]))
