@@ -7,17 +7,22 @@ PAIR = "pair77501/batch2048/step3569664.pt"
 SHA = "f0176536aa4e7b5d4fe1e5ff0299a25cc4784a53a43676c4f3db26bb9bfb8d27"
 
 
-def run(replication=False):
+NO_K = (("long65401/batch2048/step3569664.pt","f09f85d438fff677371f44f2e64b43230f67fb5bffdbbabdfbbbb32917c820d4"),
+        ("pair77801/batch2048/step3569664.pt","976290b2f8293c7c04424de6698273881d10577d318d78a14dd01e89d26fe4c4"))
+
+
+def run(replication=False,no_k=False):
+    replication = replication or no_k
     torch.set_num_threads(1)
     models = {}
-    for path,pin in ((PATH,PIN),(PAIR,SHA)):
+    for path,pin in (NO_K if no_k else ((PATH,PIN),(PAIR,SHA))):
         assert hashlib.sha256((OUT/path).read_bytes()).hexdigest()==pin
         models[path],steps = load(path)
         assert steps==3569664
     ref,steps = load(REF)
     assert steps==3241984
     first = 77701 if replication else 77601
-    root = OUT/f"test{first}"
+    root = OUT/("test77901" if no_k else f"test{first}")
     root.mkdir(exist_ok=False)
 
     def job(name,seed,board,seat):
@@ -41,4 +46,5 @@ if __name__=="__main__":
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--replication",action="store_true")
-    run(parser.parse_args().replication)
+    parser.add_argument("--no-k",action="store_true")
+    run(**vars(parser.parse_args()))

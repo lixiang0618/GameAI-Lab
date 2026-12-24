@@ -5,13 +5,16 @@ from pathlib import Path
 import json
 
 import sys
-replication = "--replication" in sys.argv
+no_k = "--no-k" in sys.argv
+replication = no_k or "--replication" in sys.argv
 first = 77701 if replication else 77601
-root = Path(f"outputs/kestrel/ccnu/test{first}")
+root = Path(f"outputs/kestrel/ccnu/test{77901 if no_k else first}")
 assert "TEST_COMPLETE" in root.with_suffix(".log").read_text()
 assert len(list(root.glob("*.json")))==(288 if replication else 240)
 names = ("B","K","old") if replication else ("B","K","AdvancedBot","MasterBot","old")
 paths = ["mixk70001/batch2048/step3569664.pt","pair77501/batch2048/step3569664.pt"]
+if no_k:
+    paths = ["long65401/batch2048/step3569664.pt","pair77801/batch2048/step3569664.pt"]
 boards = ("valley","forward","open")
 rows = []
 for seed,name,b,s in product(range(first,first+(16 if replication else 8)),names,boards,(1,2)):
@@ -68,3 +71,29 @@ for arm in zip(*(games for n,b,s,games in rows if n=="old" and b!="valley")):
         live = [(g,g["trace"][t//512]) for g in arm if len(g["trace"])>t//512]
         ahead = [g for g,f in live if all(f[k][0]>f[k][1] for k in ("units","hp"))]
         print("transfer",t,"live",len(live),"ahead",len(ahead),Counter(g["result"] for g in ahead))
+
+if no_k:
+    # Compare map effects with and without late K on the same evaluation seeds.
+    for key in ("old_transfer","B_hq","K_hq"):
+        contrasts = Counter()
+        for name,b,s,(a,z) in rows:
+            if key=="old_transfer":
+                if name!="old" or b=="valley":
+                    continue
+                def score(g):
+                    return int(g["result"]=="win")
+            else:
+                if name!=key[0]:
+                    continue
+                def score(g):
+                    return int(g["result"]=="loss" and g["reason"]=="hq_capture")
+            i = a["seed"]
+            other = json.loads((root.parent/"test77701"/f"{i}-{name}-{b}-{s}.json").read_text())
+            assert (other["board"],other["opponent"])==(b,name)
+            x,y = [other["games"][f"{arm}/batch2048/step3569664.pt"] for arm in ("mixk70001","pair77501")]
+            assert all((g["seed"],g["seat"])==(i,s) for g in (x,y))
+            contrasts[i] += score(z)-score(a)-score(y)+score(x)
+        assert len(contrasts)==16
+        rng = Random(77901)
+        boot = sorted(sum(rng.choices(list(contrasts.values()),k=16)) for _ in range(5000))
+        print(key,"no-K minus K map effect",sum(contrasts.values()),boot[125],boot[4875])

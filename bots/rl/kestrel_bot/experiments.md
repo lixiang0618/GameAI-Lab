@@ -1983,3 +1983,9 @@ test77701 的 288 对及日志、PID 已归档，两端 tar SHA256 一致。pair
 K 90→94 胜，丢总部 5→0，但 4096 未决 13→20。B 84→79 胜，先手 45→40，丢总部 11→14，其中先手 3→6。新版 14 次对 B 失守有 11 次仍在兵力和 HP 上领先。与首批方向不一致，保留 mixk，不晋级。
 
 opening_exposure 逐路重建两版末段均继承 5671 步，K 从 10415 增至 19068 步。为去掉这一混杂，华师 pair77801 PID 507900 用相同布局采样、固定历史对手轮换及原奖励，禁用 late_k，对照现有 long65401，独立目录，已见 CUDA 更新。仍需核对历史对手、席位和局长漂移。完成后用 pair77501_review.py --no-k 及 opening_exposure pair77801 核查。监控用 ssh ccnu-l40s "tail -5 /workspace/home/TempoForge/outputs/kestrel/pair77801.log"。
+
+### D248 · 2026-12-25 无 K 对照训练完成，冻结四版本比较
+
+pair77801 日志 VERIFIED 4 120，完整目录、PID 和日志已回收，tar 两端 SHA256 一致。pair77501_review.py --no-k 核对全部 120 个历史权重及前 80 批与 long65401 一致。opening_exposure 逐路重建末 81920 步，双方各继承 5671 步，K 均为零。新分支 29 个新局中 14 局使用 7 种变化布局，占 29921 步（36.5%）。先手动作 44029→46412，对 step3241984 的动作 21906→18800。末段结算 11 胜 11 负→14 胜 15 负，均为歼灭。去掉 K 后历史对手和席位曝光仍随局长漂移，不能把差异全部归给地图。
+
+华师 test77901 PID 508298 已启动，pair77601.py --no-k 冻结 long65401 和 pair77801，复用 test77701 开发种子 77701–77716 以配齐四版本，文件名沿用种子。三图换手对 B、K、强旧版共 288 对。运行 pair77601_review.py --no-k 比较非原图对强旧版的胜场增量与 B/K 总部失守，再计算无 K 减有 K 的增量差，按种子整体重采样。只用于归因，不是独立验收，保留 mixk。监控用 ssh ccnu-l40s "tail -5 /workspace/home/TempoForge/outputs/kestrel/test77901.log"。
