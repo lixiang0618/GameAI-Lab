@@ -9,7 +9,8 @@ from statistics import median
 root = Path("outputs/kestrel/ccnu")
 first = int(sys.argv[1]) if len(sys.argv)>1 else 73801
 first, target = {73801:(73801,73901), 74201:(74201,74301),
-                 74401:(73801,74401), 74501:(74201,74501)}[first]
+                 74401:(73801,74401), 74501:(74201,74501),
+                 75501:(73801,75501), 75601:(74201,75601)}[first]
 pairs = []
 for trial in (first,target):
     assert "TEST_COMPLETE" in (root/f"test{74301 if trial==74201 else trial}.log").read_text()
@@ -19,7 +20,11 @@ for seed,name,seat in product(range(first,first+16),("AdvancedBot","MasterBot","
     for g in (a,b):
         assert (g["seed"],g["opponent"],g["seat"]) == (seed,name,seat)
         assert 0 < g["decisions"] <= 16384 and g["result"] in ("win","loss","draw","open")
-    assert b["switch"] == 2048 and (b["top_p"] == .9 if target in (74401,74501) else b["power"] == .25)
+    assert b["switch"] == 2048
+    if target in (73901,74301):
+        assert b["power"] == .25
+    else:
+        assert b["top_p"] == (.8 if target in (75501,75601) else .9)
     for k in ("checkpoints","potential_samples"):
         assert [x for x in a[k] if x["step"]<=2048] == [x for x in b[k] if x["step"]<=2048]
     if a["decisions"]<=2048:
