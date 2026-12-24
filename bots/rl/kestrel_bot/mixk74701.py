@@ -14,8 +14,9 @@ REF = "control_v1/step3241984.pt"
 
 
 class Ahead:
-    """Decide once before action 2049 based on current unit counts."""
-    def __init__(self, net):
+    """Decide once after a fixed number of actions based on current unit counts."""
+    def __init__(self, net, switch=2048):
+        self.switch = switch
         self.net = net
         self.late = Nucleus(net)
         self.steps = 0
@@ -23,7 +24,7 @@ class Ahead:
         self.active = False
 
     def act(self, game):
-        if self.steps == 2048:
+        if self.steps == self.switch:
             self.snapshot = position_stats(game, game.current_player)
             own, enemy = self.snapshot["units"]
             self.active = own >= 2 * max(enemy, 1)
