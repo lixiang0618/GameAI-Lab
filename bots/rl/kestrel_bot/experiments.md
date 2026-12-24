@@ -1939,3 +1939,9 @@ test77201 已归档，192 局、日志和 PID 的 tar 两端 SHA256 一致。mix
 探索性比较显示前移后平均少 87.7 轮，但胜率低 12.5 个百分点，区间 [-22.9,-1.0]。两张前移地图 96 局都在 4096 内结束，原位两图 72 局未决，18 局超过 200 轮。只看短局可能偏向前移地图。forward_open 先手仅 4/24、后手 19/24，需区分策略与席位。
 
 华师 mixk77301.py PID 504646 用相同 24 个种子在两张前移图各跑 mixk 自战和 control 自战，共 96 局，以先手记结果。下一步与 test77201 两种交叉对战组成四格，按种子配对检查固定对手下替换先手和后手的增量，分开报告两图。无训练或规则更改。监控用 ssh ccnu-l40s "tail -5 /workspace/home/TempoForge/outputs/kestrel/test77301.log"。
+
+### D242 · 2026-12-25 先手表现随对手组合变化
+
+test77301 的 96 局、日志与 PID 已回收，tar 两端 SHA256 一致。mixk77301_review.py 合并 test77201，统一按先手统计。依 control 自战、mixk 对 control、control 对 mixk、mixk 自战顺序，forward 先手各 24 局胜 8、10、12、10，forward_open 胜 10、4、5、9。对手固定为 control 或 mixk 时，将先手换成 mixk 在 forward 净增 2、-2 胜，在 forward_open 为 -6、+4 胜。将后手换成 mixk 则分别为 -4、0 和 +5、-5 胜。不能仅凭先手 4 胜认定 mixk 自身先手能力退化。
+
+探索性比较自战与交叉对战的先手胜率差，forward 为 -8.3 个百分点，forward_open 为 +20.8 个百分点（24 种子整组重采样区间 +4.2 到 +37.5）。观察后才选中这项差异，需独立验证。华师 mixk77401.py PID 505266 已启动，forward_open 新种子 77401–77448，每种子四局均按先手记录。主指标为每种子 (rr+mm-mr-rm)/2 的均值，按 48 种子整组重采样，若区间含零则不扩展此方向。未改正式策略或奖励。监控用 ssh ccnu-l40s "tail -5 /workspace/home/TempoForge/outputs/kestrel/test77401.log"。
