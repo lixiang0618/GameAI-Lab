@@ -2,7 +2,10 @@ from collections import Counter
 from pathlib import Path
 from random import getstate
 import json
-import runpy
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
+from decision_space.valley import VALLEY as original
+from bots.rl.kestrel_bot.pair_openings import opening
 
 root = Path("outputs/kestrel/ccnu")
 metrics = root/"mixk70001/batch2048/metrics.jsonl"
@@ -12,9 +15,7 @@ for line in metrics.read_text().splitlines():
         counts.update(lane["board_steps"])
 print(counts)
 assert counts=={"valley":245760}
-module = runpy.run_path("bots/rl/kestrel_bot/pair_openings.py")
-opening = module["opening"]
-original = module["VALLEY"]
+
 snapshot = repr(original)
 state = getstate()
 layouts = {}
