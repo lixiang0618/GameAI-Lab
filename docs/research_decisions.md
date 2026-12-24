@@ -1662,3 +1662,11 @@ test77201 已归档，192 局、日志和 PID 的 tar 两端 SHA256 一致。mix
 test77301 的 96 局、日志与 PID 已回收，tar 两端 SHA256 一致。mixk77301_review.py 合并 test77201，统一按先手统计。依 control 自战、mixk 对 control、control 对 mixk、mixk 自战顺序，forward 先手各 24 局胜 8、10、12、10，forward_open 胜 10、4、5、9。对手固定为 control 或 mixk 时，将先手换成 mixk 在 forward 净增 2、-2 胜，在 forward_open 为 -6、+4 胜。将后手换成 mixk 则分别为 -4、0 和 +5、-5 胜。不能仅凭先手 4 胜认定 mixk 自身先手能力退化。
 
 探索性比较自战与交叉对战的先手胜率差，forward 为 -8.3 个百分点，forward_open 为 +20.8 个百分点（24 种子整组重采样区间 +4.2 到 +37.5）。观察后才选中这项差异，需独立验证。华师 mixk77401.py PID 505266 已启动，forward_open 新种子 77401–77448，每种子四局均按先手记录。主指标为每种子 (rr+mm-mr-rm)/2 的均值，按 48 种子整组重采样，若区间含零则不扩展此方向。未改正式策略或奖励。监控用 ssh ccnu-l40s "tail -5 /workspace/home/TempoForge/outputs/kestrel/test77401.log"。
+
+### D243 · 2026-12-25 对手组合差异未复现，转查训练地图覆盖
+
+test77401 共 192 局，日志和 PID 已归档，tar 两端 SHA256 一致。mixk77401_review.py 核对 48 个新种子的四格先手胜场 rr 17、mm 19、mr 16、rm 13，4096 内全部结束。先手自战与交叉对战胜率差 +7.29 个百分点，种子整组重采样 95% 区间 [-5.21,+18.75]。按 D242 停止扩展该假设。交叉换手 mixk 共 51/96 胜，后手 35 胜，先手仅 16 胜，不能把席位差归因于对手组合。
+
+pair_openings_review.py 核对 mixk70001 本段 245760 个动作均来自 valley，不能据此推断全部祖先权重的经历。此前 shift_openings 只移动一对建筑，training_openings 只改水域。新增独立训练候选 pair_openings.py，半数概率保留原图，另半数对称移动两对工厂，避开 forward 的目标位置。1000 种子检查得到 10 种布局，地块计数、对称工厂、可重复性、原图和全局随机状态均通过。交换地块会改变道路位置，不能声称单独隔离距离影响。尚未接入 PPO，无模型变化。
+
+下一步先核查旧 shift 失败记录及 speed_trial 的续局、采样与路径，再对新布局做引擎合法性检查，通过后以独立目录测试受控训练分支，和 mixk 同预算同随机流核对前缀与末段地图实际曝光，保持原奖励和 K 配比。不得用验收种子或 forward_open 训练。
