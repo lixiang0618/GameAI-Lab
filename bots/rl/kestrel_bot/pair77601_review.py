@@ -45,7 +45,7 @@ for name in ("old","scripts"):
         print(name,board,[sum(g["result"]=="win" for g in arm) for arm in zip(*group)])
 
 from random import Random
-for key in ("B_hq","K_hq","old_transfer","old_first","old_second"):
+for key in ("B_hq","K_hq","old_all","old_transfer","old_first","old_second"):
     delta = Counter()
     for name,b,s,(a,z) in rows:
         if key.endswith("_hq"):
@@ -54,7 +54,7 @@ for key in ("B_hq","K_hq","old_transfer","old_first","old_second"):
             def score(g):
                 return int(g["reason"]=="hq_capture" and g["result"]=="loss")
         else:
-            if name!="old" or not {"old_transfer":b!="valley","old_first":s==1,"old_second":s==2}[key]:
+            if name!="old" or not {"old_all":True,"old_transfer":b!="valley","old_first":s==1,"old_second":s==2}[key]:
                 continue
             def score(g):
                 return int(g["result"]=="win")
