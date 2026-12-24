@@ -42,3 +42,24 @@ for key in ("decisions","completed_rounds","move","attack","end_turn"):
         return g[key] if key in g else g["taken"].get(key,0)
     diff = [value(b)-value(a) for a,b in wins]
     print(key, sum(diff), median(diff),sum(x<0 for x in diff))
+
+if target in (75501,75601):
+    previous = {75501:74401,75601:74501}[target]
+    comparison = []
+    for a,b in pairs:
+        name = "{seed}-{opponent}-{seat}.json".format(**a)
+        c = json.loads((root/f"test{previous}"/name).read_text())
+        assert c["top_p"]==.9 and c["switch"]==2048
+        assert all(c[k]==a[k] for k in ("seed","opponent","seat"))
+        for key in ("potential_samples","checkpoints"):
+            assert [x for x in c[key] if x["step"]<=2048]==[x for x in a[key] if x["step"]<=2048]
+        comparison.append((c,b))
+    for cap in (4096,8192,16384):
+        def at(g):
+            return "open" if g["decisions"]>cap else g["result"]
+        print("0.9 -> 0.8",cap,Counter((at(c),at(b)) for c,b in comparison))
+    for group in zip(*comparison):
+        lengths = sorted(g["decisions"] for g in group)
+        print("p90 p95 max",lengths[115], lengths[121], lengths[-1])
+    print("median delta",median(b["decisions"]-c["decisions"] for c,b in comparison
+                                if c["decisions"]>2048 and c["result"]==b["result"]=="win"))
