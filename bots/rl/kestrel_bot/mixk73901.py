@@ -1,4 +1,5 @@
 """Paired development ablation of action-count correction after 2048 decisions."""
+import sys
 import hashlib
 from itertools import product
 import json
@@ -22,30 +23,39 @@ class Switch:
         return policy.act(game)
 
 
-def run():
+def run(first=73801):
+    assert first in (73801,74201)
     torch.set_num_threads(1)
     assert hashlib.sha256((OUT/PATH).read_bytes()).hexdigest() == PIN
     base, _ = load(PATH)
     adjusted, _ = load(PATH)
     assert base.count_power == 0
     adjusted.count_power = 0.25
-    root = OUT/"test73901"
+    root = OUT/f"test{first+100}"
     root.mkdir(exist_ok=False)
 
     def play(name, seed, seat):
         file = f"{seed}-{name}-{seat}.json"
-        original = json.loads((OUT/"test73801"/file).read_text())
+        if first == 74201:
+            original = match(base, name, seed, seat, 16384, "valley")
+        else:
+            original = json.loads((OUT/"test73801"/file).read_text())
         row = match(Switch(base, adjusted), name, seed, seat, 16384, "valley")
         for key in ("potential_samples", "checkpoints"):
             prefix = lambda game: [x for x in game[key] if x["step"] <= 2048]
-            assert json.loads(json.dumps(prefix(row))) == prefix(original)
+            assert json.loads(json.dumps(prefix(row))) == json.loads(json.dumps(prefix(original)))
         if original["decisions"] <= 2048:
             for key in ("decisions","result","position","taken"):
                 assert row[key] == original[key]
-        return file, dict(row, switch=2048, power=adjusted.count_power)
+        return file, original, dict(row, switch=2048, power=adjusted.count_power)
 
-    jobs = product(NAMES, range(73801,73817), (1,2))
-    for file, row in ordered(play, jobs, 73901):
+    jobs = product(NAMES, range(first,first+16), (1,2))
+    if first == 74201:
+        (OUT/f"test{first}").mkdir(exist_ok=False)
+    for file, original, row in ordered(play, jobs, first+100):
+        if first == 74201:
+            with (OUT/f"test{first}"/file).open("x") as f:
+                json.dump(original, f, allow_nan=False)
         with (root/file).open("x") as f:
             json.dump(row, f, allow_nan=False)
         print(file, row["result"], row["decisions"], flush=True)
@@ -53,4 +63,4 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    run(int(sys.argv[1]) if len(sys.argv)>1 else 73801)
