@@ -19,13 +19,13 @@ START = 3323904
 
 
 def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False, longer=False, late_lambda=False, reseed=False, vary=False, late_seats=False, late_entropy=False, late_lr=False, late_clip=False, late_adv=False, shift=False, rare_shift=False, late_anchor=False, seat_weight=False, late_k=False, pair=False):
-    if pair and (not late_k or reseed):
-        raise ValueError("Pair requires original late K streams")
+    if pair and (seat_weight or late_anchor or reseed):
+        raise ValueError("Pair requires original unweighted streams")
     if late_k and (seat_weight or late_anchor):
         raise ValueError("K rotation needs the original unweighted stream")
     if seat_weight and late_anchor:
         raise ValueError("Seat weights require the original anchor")
-    if (late_anchor or seat_weight or late_k) and (width != 4 or not longer or not rotate or any((mixed, balanced, long_segment, slow_decay, late_lambda, vary, late_seats, late_entropy, late_lr, late_clip, late_adv, shift, rare_shift))):
+    if (pair or late_anchor or seat_weight or late_k) and (width != 4 or not longer or not rotate or any((mixed, balanced, long_segment, slow_decay, late_lambda, vary, late_seats, late_entropy, late_lr, late_clip, late_adv, shift, rare_shift))):
         raise ValueError("Late anchor requires the unmodified four-worker long rotation")
     if rare_shift:
         if shift:
@@ -80,7 +80,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
     opponents = ["step3241984.pt"]*4
     if mixed:
         opponents[1::2] = ["step1815552.pt", "step3323904.pt"]
-    dest = train.OUT/("pair77501" if pair else "mixk70301" if late_k and reseed else "mixk70001" if late_k else "weight69801" if seat_weight and reseed else "weight69601" if seat_weight else "anchor69401" if late_anchor and reseed else "anchor69001" if late_anchor else "shift68701" if rare_shift else "shift68501" if shift else "adv68301" if late_adv else "clip68101" if late_clip and reseed else "clip67901" if late_clip else "lr67701" if late_lr and reseed else "lr67401" if late_lr else "entropy67201" if late_entropy else "seats66501" if late_seats and reseed else "seats66601" if late_seats else "terrain66201" if vary and reseed else "terrain66101" if vary else "retry65801" if reseed and late_lambda else "base65801" if reseed else "credit65501" if late_lambda else "long65401" if longer else "rotate64901" if rotate else "tether64501" if tether else "extend64201" if extended else "decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
+    dest = train.OUT/("pair77801" if pair and not late_k else "pair77501" if pair else "mixk70301" if late_k and reseed else "mixk70001" if late_k else "weight69801" if seat_weight and reseed else "weight69601" if seat_weight else "anchor69401" if late_anchor and reseed else "anchor69001" if late_anchor else "shift68701" if rare_shift else "shift68501" if shift else "adv68301" if late_adv else "clip68101" if late_clip and reseed else "clip67901" if late_clip else "lr67701" if late_lr and reseed else "lr67401" if late_lr else "entropy67201" if late_entropy else "seats66501" if late_seats and reseed else "seats66601" if late_seats else "terrain66201" if vary and reseed else "terrain66101" if vary else "retry65801" if reseed and late_lambda else "base65801" if reseed else "credit65501" if late_lambda else "long65401" if longer else "rotate64901" if rotate else "tether64501" if tether else "extend64201" if extended else "decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
     dest.mkdir(parents=True, exist_ok=False)
     archive = dest/"league"
     archive.mkdir()

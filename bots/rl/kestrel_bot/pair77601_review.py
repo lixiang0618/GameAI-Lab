@@ -55,3 +55,16 @@ for key in ("B_hq","K_hq","old_transfer","old_first","old_second"):
     rng = Random(first)
     boot = sorted(sum(rng.choices(list(delta.values()),k=len(delta))) for _ in range(5000))
     print(key,"count delta and seed interval",sum(delta.values()),boot[125],boot[4875])
+
+from statistics import median
+for name in ("K","B"):
+    for arm in zip(*(games for n,b,s,games in rows if n==name)):
+        losses = [g for g in arm if g["reason"]=="hq_capture" and g["result"]=="loss"]
+        ahead = [g for g in losses if all(g["position"][k][0]>g["position"][k][1] for k in ("units","hp"))]
+        print(name,"HQ losses",len(losses),"median round",median(g["round"] for g in losses) if losses else None,
+              "ahead at loss",len(ahead))
+for arm in zip(*(games for n,b,s,games in rows if n=="old" and b!="valley")):
+    for t in (512,2048):
+        live = [(g,g["trace"][t//512]) for g in arm if len(g["trace"])>t//512]
+        ahead = [g for g,f in live if all(f[k][0]>f[k][1] for k in ("units","hp"))]
+        print("transfer",t,"live",len(live),"ahead",len(ahead),Counter(g["result"] for g in ahead))

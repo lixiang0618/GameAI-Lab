@@ -3,6 +3,7 @@ from collections import Counter
 import json
 from pathlib import Path
 from random import Random
+from .pair_openings import opening as pair_opening
 from .training_openings import opening
 from .shift_openings import opening as shift_opening, rare_opening
 
@@ -29,6 +30,8 @@ def review(arm):
                     board = opening(seed)[0] if j >= 80 and arm.startswith("terrain") else "valley"
                     if j >= 80 and arm.startswith("shift"):
                         board = (rare_opening if arm == "shift68701" else shift_opening)(seed)[0]
+                    if j >= 80 and arm in ("pair77501","pair77801") and game["version"] != "K":
+                        board = pair_opening(seed)[0]
                     active[i] = (seat, board, j, 0)
                     if j >= 80:
                         starts[board, seat] += 1
@@ -45,6 +48,9 @@ def review(arm):
                 active[i] = (seat, board, start, game["age"]) if game is lane else None
             assert sum(exposure.values()) == 512 and dict(exposure) == lane["board_steps"]
     assert sum(actions.values()) == 81920
+    if arm in ("mixk70001", "pair77501", "pair77801"):
+        print(arm, "carried steps", sum(n for (b,_),n in actions.items() if b=="inherited"),
+              "K steps", sum(n for (v,_),n in by_opponent.items() if v=="K"))
     print(arm, "opponent actions", by_opponent)
     print(arm, "starts", starts, "actions", actions)
 

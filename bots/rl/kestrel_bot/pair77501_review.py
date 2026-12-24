@@ -5,14 +5,15 @@ import json
 import hashlib
 import sys
 
-root = Path(sys.argv[1] if len(sys.argv)>1 else "outputs/kestrel/ccnu")
+root = Path(next((s for s in sys.argv[1:] if not s.startswith("--")), "outputs/kestrel/ccnu"))
+baseline,branch = ("long65401","pair77801") if "--no-k" in sys.argv else ("mixk70001","pair77501")
 def read(arm):
     path = root/arm/"batch2048"
     return path,[json.loads(x) for x in (path/"metrics.jsonl").read_text().splitlines()]
 
 
-control,base = read("mixk70001")
-trial,rows = read("pair77501")
+control,base = read(baseline)
+trial,rows = read(branch)
 assert len(base)==120 and 0<len(rows)<=120
 steps,opponents = Counter(),Counter()
 for j,row in enumerate(rows):
@@ -28,7 +29,7 @@ for j,row in enumerate(rows):
             opponents.update(lane["opponents"])
 print("verified batches",len(rows),"late actions",steps,"starts",opponents)
 if "--partial" not in sys.argv:
-    assert len(rows)==120 and "VERIFIED 4 120" in (root/"pair77501.log").read_text()
+    assert len(rows)==120 and "VERIFIED 4 120" in (root/f"{branch}.log").read_text()
     audit = json.loads((trial/"audit.json").read_text())
     original = json.loads((control/"audit.json").read_text())
     assert len(audit)==120
@@ -39,7 +40,7 @@ if "--partial" not in sys.argv:
             assert audit[name]==original[name]
     assert sum(steps.values())==81920 and any(k.startswith("pair_") for k in steps)
 
-for arm,series in (("mixk",base),("pair",rows)):
+for arm,series in ((baseline,base),(branch,rows)):
     exposure,ends = Counter(),Counter()
     for row in series[80:]:
         for lane in row["lanes"]:
@@ -58,3 +59,5 @@ for arm,series in (("mixk",base),("pair",rows)):
                 assert not any(counts.values())
     assert sum(exposure.values())==2048*max(0,len(series)-80)
     print(arm,exposure,ends)
+    if "--no-k" in sys.argv:
+        assert all(k[0]=="self" for k in exposure)
