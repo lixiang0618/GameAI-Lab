@@ -5,7 +5,9 @@ import json
 from pathlib import Path
 import sys
 
-root = Path("outputs/kestrel/ccnu/test73401")
+first = 73501 if "73501" in sys.argv else 73401
+reference = {73401: "control_v1/step3241984.pt", 73501: "control_v1/step1815552.pt"}[first]
+root = Path(f"outputs/kestrel/ccnu/test{first}")
 partial = "--partial" in sys.argv
 if not partial:
     assert "TEST_COMPLETE" in root.with_suffix(".log").read_text()
@@ -18,7 +20,7 @@ for model in ("mixk","ordinary","warning"):
             continue
         g = json.loads(file.read_text())
         assert (g["seed"],g["board"],g["seat"],g["model"]) == (seed,board,seat,model)
-        assert g["reference"] == "control_v1/step3241984.pt"
+        assert g["reference"] == reference
         assert g["path"] == ("mixk70001/batch2048/step3569664.pt" if model=="mixk"
                             else f"warn73101_{model}/step3610624.pt")
         frames = g["frames"]
@@ -26,7 +28,7 @@ for model in ("mixk","ordinary","warning"):
         result = end["result"]
         assert max(end["moves"]) <= 16384
         assert (result=="open") == ("16384" in frames)
-        for key in ("4096","8192","16384","own4096","own8192","round200"):
+        for key in ("4096","8192","16384","own4096","own8192","own16384","round200"):
             frame = frames.get(key)
             if frame is None:
                 counts[key, "unknown" if result=="open" else result] += 1
@@ -39,7 +41,7 @@ for model in ("mixk","ordinary","warning"):
             else:
                 assert max(frame["moves"]) == int(key)
             counts[key, "open"] += 1
-            if key in ("8192","own8192","round200"):
+            if key in ("8192","own8192","own16384","round200"):
                 counts[key, "later", result] += 1
                 if frame["hp"][0]>frame["hp"][1] and frame["units"][0]>frame["units"][1]:
                     counts[key, "ahead", result] += 1
