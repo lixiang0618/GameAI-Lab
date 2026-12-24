@@ -5,13 +5,14 @@ import json
 from pathlib import Path
 import sys
 
-root = Path("outputs/kestrel/ccnu/test74601")
+first = 74701 if "74701" in sys.argv else 74601
+root = Path(f"outputs/kestrel/ccnu/test{first}")
 partial = "--partial" in sys.argv
 if not partial:
     assert "TEST_COMPLETE" in root.with_suffix(".log").read_text()
     assert len(list(root.glob("*.json"))) == 48
 rows = []
-for seed, board, seat in product(range(74601,74609), ("valley","forward","open"), (1,2)):
+for seed, board, seat in product(range(first,first+8), ("valley","forward","open"), (1,2)):
     path = root/f"{seed}-{board}-{seat}.json"
     if partial and not path.exists():
         continue
@@ -30,8 +31,16 @@ for seed, board, seat in product(range(74601,74609), ("valley","forward","open")
     assert prefix(a)==prefix(b)
     if a["moves"][seat-1]<=2048:
         assert a==b
+    if first == 74701:
+        snap = r["snapshot"]
+        assert (snap is not None) == (a["moves"][seat-1]>2048)
+        assert r["active"] == (snap is not None and snap["units"][0]>=2*max(1,snap["units"][1]))
+        if not r["active"]:
+            assert a == b
     rows.append(r)
 assert rows
+if first == 74701:
+    print("active",sum(r["active"] for r in rows))
 for limit in (4096,8192,16384):
     def outcome(g):
         return "open" if max(g["moves"])>limit else g["result"]
