@@ -5,11 +5,12 @@ from pathlib import Path
 import json
 
 import sys
-credit = "--credit" in sys.argv
+repeat_credit = "--repeat-credit" in sys.argv
+credit = repeat_credit or "--credit" in sys.argv
 no_k = "--no-k" in sys.argv
 assert not (credit and no_k)
 replication = credit or no_k or "--replication" in sys.argv
-first = 78401 if credit else 77701 if replication else 77601
+first = 78501 if repeat_credit else 78401 if credit else 77701 if replication else 77601
 root = Path(f"outputs/kestrel/ccnu/test{77901 if no_k else first}")
 assert "TEST_COMPLETE" in root.with_suffix(".log").read_text()
 assert len(list(root.glob("*.json")))==(288 if replication else 240)
