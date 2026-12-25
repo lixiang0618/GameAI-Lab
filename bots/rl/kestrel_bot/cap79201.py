@@ -5,7 +5,8 @@ from .evaluate import match
 from .cap79101_review import audit
 
 
-def main():
+def main(repeat=False):
+    first = 79301 if repeat else 79201
     torch.set_num_threads(1)
     models = {}
     for path, pin in audit(OUT).items():
@@ -14,7 +15,7 @@ def main():
         assert steps == 3569664
     ref, steps = load(REF)
     assert steps == 3241984 and len(models)==4
-    root = OUT/"test79201"
+    root = OUT/f"test{first}"
     root.mkdir(exist_ok=False)
 
     def job(name, seed, board, seat):
@@ -24,8 +25,8 @@ def main():
                            else match(net,name,seed,seat,16384,board))
         return f"{seed}-{name}-{board}-{seat}.json",dict(games=games,board=board,opponent=name,reference=REF)
 
-    jobs = product(("old","B","K"),range(79201,79217),("valley","forward","open"),(1,2))
-    for name, g in ordered(job,jobs,79201):
+    jobs = product(("old","B","K"),range(first,first+16),("valley","forward","open"),(1,2))
+    for name, g in ordered(job,jobs,first):
         with (root/name).open("x") as f:
             json.dump(g,f,allow_nan=False)
         print(name,*(x["result"] for x in g["games"].values()),flush=True)
@@ -33,4 +34,7 @@ def main():
 
 
 if __name__=="__main__":
-    main()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--repeat", action="store_true")
+    main(**vars(parser.parse_args()))
