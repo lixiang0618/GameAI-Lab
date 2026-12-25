@@ -19,7 +19,10 @@ def review(root, partial=False):
     if not partial:
         assert "TEST_COMPLETE" in root.with_suffix(".log").read_text()
         assert len(list(root.glob("*.json"))) == 288
-    for name in ("old", "B", "K"):
+    external = first == 79801
+    reference = "slow/step1815552.pt" if external else "control_v1/step3241984.pt"
+    names = ("champion","AdvancedBot","MasterBot") if external else ("old", "B", "K")
+    for name in names:
         rows = []
         for seed in range(first,first+16):
             files = [(b,s,root/f"{seed}-{name}-{b}-{s}.json") for b,s in product(BOARDS,(1,2))]
@@ -27,14 +30,14 @@ def review(root, partial=False):
                 break
             for b,s,p in files:
                 r = json.loads(p.read_text())
-                assert (r["board"],r["opponent"],r["reference"])==(b,name,"control_v1/step3241984.pt")
+                assert (r["board"],r["opponent"],r["reference"])==(b,name,reference)
                 games = r["games"]
                 assert set(games)=={k for t in TRIALS for k in paths(t)}
                 for g in games.values():
                     assert (g["seed"],g["seat"])==(seed,s)
                     assert g["result"] in ("win","loss","open")
                     assert (g["result"]=="open")==(g["stop"]=="decisions")
-                    g["steps"] = max(g["moves"]) if name=="old" else g["decisions"]
+                    g["steps"] = max(g["moves"]) if name in ("old","champion") else g["decisions"]
                     assert g["steps"]<=16384
                 rows.append((seed,b,s,games))
         if not rows:
@@ -59,7 +62,7 @@ def review(root, partial=False):
                 print(k, Counter(g["result"] for g in arm), "open at 4096/8192, rounds>200",
                       *(sum(g["steps"]>cap or g["result"]=="open" for g in arm) for cap in (4096,8192)),
                       sum(g["round"]>200 for g in arm))
-                if name=="old":
+                if name in ("old","champion"):
                     print("learner >8192", Counter(g["result"] for g in arm if g["moves"][g["seat"]-1]>8192))
             for metric in ("win","hq_loss"):
                 delta, split = Counter(), Counter()
@@ -80,4 +83,4 @@ def review(root, partial=False):
 if __name__=="__main__":
     partial = "--partial" in sys.argv
     parent = Path("outputs/kestrel" if partial else "outputs/kestrel/ccnu")
-    review(parent / ("test79301" if "--repeat" in sys.argv else "test79201"), partial)
+    review(parent / ("test79801" if "--external" in sys.argv else "test79301" if "--repeat" in sys.argv else "test79201"), partial)
