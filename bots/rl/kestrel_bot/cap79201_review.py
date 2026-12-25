@@ -40,14 +40,15 @@ def review(root, partial=False):
         if not rows:
             continue
         # Resample openings together across both training seeds.
-        for seat in (1, 2, None):
+        for seat in (1, 2, None, "first_minus_second"):
             pooled = Counter()
             for seed, _, s, games in rows:
-                if seat is not None and seat != s:
+                if seat in (1, 2) and seat != s:
                     continue
                 for trial in TRIALS:
                     a, z = paths(trial)
-                    pooled[seed] += int(games[z]["result"]=="win") - int(games[a]["result"]=="win")
+                    sign = -1 if seat == "first_minus_second" and s == 2 else 1
+                    pooled[seed] += sign * (int(games[z]["result"]=="win") - int(games[a]["result"]=="win"))
             rng = Random(first)
             boot = sorted(sum(rng.choices(list(pooled.values()), k=len(pooled))) for _ in range(5000))
             print(name, "pooled seat", seat, sum(pooled.values()), boot[125], boot[4875])
