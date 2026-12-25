@@ -7,12 +7,14 @@ import json
 import sys
 repeat_credit = "--repeat-credit" in sys.argv
 independent = "--independent" in sys.argv
-credit = independent or repeat_credit or "--credit" in sys.argv
+crossed = "--crossed" in sys.argv
+assert not (crossed and independent)
+credit = crossed or independent or repeat_credit or "--credit" in sys.argv
 no_k = "--no-k" in sys.argv
 assert not (credit and no_k)
 replication = credit or no_k or "--replication" in sys.argv
-first = 78701 if independent else 78501 if repeat_credit else 78401 if credit else 77701 if replication else 77601
-root = Path(f"outputs/kestrel/ccnu/test{77901 if no_k else first}")
+first = 78701 if independent or crossed else 78501 if repeat_credit else 78401 if credit else 77701 if replication else 77601
+root = Path(f"outputs/kestrel/ccnu/test{78801 if crossed else 77901 if no_k else first}")
 assert "TEST_COMPLETE" in root.with_suffix(".log").read_text()
 assert len(list(root.glob("*.json")))==(288 if replication else 240)
 names = ("B","K","old") if replication else ("B","K","AdvancedBot","MasterBot","old")
@@ -150,3 +152,25 @@ if credit:
                 label = "candidate" if own > limit else "opponent_only"
                 late[label, game["result"]] += 1
             print("late", limit, path, late)
+
+if crossed:
+    # Compare the span effect at identical evaluation seeds, not across test sets.
+    other = root.parent / "test78701"
+    assert "TEST_COMPLETE" in other.with_suffix(".log").read_text()
+    effects = {k: Counter() for k in ("old", "B", "K")}
+    for n, b, seat, (a, z) in rows:
+        i = a["seed"]
+        rec = json.loads((other / f"{i}-{n}-{b}-{seat}.json").read_text())
+        assert (rec["board"], rec["opponent"], rec["reference"]) == (b, n, "control_v1/step3241984.pt")
+        x, y = (rec["games"][f"credit78601/span{k}/step3569664.pt"] for k in (512, 1024))
+        assert all((g["seed"], g["seat"]) == (i, seat) for g in (x, y))
+        def score(g):
+            if n == "old":
+                return int(g["result"] == "win")
+            return int(g["result"] == "loss" and g["reason"] == "hq_capture")
+        effects[n][i] += score(y) - score(x) - score(z) + score(a)
+    for n, delta in effects.items():
+        assert len(delta) == 16
+        rng = Random(first)
+        boot = sorted(sum(rng.choices(list(delta.values()), k=16)) for _ in range(5000))
+        print(n, "independent minus original span effect", sum(delta.values()), boot[125], boot[4875])

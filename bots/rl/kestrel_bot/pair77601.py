@@ -11,8 +11,10 @@ NO_K = (("long65401/batch2048/step3569664.pt","f09f85d438fff677371f44f2e64b43230
         ("pair77801/batch2048/step3569664.pt","976290b2f8293c7c04424de6698273881d10577d318d78a14dd01e89d26fe4c4"))
 
 
-def run(replication=False,no_k=False,credit=False,repeat_credit=False,independent=False):
-    credit = independent or credit or repeat_credit
+def run(replication=False,no_k=False,credit=False,repeat_credit=False,independent=False,crossed=False):
+    if crossed and (independent or repeat_credit or credit):
+        raise ValueError("Crossed evaluation uses original weights only")
+    credit = crossed or independent or credit or repeat_credit
     if credit and (replication or no_k):
         raise ValueError('Separate credit experiment')
     replication = replication or no_k or credit
@@ -28,8 +30,8 @@ def run(replication=False,no_k=False,credit=False,repeat_credit=False,independen
         assert steps==3569664
     ref,steps = load(REF)
     assert steps==3241984
-    first = 78701 if independent else 78501 if repeat_credit else 78401 if credit else 77701 if replication else 77601
-    root = OUT/("test77901" if no_k else f"test{first}")
+    first = 78701 if independent or crossed else 78501 if repeat_credit else 78401 if credit else 77701 if replication else 77601
+    root = OUT/("test78801" if crossed else "test77901" if no_k else f"test{first}")
     root.mkdir(exist_ok=False)
 
     def job(name,seed,board,seat):
@@ -57,4 +59,5 @@ if __name__=="__main__":
     parser.add_argument("--credit",action="store_true")
     parser.add_argument("--repeat-credit",action="store_true")
     parser.add_argument("--independent",action="store_true")
+    parser.add_argument("--crossed",action="store_true")
     run(**vars(parser.parse_args()))
