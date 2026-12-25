@@ -1,0 +1,81 @@
+"""Passive move diagnostics. Distances ignore occupancy and movement costs."""
+from collections import Counter, deque
+from functools import lru_cache
+from itertools import product
+from .mixk75901 import torch, json, OUT, load, ordered
+from .evaluate import match, approach
+from . import TERRAIN, KINDS
+from .cap79101_review import audit
+
+
+@lru_cache(maxsize=256)
+def distances(water, enemies):
+    d = [999]*225
+    q = deque(enemies)
+    for i in enemies:
+        d[i] = 0
+    while q:
+        i = q.popleft()
+        for j in (i-15,i+15,i-1,i+1):
+            if 0<=j<225 and (abs(i-j)==15 or i//15==j//15) and j not in water and d[j]==999:
+                d[j] = d[i]+1
+                q.append(j)
+    return d
+
+
+class Probe:
+    def __init__(self, net):
+        self.net = net
+        self.steps = 0
+        self.stats = [Counter() for _ in range(3)]
+
+    def act(self, game):
+        result = self.net.act(game)
+        state, slot = result[:2]
+        edge = state[2][slot]
+        counts = self.stats[min(2,self.steps//2048)]
+        self.steps += 1
+        counts["actions"] += 1
+        if KINDS[edge[0]] == "move":
+            board = state[0]
+            src,dst = edge[2:4].tolist()
+            enemies = tuple((board[20].flatten()<0).nonzero().flatten().tolist())
+            water = frozenset((board[TERRAIN.index("w")].flatten()>0).nonzero().flatten().tolist())
+            d = distances(water,enemies)
+            if max(d[src],d[dst])<999:
+                direct = approach(board,src,dst)
+                gain = d[src]-d[dst]
+                assert water or gain==direct
+                counts["moves"] += 1
+                counts["progress"] += int(gain>0)
+                counts["detour"] += int(gain>0 and direct<=0)
+                counts["false_progress"] += int(gain<=0 and direct>0)
+        return result
+
+
+def main():
+    torch.set_num_threads(1)
+    models = {k:load(k)[0] for k in audit(OUT) if k.startswith("cap79101/")}
+    assert len(models)==2 and distances(frozenset({1}), (2,))[0]==4
+    root = OUT/"test79901"
+    root.mkdir(exist_ok=False)
+
+    def job(seed, board, seat):
+        games = {}
+        for key, net in models.items():
+            probe = Probe(net)
+            g = match(probe,"K",seed,seat,16384,board)
+            assert probe.steps==g["decisions"]
+            games[key] = dict(g, route=probe.stats)
+        return f"{seed}-{board}-{seat}.json", dict(board=board,games=games)
+
+    jobs = product(range(79901,79917),("valley","open"),(1,2))
+    for name, data in ordered(job,jobs,79901):
+        with (root/name).open("x") as f:
+            json.dump(data,f,allow_nan=False)
+        print(name,flush=True)
+    print("TEST_COMPLETE")
+
+
+if __name__=="__main__":
+    main()
