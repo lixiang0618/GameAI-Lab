@@ -24,7 +24,8 @@ def distances(water, enemies):
 
 
 class Probe:
-    def __init__(self, net, choices=False, policy=False, visibility=False):
+    def __init__(self, net, choices=False, policy=False, visibility=False, masked=False):
+        self.masked = masked
         self.visibility = visibility
         self.policy = policy
         self.choices = choices
@@ -71,6 +72,20 @@ class Probe:
                                 y,x = divmod(pos,15)
                                 return any(max(abs(y-e//15),abs(x-e%15))<=2 for e in enemies)
                             label = "near" if any(sees_enemy(p) for p in [src,*same]) else "far"
+                            if self.masked and label=="far" and self.steps%4==0:
+                                # Offline input ablation only. Keep the same actions and local patches.
+                                hidden = board.clone()
+                                hidden[12:40].flatten(1)[:,list(enemies)] = 0
+                                assert not (hidden[20]<0).any()
+                                mask = (edges[:,0]==edge[0]) & (edges[:,2]==src)
+                                with torch.no_grad():
+                                    alt = self.net([(hidden,state[1],edges)])[0].logits[0,mask].softmax(0)
+                                probs = logits.softmax(0)
+                                counts["samples"] += 1
+                                counts["original"] += probs[closer].sum().item()
+                                counts["masked"] += alt[closer].sum().item()
+                                counts["baseline"] += closer.sum().item()/len(same)
+                                counts["tv"] += (alt-probs).abs().sum().item()/2
                             counts[label+"_moves"] += 1
                             counts[label+"_uniform"] += closer.sum().item()/len(same)
                             counts[label+"_policy"] += logits.softmax(0)[closer].sum().item()
@@ -90,9 +105,10 @@ class Probe:
         return result
 
 
-def main(choices=False, policy=False, visibility=False):
+def main(choices=False, policy=False, visibility=False, masked=False):
+    visibility = visibility or masked
     policy = policy or visibility
-    first = 80201 if visibility else 80101 if policy else 80001 if choices else 79901
+    first = 80301 if masked else 80201 if visibility else 80101 if policy else 80001 if choices else 79901
     torch.set_num_threads(1)
     models = {k:load(k)[0] for k in audit(OUT) if k.startswith("cap79101/")}
     assert len(models)==2 and distances(frozenset({1}), (2,))[0]==4
@@ -102,7 +118,7 @@ def main(choices=False, policy=False, visibility=False):
     def job(seed, board, seat):
         games = {}
         for key, net in models.items():
-            probe = Probe(net, choices or policy, policy, visibility)
+            probe = Probe(net, choices or policy, policy, visibility, masked)
             g = match(probe,"K",seed,seat,16384,board)
             assert probe.steps==g["decisions"]
             games[key] = dict(g, route=probe.stats)
@@ -122,4 +138,5 @@ if __name__=="__main__":
     parser.add_argument("--choices",action="store_true")
     parser.add_argument("--policy",action="store_true")
     parser.add_argument("--visibility",action="store_true")
+    parser.add_argument("--masked",action="store_true")
     main(**vars(parser.parse_args()))
