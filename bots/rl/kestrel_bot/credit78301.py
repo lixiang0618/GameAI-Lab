@@ -21,21 +21,29 @@ def check():
     print("GAE_PASS",flush=True)
 
 
-def main():
+def main(independent=False):
+    name_root = "credit78601" if independent else "credit78301"
     check()
     base = train.OUT/"mixk70001/batch2048"
-    prefix = json.loads((base/"audit.json").read_text())
+    prefix = None if independent else json.loads((base/"audit.json").read_text())
     first = None
     for span in (512,1024):
-        run(4,extended=True,tether=True,rotate=True,longer=True,late_k=True,credit=span)
-        root = train.OUT/f"credit78301/span{span}"
+        run(4,extended=True,tether=True,rotate=True,longer=True,late_k=True,credit=span, independent_credit=independent)
+        root = train.OUT/name_root/f"span{span}"
         hashes = json.loads((root/"audit.json").read_text())
         rows = [json.loads(x) for x in (root/"metrics.jsonl").read_text().splitlines()]
         assert len(rows)==len(hashes)==100 and rows[-1]["steps"]==3569664
+        if independent:
+            assert all(r["seed_offset"] == 200000 for r in rows)
+            if prefix is None:
+                prefix = hashes
+                baseline = rows
+            assert [r["digest"] for r in rows[:80]] == [r["digest"] for r in baseline[:80]]
         for r in rows[:80]:
             name = f"step{r['steps']}.pt"
             assert hashes[name]==prefix[name]
         if first is not None:
+            assert first["lanes"] == rows[80]["lanes"]
             assert first["trajectory"]==rows[80]["trajectory"]
             assert first["digest"]!=rows[80]["digest"]
         first = rows[80]

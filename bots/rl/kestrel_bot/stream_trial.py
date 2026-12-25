@@ -18,7 +18,9 @@ from .threat_trial import PIN
 START = 3323904
 
 
-def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False, longer=False, late_lambda=False, reseed=False, vary=False, late_seats=False, late_entropy=False, late_lr=False, late_clip=False, late_adv=False, shift=False, rare_shift=False, late_anchor=False, seat_weight=False, late_k=False, pair=False, credit=None):
+def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False, longer=False, late_lambda=False, reseed=False, vary=False, late_seats=False, late_entropy=False, late_lr=False, late_clip=False, late_adv=False, shift=False, rare_shift=False, late_anchor=False, seat_weight=False, late_k=False, pair=False, credit=None, independent_credit=False):
+    if independent_credit and not credit:
+        raise ValueError("Independent credit requires a span")
     if credit is not None and (credit not in (512,1024) or not late_k or pair or reseed):
         raise ValueError("Matched GAE requires original late K rotation")
     if pair and (seat_weight or late_anchor or reseed):
@@ -85,7 +87,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
     dest = train.OUT/("pair77801" if pair and not late_k else "pair77501" if pair else "mixk70301" if late_k and reseed else "mixk70001" if late_k else "weight69801" if seat_weight and reseed else "weight69601" if seat_weight else "anchor69401" if late_anchor and reseed else "anchor69001" if late_anchor else "shift68701" if rare_shift else "shift68501" if shift else "adv68301" if late_adv else "clip68101" if late_clip and reseed else "clip67901" if late_clip else "lr67701" if late_lr and reseed else "lr67401" if late_lr else "entropy67201" if late_entropy else "seats66501" if late_seats and reseed else "seats66601" if late_seats else "terrain66201" if vary and reseed else "terrain66101" if vary else "retry65801" if reseed and late_lambda else "base65801" if reseed else "credit65501" if late_lambda else "long65401" if longer else "rotate64901" if rotate else "tether64501" if tether else "extend64201" if extended else "decay64101" if slow_decay else "segment64001" if long_segment else "balanced63901" if balanced else "mixed6492" if mixed else "streams6492")/f"batch{horizon*width}"
     if credit:
         blocks = 100
-        dest = train.OUT/f"credit78301/span{credit}"
+        dest = train.OUT/("credit78601" if independent_credit else "credit78301")/f"span{credit}"
     dest.mkdir(parents=True, exist_ok=False)
     archive = dest/"league"
     archive.mkdir()
@@ -108,7 +110,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
             span = credit if block>=80 else None
             if span:
                 horizon = 1024
-            offset = 100000 if reseed and block >= 80 else 0
+            offset = 200000 if independent_credit else 100000 if reseed and block >= 80 else 0
             if late_lr and block == 80:
                 for group in opt.param_groups:
                     group["lr"] *= 0.5
@@ -187,7 +189,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                     row["learning_rates"] = [group["lr"] for group in opt.param_groups]
                 if late_entropy:
                     row["entropy_coef"] = entropy_coef
-                if reseed:
+                if reseed or independent_credit:
                     row["seed_offset"] = offset
                 if weights_by_action is not None:
                     row["seat_weight"] = seat_log

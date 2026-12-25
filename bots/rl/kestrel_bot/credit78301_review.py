@@ -7,9 +7,9 @@ import math
 import sys
 
 
-def audit(root,partial=False):
-    dest = root/"credit78301"
-    base = root/"mixk70001/batch2048"
+def audit(root,partial=False,independent=False):
+    dest = root/("credit78601" if independent else "credit78301")
+    base = dest/"span512" if independent else root/"mixk70001/batch2048"
     prefix = json.loads((base/"audit.json").read_text())
     baseline = [json.loads(x) for x in (base/"metrics.jsonl").read_text().splitlines()]
     first = None
@@ -22,6 +22,10 @@ def audit(root,partial=False):
         snapshots = json.loads((folder/"audit.json").read_text())
         rows = [json.loads(x) for x in (folder/"metrics.jsonl").read_text().splitlines()]
         assert len(rows)==len(snapshots)==100
+        if independent:
+            assert all(r["seed_offset"]==200000 for r in rows)
+            old = root/"credit78301/span512/metrics.jsonl"
+            assert rows[0]["digest"] != json.loads(old.read_text().splitlines()[0])["digest"]
         exposure,ends = Counter(),Counter()
         steps = 3323904
         for j,r in enumerate(rows):
@@ -60,4 +64,4 @@ def audit(root,partial=False):
 
 
 if __name__=="__main__":
-    print(audit(Path("outputs/kestrel/ccnu"),"--partial" in sys.argv))
+    print(audit(Path("outputs/kestrel/ccnu"),"--partial" in sys.argv,"--independent" in sys.argv))
