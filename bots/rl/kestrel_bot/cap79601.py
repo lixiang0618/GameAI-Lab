@@ -5,7 +5,7 @@ from .threat_trial import PIN, SOURCE
 from .cap79101_review import audit
 
 
-def main():
+def main(short=False):
     torch.set_num_threads(1)
     path = SOURCE/"step3323904.pt"
     assert hashlib.sha256(path.read_bytes()).hexdigest() == PIN
@@ -14,12 +14,12 @@ def main():
     assert steps == 3323904
     models = {}
     for key, pin in audit(OUT).items():
-        if key.startswith("cap79101/"):
+        if key.startswith("credit" if short else "cap79101/"):
             assert hashlib.sha256((OUT/key).read_bytes()).hexdigest() == pin
             models[key], steps = load(key)
             assert steps == 3569664
     assert len(models)==2
-    root = OUT/"test79601"
+    root = OUT/("test79701" if short else "test79601")
     root.mkdir(exist_ok=False)
 
     def job(seed, board, seat):
@@ -35,4 +35,7 @@ def main():
 
 
 if __name__=="__main__":
-    main()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--short", action="store_true")
+    main(**vars(parser.parse_args()))
