@@ -24,7 +24,8 @@ def distances(water, enemies):
 
 
 class Probe:
-    def __init__(self, net, choices=False, policy=False):
+    def __init__(self, net, choices=False, policy=False, visibility=False):
+        self.visibility = visibility
         self.policy = policy
         self.choices = choices
         self.net = net
@@ -64,6 +65,16 @@ class Probe:
                     if self.policy:
                         logits = outputs[0][(edges[:,0]==edge[0]) & (edges[:,2]==src)]
                         closer = torch.tensor([d[x] < d[src] for x in same])
+                        if self.visibility:
+                            # Both convolutions are 3x3. Test the union of all local patches.
+                            def sees_enemy(pos):
+                                y,x = divmod(pos,15)
+                                return any(max(abs(y-e//15),abs(x-e%15))<=2 for e in enemies)
+                            label = "near" if any(sees_enemy(p) for p in [src,*same]) else "far"
+                            counts[label+"_moves"] += 1
+                            counts[label+"_uniform"] += closer.sum().item()/len(same)
+                            counts[label+"_policy"] += logits.softmax(0)[closer].sum().item()
+                            counts[label+"_actual"] += int(gain>0)
                         counts["uniform_sum"] += closer.sum().item()/len(same)
                         counts["policy_sum"] += logits.softmax(0)[closer].sum().item()
                         counts["top_closer"] += int(closer[logits.argmax()].item())
@@ -79,8 +90,9 @@ class Probe:
         return result
 
 
-def main(choices=False, policy=False):
-    first = 80101 if policy else 80001 if choices else 79901
+def main(choices=False, policy=False, visibility=False):
+    policy = policy or visibility
+    first = 80201 if visibility else 80101 if policy else 80001 if choices else 79901
     torch.set_num_threads(1)
     models = {k:load(k)[0] for k in audit(OUT) if k.startswith("cap79101/")}
     assert len(models)==2 and distances(frozenset({1}), (2,))[0]==4
@@ -90,7 +102,7 @@ def main(choices=False, policy=False):
     def job(seed, board, seat):
         games = {}
         for key, net in models.items():
-            probe = Probe(net, choices or policy, policy)
+            probe = Probe(net, choices or policy, policy, visibility)
             g = match(probe,"K",seed,seat,16384,board)
             assert probe.steps==g["decisions"]
             games[key] = dict(g, route=probe.stats)
@@ -109,4 +121,5 @@ if __name__=="__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--choices",action="store_true")
     parser.add_argument("--policy",action="store_true")
+    parser.add_argument("--visibility",action="store_true")
     main(**vars(parser.parse_args()))
