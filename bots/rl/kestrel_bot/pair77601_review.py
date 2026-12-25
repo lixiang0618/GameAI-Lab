@@ -106,3 +106,13 @@ if no_k:
         rng = Random(77901)
         boot = sorted(sum(rng.choices(list(effects.values()),k=16)) for _ in range(5000))
         print(key,"mean map effect across K settings",sum(effects.values()),boot[125],boot[4875])
+
+# Same-seat comparisons for the two fixed opponents.
+for opponent in ("B","K"):
+    for seat in (1,2):
+        pairs = [g for n,b,s,g in rows if n==opponent and s==seat]
+        for arm in zip(*pairs):
+            print(opponent,seat,"W/L/open/HQ loss/longer than 8192",
+                  *[sum(g["result"]==r for g in arm) for r in ("win","loss","open")],
+                  sum(g["result"]=="loss" and g["reason"]=="hq_capture" for g in arm),
+                  sum(g["steps"]>8192 for g in arm))
