@@ -117,3 +117,22 @@ for opponent in ("B","K"):
                   *[sum(g["result"]==r for g in arm) for r in ("win","loss","open")],
                   sum(g["result"]=="loss" and g["reason"]=="hq_capture" for g in arm),
                   sum(g["steps"]>8192 for g in arm))
+
+if credit:
+    # Include games that ended before the landmark, to avoid survivor selection.
+    for limit in (512, 2048, 4096):
+        for path, arm in zip(paths, zip(*(g for n, _, _, g in rows if n == "old"))):
+            counts = Counter()
+            for game in arm:
+                # position_stats is candidate-relative even for the second seat.
+                if game["reason"] == "elimination":
+                    assert (game["position"]["units"][0] > 0) == (game["result"] == "win")
+                frame = next((f for f in game["trace"] if sum(f["moves"]) == limit), None)
+                if frame is None:
+                    assert sum(game["moves"]) <= limit
+                    label = "ended"
+                else:
+                    gaps = [frame[k][0] - frame[k][1] for k in ("hp", "units")]
+                    label = "ahead" if min(gaps)>0 else "behind" if max(gaps)<0 else "mixed"
+                counts[label, game["result"]] += 1
+            print("landmark", limit, path, counts)
