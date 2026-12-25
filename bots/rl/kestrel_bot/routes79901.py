@@ -24,14 +24,24 @@ def distances(water, enemies):
 
 
 class Probe:
-    def __init__(self, net, choices=False):
+    def __init__(self, net, choices=False, policy=False):
+        self.policy = policy
         self.choices = choices
         self.net = net
         self.steps = 0
         self.stats = [Counter() for _ in range(3)]
 
     def act(self, game):
-        result = self.net.act(game)
+        if self.policy:
+            outputs = []
+            hook = self.net.register_forward_hook(lambda module, args, out: outputs.append(out[0].logits[0]))
+            try:
+                result = self.net.act(game)
+            finally:
+                hook.remove()
+            assert len(outputs)==1
+        else:
+            result = self.net.act(game)
         state, slot = result[:2]
         edge = state[2][slot]
         counts = self.stats[min(2,self.steps//2048)]
@@ -51,6 +61,12 @@ class Probe:
                     edges = state[2]
                     same = edges[(edges[:,0]==edge[0]) & (edges[:,2]==src),3].tolist()
                     assert dst in same
+                    if self.policy:
+                        logits = outputs[0][(edges[:,0]==edge[0]) & (edges[:,2]==src)]
+                        closer = torch.tensor([d[x] < d[src] for x in same])
+                        counts["uniform_sum"] += closer.sum().item()/len(same)
+                        counts["policy_sum"] += logits.softmax(0)[closer].sum().item()
+                        counts["top_closer"] += int(closer[logits.argmax()].item())
                     best = d[src]-min(d[x] for x in same)
                     counts["available"] += int(best>0)
                     counts["missed"] += int(best>0 and gain<=0)
@@ -63,8 +79,8 @@ class Probe:
         return result
 
 
-def main(choices=False):
-    first = 80001 if choices else 79901
+def main(choices=False, policy=False):
+    first = 80101 if policy else 80001 if choices else 79901
     torch.set_num_threads(1)
     models = {k:load(k)[0] for k in audit(OUT) if k.startswith("cap79101/")}
     assert len(models)==2 and distances(frozenset({1}), (2,))[0]==4
@@ -74,7 +90,7 @@ def main(choices=False):
     def job(seed, board, seat):
         games = {}
         for key, net in models.items():
-            probe = Probe(net, choices)
+            probe = Probe(net, choices or policy, policy)
             g = match(probe,"K",seed,seat,16384,board)
             assert probe.steps==g["decisions"]
             games[key] = dict(g, route=probe.stats)
@@ -92,4 +108,5 @@ if __name__=="__main__":
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--choices",action="store_true")
+    parser.add_argument("--policy",action="store_true")
     main(**vars(parser.parse_args()))
