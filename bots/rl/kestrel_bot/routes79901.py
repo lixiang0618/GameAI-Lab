@@ -24,7 +24,8 @@ def distances(water, enemies):
 
 
 class Probe:
-    def __init__(self, net):
+    def __init__(self, net, choices=False):
+        self.choices = choices
         self.net = net
         self.steps = 0
         self.stats = [Counter() for _ in range(3)]
@@ -46,6 +47,15 @@ class Probe:
                 direct = approach(board,src,dst)
                 gain = d[src]-d[dst]
                 assert water or gain==direct
+                if self.choices:
+                    edges = state[2]
+                    same = edges[(edges[:,0]==edge[0]) & (edges[:,2]==src),3].tolist()
+                    assert dst in same
+                    best = d[src]-min(d[x] for x in same)
+                    counts["available"] += int(best>0)
+                    counts["missed"] += int(best>0 and gain<=0)
+                    counts["forced_nonprogress"] += int(best<=0)
+                    counts["options"] += len(same)
                 counts["moves"] += 1
                 counts["progress"] += int(gain>0)
                 counts["detour"] += int(gain>0 and direct<=0)
@@ -53,24 +63,25 @@ class Probe:
         return result
 
 
-def main():
+def main(choices=False):
+    first = 80001 if choices else 79901
     torch.set_num_threads(1)
     models = {k:load(k)[0] for k in audit(OUT) if k.startswith("cap79101/")}
     assert len(models)==2 and distances(frozenset({1}), (2,))[0]==4
-    root = OUT/"test79901"
+    root = OUT/f"test{first}"
     root.mkdir(exist_ok=False)
 
     def job(seed, board, seat):
         games = {}
         for key, net in models.items():
-            probe = Probe(net)
+            probe = Probe(net, choices)
             g = match(probe,"K",seed,seat,16384,board)
             assert probe.steps==g["decisions"]
             games[key] = dict(g, route=probe.stats)
         return f"{seed}-{board}-{seat}.json", dict(board=board,games=games)
 
-    jobs = product(range(79901,79917),("valley","open"),(1,2))
-    for name, data in ordered(job,jobs,79901):
+    jobs = product(range(first,first+16),("valley","open"),(1,2))
+    for name, data in ordered(job,jobs,first):
         with (root/name).open("x") as f:
             json.dump(data,f,allow_nan=False)
         print(name,flush=True)
@@ -78,4 +89,7 @@ def main():
 
 
 if __name__=="__main__":
-    main()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--choices",action="store_true")
+    main(**vars(parser.parse_args()))
