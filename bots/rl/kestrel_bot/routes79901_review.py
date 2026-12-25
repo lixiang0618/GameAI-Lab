@@ -30,10 +30,14 @@ def review(root):
                     if first>=80201:
                         for field, total in (("moves","moves"),("uniform","uniform_sum"),("policy","policy_sum"),("actual","progress")):
                             assert abs(c["near_"+field]+c["far_"+field]-c[total])<1e-5
-                    if first==80301:
+                    if first>=80301:
                         assert 0<=c["samples"]<=c["far_moves"]
                         assert all(0<=c[x]<=c["samples"]+1e-4 for x in ("tv","masked","original","baseline"))
                         assert abs(c["original"]-c["masked"])<=c["tv"]+1e-3
+                    if first==80401:
+                        assert 0<=c["mixed_options"]<=c["samples"]
+                        assert abs(c["positive_mass"]-c["negative_mass"]-c["original"]+c["masked"])<1e-5
+                        assert c["positive_mass"]+c["negative_mass"]<=c["tv"]+1e-3
                     if first>=80001:
                         assert c["available"]==c["progress"]+c["missed"]
                         assert c["forced_nonprogress"]+c["available"]==c["moves"]<=c["options"]
@@ -47,9 +51,14 @@ def review(root):
                     if n:
                         print(key,label,n,"uniform/policy/actual %",*[round(100*c[label+"_"+f]/n,2)
                                 for f in ("uniform","policy","actual")])
-            if first==80301 and c["samples"]:
+            if first>=80301 and c["samples"]:
                 print(key,"far samples",c["samples"],"uniform/original/masked/TV %",
                       *[round(100*c[x]/c["samples"],4) for x in ("baseline","original","masked","tv")])
+            if first==80401 and c["samples"]:
+                print(key,"signed/absolute pp, mixed options %, expected cells",
+                      round(100*(c["positive_mass"]-c["negative_mass"])/c["samples"],3),
+                      round(100*(c["positive_mass"]+c["negative_mass"])/c["samples"],3),
+                      round(100*c["mixed_options"]/c["samples"],2),round(c["gain_change"]/c["samples"],4))
             if first>=80101:
                 print("uniform/policy/top/actual %",*[round(100*c[k]/c["moves"],2)
                       for k in ("uniform_sum","policy_sum","top_closer","progress")])
@@ -58,4 +67,4 @@ def review(root):
 
 if __name__=="__main__":
     import sys
-    review(Path("outputs/kestrel/ccnu")/("test80301" if "--masked" in sys.argv else "test80201" if "--visibility" in sys.argv else "test80101" if "--policy" in sys.argv else "test80001" if "--choices" in sys.argv else "test79901"))
+    review(Path("outputs/kestrel/ccnu")/("test80401" if "--paired" in sys.argv else "test80301" if "--masked" in sys.argv else "test80201" if "--visibility" in sys.argv else "test80101" if "--policy" in sys.argv else "test80001" if "--choices" in sys.argv else "test79901"))

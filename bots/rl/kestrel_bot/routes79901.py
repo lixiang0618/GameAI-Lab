@@ -81,6 +81,12 @@ class Probe:
                                 with torch.no_grad():
                                     alt = self.net([(hidden,state[1],edges)])[0].logits[0,mask].softmax(0)
                                 probs = logits.softmax(0)
+                                change = probs[closer].sum().item()-alt[closer].sum().item()
+                                counts["positive_mass"] += max(0., change)
+                                counts["negative_mass"] += max(0., -change)
+                                counts["mixed_options"] += int(closer.any() and not closer.all())
+                                gains = torch.tensor([d[src]-d[x] for x in same],dtype=torch.float32)
+                                counts["gain_change"] += ((probs-alt)*gains).sum().item()
                                 counts["samples"] += 1
                                 counts["original"] += probs[closer].sum().item()
                                 counts["masked"] += alt[closer].sum().item()
@@ -105,10 +111,11 @@ class Probe:
         return result
 
 
-def main(choices=False, policy=False, visibility=False, masked=False):
+def main(choices=False, policy=False, visibility=False, masked=False, paired=False):
+    masked = masked or paired
     visibility = visibility or masked
     policy = policy or visibility
-    first = 80301 if masked else 80201 if visibility else 80101 if policy else 80001 if choices else 79901
+    first = 80401 if paired else 80301 if masked else 80201 if visibility else 80101 if policy else 80001 if choices else 79901
     torch.set_num_threads(1)
     models = {k:load(k)[0] for k in audit(OUT) if k.startswith("cap79101/")}
     assert len(models)==2 and distances(frozenset({1}), (2,))[0]==4
@@ -139,4 +146,5 @@ if __name__=="__main__":
     parser.add_argument("--policy",action="store_true")
     parser.add_argument("--visibility",action="store_true")
     parser.add_argument("--masked",action="store_true")
+    parser.add_argument("--paired", action="store_true")
     main(**vars(parser.parse_args()))
