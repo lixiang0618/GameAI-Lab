@@ -15,25 +15,34 @@ PINS = {
 }
 
 
-def main():
+REPLICA = {
+    "cap79101/78601/step3364864.pt": "effb6203ffb92b82b6b595ff3fb52b5dc0b9d447c763c389a47615ec9b09156e",
+    "cap79101/78601/step3405824.pt": "3a9ca238d78c0316aba9c57b30d87358bd44d237d3eb99a00ca40f3de8aaa3f3",
+    "cap79101/78601/step3446784.pt": "051a29cf57c2e2071d58bea36d84e666827665c4ec586df30f018a5d69bfa1d7",
+    "cap79101/78601/step3487744.pt": "e7d827fd621f467d1152a75c1ea090daef0930e471e70a80edb050b8d073f60a",
+    "cap79101/78601/step3569664.pt": "ea9c35cdb59bc070ee3c8c2e6c59874a7d351ef62f133d30b1ff9eb5de170f97",
+}
+
+
+def main(first=80501):
     torch.set_num_threads(1)
     parent = (SOURCE/"step3323904.pt").relative_to(OUT).as_posix()
-    pins = {parent: PIN, **PINS}
+    pins = {parent: PIN, **{80501: PINS, 80601: REPLICA}[first]}
     models = {}
     for path, pin in pins.items():
         assert hashlib.sha256((OUT/path).read_bytes()).hexdigest() == pin
         models[path], steps = load(path)
         assert steps == int(path.split("step")[-1][:-3])
     assert len(models) == 6
-    root = OUT/"test80501"
+    root = OUT/f"test{first}"
     root.mkdir(exist_ok=False)
 
     def job(seed, board, seat):
         games = {path: match(net,"K",seed,seat,16384,board) for path,net in models.items()}
         return f"{seed}-{board}-{seat}.json", dict(board=board, opponent="K", games=games)
 
-    jobs = product(range(80501,80533), ("valley",), (1,2))
-    for name, data in ordered(job,jobs,80501):
+    jobs = product(range(first,first+32), ("valley",), (1,2))
+    for name, data in ordered(job,jobs,first):
         with (root/name).open("x") as f:
             json.dump(data,f,allow_nan=False)
         print(name, *(g["result"] for g in data["games"].values()), flush=True)
@@ -41,4 +50,5 @@ def main():
 
 
 if __name__=="__main__":
-    main()
+    import sys
+    main(*map(int, sys.argv[1:]))
