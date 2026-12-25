@@ -49,3 +49,6 @@ if __name__=="__main__":
         short = review(root/"test79701", True)
         for t in long:
             print(t,"long minus short pp", interval([v-short[t][i] for i,v in long[t].items()]))
+        paired = [[long[t][i]-short[t][i] for i in long[78301]] for t in (78301,78601)]
+        print("mean cap effect pp", interval([(a+b)/2 for a,b in zip(*paired)]))
+        print("cap effect difference pp", interval([a-b for a,b in zip(*paired)]))
