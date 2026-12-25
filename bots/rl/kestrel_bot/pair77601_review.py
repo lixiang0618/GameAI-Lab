@@ -137,3 +137,16 @@ if credit:
                     label = "ahead" if min(gaps)>0 else "behind" if max(gaps)<0 else "mixed"
                 counts[label, game["result"]] += 1
             print("landmark", limit, path, counts)
+
+if credit:
+    # Training limits the learner's actions. Duel limits either player.
+    for path, arm in zip(paths, zip(*(g for n, _, _, g in rows if n == "old"))):
+        for limit in (4096, 8192):
+            late = Counter()
+            for game in arm:
+                if game["steps"] <= limit:
+                    continue
+                own = game["moves"][game["seat"] - 1]
+                label = "candidate" if own > limit else "opponent_only"
+                late[label, game["result"]] += 1
+            print("late", limit, path, late)
