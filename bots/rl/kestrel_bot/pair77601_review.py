@@ -6,11 +6,12 @@ import json
 
 import sys
 repeat_credit = "--repeat-credit" in sys.argv
-credit = repeat_credit or "--credit" in sys.argv
+independent = "--independent" in sys.argv
+credit = independent or repeat_credit or "--credit" in sys.argv
 no_k = "--no-k" in sys.argv
 assert not (credit and no_k)
 replication = credit or no_k or "--replication" in sys.argv
-first = 78501 if repeat_credit else 78401 if credit else 77701 if replication else 77601
+first = 78701 if independent else 78501 if repeat_credit else 78401 if credit else 77701 if replication else 77601
 root = Path(f"outputs/kestrel/ccnu/test{77901 if no_k else first}")
 assert "TEST_COMPLETE" in root.with_suffix(".log").read_text()
 assert len(list(root.glob("*.json")))==(288 if replication else 240)
@@ -19,7 +20,7 @@ paths = ["mixk70001/batch2048/step3569664.pt","pair77501/batch2048/step3569664.p
 if no_k:
     paths = ["long65401/batch2048/step3569664.pt","pair77801/batch2048/step3569664.pt"]
 if credit:
-    paths = [f"credit78301/span{s}/step3569664.pt" for s in (512,1024)]
+    paths = [f"credit{78601 if independent else 78301}/span{s}/step3569664.pt" for s in (512,1024)]
 boards = ("valley","forward","open")
 rows = []
 for seed,name,b,s in product(range(first,first+(16 if replication else 8)),names,boards,(1,2)):

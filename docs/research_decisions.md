@@ -1781,3 +1781,9 @@ test78501 完成，288 对、日志和 PID 归档 SHA256 两端一致 ab266aa7d6
 PID 512708 已通过 GAE_PASS，前两次 CUDA 更新正常，首批偏移 200000，摘要 10a304e7 与旧 0ccd9792 不同。旧归档审计回归通过，新版 credit78301_review.py --independent 待两臂完成后核验。下一批 78701–78716 三图换手，主看旧版胜差，单列 B/K 失守和两席曝光。若旧版收益反转或 B 继续退化，不晋级。
 
 监控命令 ssh ccnu-l40s "tail -5 /workspace/home/TempoForge/outputs/kestrel/credit78601.log"
+
+### D259 · 2026-12-25 独立种子的对手席位偏差
+
+credit78601 首臂 ARM_VERIFIED，credit78601_512.tar 两端 SHA256 7cb77c09d435d3d14173ec2aec88a80969326a8dd94159893460fd0935d8cf5e。--independent --partial 核验 100 个历史权重、5 个断点审计和末段结算。末段 81920 步先手 32633，K 13108 步，旧版 16562 步全部后手。24 次歼灭结算中 14 胜 10 负。换种子没有消除席位偏差，需单列旧版先手表现以检查迁移。远端两臂前 41 批摘要和分路记录逐批一致，尚未到干预点。
+
+已上传 pair77601 与分析脚本的 --independent 入口，远端帮助及旧批次回归通过。等第二臂完成再核对全部 80 批和首次干预，整包归档时比对首臂后再启动 test78701。监控命令 ssh ccnu-l40s "tail -5 /workspace/home/TempoForge/outputs/kestrel/credit78601.log"
