@@ -50,7 +50,7 @@ def init(opponent="step3241984.pt"):
     carry = {}
 
 
-def sample(index, block, weights, fixed_seat=None, horizon=512, lam=.995, rotate=False, seed_offset=0, vary=False, late_k=False, gae_span=None):
+def sample(index, block, weights, fixed_seat=None, horizon=512, lam=.995, rotate=False, seed_offset=0, vary=False, late_k=False, gae_span=None, action_cap=8192):
     opening = None
     if vary and block >= 80:
         if vary == "pair":
@@ -74,7 +74,7 @@ def sample(index, block, weights, fixed_seat=None, horizon=512, lam=.995, rotate
     policy.load_state_dict(pickle.loads(weights))
     batch, stats = train.collect(policy, None, seed, horizon, carry, lam=lam,
         long_duels=True, league=lane, finish_reward_v1=True,
-        shaper=Shaper("control_v1", None), fixed_seat=fixed_seat, opening=opening, gae_span=gae_span)
+        shaper=Shaper("control_v1", None), fixed_seat=fixed_seat, opening=opening, gae_span=gae_span, action_cap=action_cap)
     states, *rest = batch
     boards, info, edges = zip(*states)
     # Pack contiguous buffers instead of transferring thousands of tensor handles.

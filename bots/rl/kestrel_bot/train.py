@@ -27,12 +27,12 @@ def potential(game,seat):
     return .2*math.tanh(margin/100.)
 
 
-def finish_reward(status,age,before,after,*,tempo=False):
+def finish_reward(status,age,before,after,*,tempo=False,action_cap=8192):
     # Undiscounted potential differences cancel, including the final reset.
     if status!="open":
         bonus=.5*max(0.,1.-age/8192) if tempo and status=="win" else 0.
         return PAYOFF[status]+bonus-before,True
-    if age>=8192:
+    if age>=action_cap:
         return -1.-before,True
     return after-before,False
 
@@ -151,7 +151,7 @@ def position_stats(g,seat):
 
 
 def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=False,league=None,
-            finish_reward_v1=False,shaper=None,mirror_transform=None,fixed_seat=None,opening=None,gae_span=None):
+            finish_reward_v1=False,shaper=None,mirror_transform=None,fixed_seat=None,opening=None,gae_span=None,action_cap=8192):
     if shaper is not None and not finish_reward_v1:
         raise ValueError("Shaping requires the undiscounted finish objective")
     phi=potential if shaper is None else shaper
@@ -224,8 +224,8 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
         age+=1
         respond(g,seat,enemy,snapshot)
         status=outcome(g,seat)
-        reward,done=(finish_reward(status,age,before,0. if g.game_over or age>=8192 else phi(g,seat),
-                                   tempo=getattr(shaper,"mode",None)=="tempo_v1")
+        reward,done=(finish_reward(status,age,before,0. if g.game_over or age>=action_cap else phi(g,seat),
+                                   action_cap=action_cap,tempo=getattr(shaper,"mode",None)=="tempo_v1")
                      if finish_reward_v1 else (PAYOFF.get(status,0.),g.game_over))
         ends.append(done)
         rewards.append(reward)
@@ -243,7 +243,7 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
     # never stale policy samples. Leave the next curriculum start available.
     limit=8192 if long_duels and group=="recovery" else continuation_limit(name,long_duels)
     if finish_reward_v1:
-        limit=8192
+        limit=action_cap
     retained=carry is not None and "game" not in carry and not ends[-1] and not warm and age<limit
     if due and carry is not None:
         carry["due"]=True
