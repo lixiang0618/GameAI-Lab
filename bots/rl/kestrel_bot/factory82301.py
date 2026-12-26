@@ -28,14 +28,14 @@ class FirstOpportunity:
         return state,slot,float(dist.logits[0,slot]),value.item()
 
 
-def main():
+def main(first=82301):
     torch.set_num_threads(1)
     parent = (SOURCE/"step3323904.pt").relative_to(OUT).as_posix()
     models = {}
     for path,pin in {parent:PIN,**audit(OUT)}.items():
         assert hashlib.sha256((OUT/path).read_bytes()).hexdigest()==pin
         models[path] = load(path)[0]
-    root = OUT/"test82301"
+    root = OUT/f"test{first}"
     root.mkdir(exist_ok=False)
 
     def job(seed,seat):
@@ -48,7 +48,7 @@ def main():
             pairs[path] = dict(event=probe.event,runs=runs)
         return f"{seed}-{seat}.json",pairs
 
-    for name,pairs in ordered(job,product(range(82301,82333),(1,2)),82301):
+    for name,pairs in ordered(job,product(range(first,first+32),(1,2)),first):
         with (root/name).open("x") as f:
             json.dump(pairs,f,allow_nan=False)
         print(name,flush=True)
@@ -56,4 +56,5 @@ def main():
 
 
 if __name__=="__main__":
-    main()
+    import sys
+    main(*map(int, sys.argv[1:]))
