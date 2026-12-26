@@ -5,7 +5,7 @@ from .pair_openings import opening
 from .eval_pool import ordered
 
 
-def job(index,offset):
+def job(index,offset,metric=None):
     results = {}
     original = s.train.setup
     for mode in ("valley","pair"):
@@ -30,6 +30,9 @@ def job(index,offset):
         with patch.object(s.train,"setup",setup):
             raw = s.sample(index,80,pickle.dumps(s.policy.state_dict()),
                            fixed_seat=1+index%2,horizon=1024,seed_offset=offset,gae_span=512)
+        if metric is not None:
+            results[mode] = dict(starts=starts,**metric(raw))
+            continue
         before = rng()
         groups = measure(raw)
         assert before==rng() and list(groups)==["valley|K"]

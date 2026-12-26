@@ -11,6 +11,11 @@ def job(index,offset):
     weights = pickle.dumps(s.policy.state_dict())
     raw = s.sample(index,80,weights,horizon=1024,seed_offset=offset,
                    vary="pair",late_k=True,gae_span=512)
+    return f"{offset}-{index}.json",summarize(raw)
+
+
+@torch.no_grad()
+def summarize(raw):
     before = rng()
     arrays,stats = pickle.loads(raw)
     boards,info,edges,sizes,acts,logs,adv,_ = map(torch.from_numpy,arrays)
@@ -33,7 +38,7 @@ def job(index,offset):
             c.update(n=1,selected=chosen,mass=p,score=chosen-p,
                      weighted=(chosen-p)*float(adv[i]))
     assert before==rng()
-    return f"{offset}-{index}.json",dict(groups=groups,adv=float(adv.double().sum()),
+    return dict(groups=groups,adv=float(adv.double().sum()),
         square=float(adv.double().square().sum()),maps=stats["board_steps"])
 
 
