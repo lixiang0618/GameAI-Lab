@@ -9,6 +9,7 @@ def review(first):
     root = ROOT/f"test{first}"
     assert "TEST_COMPLETE" in root.with_suffix(".log").read_text().splitlines()
     assert len(list(root.glob("*.json")))==64
+    opponent = "B" if first==82701 else "K"
     seats, models, events, delta = Counter(),Counter(),Counter(),Counter()
     paths = None
     for seed,seat in product(range(first,first+32),(1,2)):
@@ -17,7 +18,7 @@ def review(first):
         assert set(pairs)==paths and len(paths)==5
         for path,p in pairs.items():
             a,b = p["runs"]
-            assert all((r["seed"],r["seat"],r["opponent"])==(seed,seat,"K") for r in (a,b))
+            assert all((r["seed"],r["seat"],r["opponent"])==(seed,seat,opponent) for r in (a,b))
             changed = bool(p["event"] and p["event"]["changed"])
             if not changed:
                 assert all(v==b[k] for k,v in a.items() if k!="seconds")
