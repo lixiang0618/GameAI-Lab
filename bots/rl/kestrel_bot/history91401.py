@@ -4,8 +4,11 @@ from .eval_pool import ordered
 
 
 @torch.no_grad()
-def job(index, offset):
+def job(index, offset, reverse=False):
     s.init()
+    old, current = s.lane.enemy, s.policy
+    if reverse:
+        s.policy = old
     s.lane.pool = [None]
     s.lane.cursor = 0
     raw = s.sample(index,80,pickle.dumps(s.policy.state_dict()),fixed_seat=1+index%2,
@@ -22,9 +25,9 @@ def job(index, offset):
         if not guard.any():
             continue
         row = dict(step=i,selected=int(guard[acts[i]]))
-        for tag,net in (("old",s.lane.enemy),("current",s.policy)):
+        for tag,net in (("old",old),("current",current)):
             dist,_ = net([(b,info[i],e)])
-            if tag=="current":
+            if net is s.policy:
                 assert torch.isclose(dist.logits[0,acts[i]],logs[i],atol=1e-5)
             p = dist.probs[0]
             row[tag] = [float(p[guard].sum()),float(p[attacks].sum()),int(guard[p.argmax()])]
@@ -33,11 +36,12 @@ def job(index, offset):
     return f"{offset}-{index}.json",rows
 
 
-def main():
-    root = s.train.OUT/"test91401"
+def main(reverse=False):
+    first = 93001 if reverse else 91401
+    root = s.train.OUT/f"test{first}"
     root.mkdir(exist_ok=False)
-    jobs = [(i,88201+100*j) for j in range(32) for i in range(4)]
-    for name,rows in ordered(job,jobs,91401):
+    jobs = [(i,88201+100*j,reverse) for j in range(32) for i in range(4)]
+    for name,rows in ordered(job,jobs,first):
         with (root/name).open("x") as f:
             json.dump(rows,f,allow_nan=False)
         print(name,flush=True)
@@ -45,4 +49,7 @@ def main():
 
 
 if __name__=="__main__":
-    main()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--reverse", action="store_true")
+    main(parser.parse_args().reverse)
