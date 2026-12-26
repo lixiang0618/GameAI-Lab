@@ -2399,3 +2399,9 @@ factory_pooled.py 按批内开局聚类一万次，每对手 640 对。K 563→5
 train.collect 仅对 self 使用 opening，K 保留 valley。speed_trial.sample 在 block 80 后才启用训练地图变化并在轮换中加入 K。不能由 forward 对 K 的评测触发率推断训练覆盖。coverage82901.py 在华师 CPU 冻结父版 3323904，分别从空 carry 启动普通与 pair 两种采样配置，单通道各 20×1024 步。仅反序列化采样完毕的副本，按地图、对手记录敌占生产格、可直接攻击、策略概率质量与实际选择。核验采样动作对数概率以及诊断前后 Python、NumPy、Torch CPU 随机状态。未更新权重。
 
 test82901 PID 548830 已产出两块，均为 valley 对 3241984，未见敌占厂。尚不能判断完整覆盖，长局跨块会减少独立开局数。本次为冻结采样探针，不重现历史训练。下一轮核查 40 块完整性及机会数，若稀少则扩展独立起点，另核对有无诊断时连续采样动作摘要。监控命令 ssh ccnu-l40s "tail -5 /workspace/home/TempoForge/outputs/kestrel/test82901.log"
+
+### D314 · 2026-12-27 冻结采样中可守厂决策少，地图变化未增加实际攻击数
+
+test82901 40 块、日志及 PID 两端 SHA256 0df2a30cc3b0b9f41f55fef12826a7d47247a3874f2c5e15b3a39a9ad0aa4865。coverage82901_review.py 核对各块 1024 步。普通与 pair 各 20480 步，敌占生产格 58/64 步，合法攻击 18/36 步，概率质量和 2.288/2.017，实际各选 2 次。pair 的 36 步中 29 步来自 valley 对 K，仅 7 步来自变化地图。相邻动作会重复观察同一目标，不能把 54 步解释为 54 个独立战局。覆盖稀疏可能影响学习，但不足以说明 PPO 失效。
+
+test83001 华师 PID 552982，四个低优先级 CPU 工作者，不使用共享 GPU。16 个起点各测普通和 pair，逐起点连续两块各 1024 步，有无诊断分别重放，比对动作、全部批张量及随机状态摘要。统计覆盖仅取诊断一侧，按起点报告，检查跨块延续，不能把前两块当完整轮换。监控命令 ssh ccnu-l40s "tail -5 /workspace/home/TempoForge/outputs/kestrel/test83001.log"
