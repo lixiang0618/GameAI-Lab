@@ -28,7 +28,7 @@ def traced(net, seed, seat, board):
     return dict(result, forces=observer.forces, local=observer.snapshots, hq=observer.turns)
 
 
-def main():
+def main(first=81001):
     torch.set_num_threads(1)
     parent = (SOURCE/"step3323904.pt").relative_to(OUT).as_posix()
     pins = {parent: PIN, **audit(OUT)}
@@ -38,15 +38,15 @@ def main():
         models[path], steps = load(path)
         assert steps == (3323904 if path == parent else 3569664)
     assert len(models) == 5
-    root = OUT/"test81001"
+    root = OUT/f"test{first}"
     root.mkdir(exist_ok=False)
 
     def job(seed, board, seat):
         games = {path: traced(net,seed,seat,board) for path,net in models.items()}
         return f"{seed}-{board}-{seat}.json", dict(board=board, opponent="K", games=games)
 
-    jobs = product(range(81001,81033), ("forward",), (1,2))
-    for name, data in ordered(job,jobs,81001):
+    jobs = product(range(first,first+32), ("forward",), (1,2))
+    for name, data in ordered(job,jobs,first):
         with (root/name).open("x") as f:
             json.dump(data,f,allow_nan=False)
         print(name, *(g["result"] for g in data["games"].values()), flush=True)
@@ -54,4 +54,5 @@ def main():
 
 
 if __name__=="__main__":
-    main()
+    import sys
+    main(*map(int, sys.argv[1:]))
