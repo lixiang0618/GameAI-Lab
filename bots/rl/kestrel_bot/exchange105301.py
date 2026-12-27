@@ -4,7 +4,7 @@ from . import KINDS
 
 
 @torch.no_grad()
-def job(seed,seat):
+def job(seed,seat,probe=None):
     s.init()
     name = f"{seed}-{seat}.json"
     saved = json.loads((s.train.OUT/"test105201"/name).read_text())
@@ -31,6 +31,8 @@ def job(seed,seat):
                 taken = hp-(int(u.health) if id(u) in alive else 0)
                 assert 0<=dealt<=target and 0<=taken<=hp
                 records[id(u)][3] = [n,hp,v.type,target,dealt,taken]
+                if probe is not None:
+                    records[id(u)][3].append(probe(state,a))
         for u in g.units:
             if u.type=="W" and id(u) not in records:
                 records[id(u)] = [u,owners.index(u.player),n,None]
