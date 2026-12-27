@@ -14,32 +14,44 @@ def swap_source(p,q,src):
 
 
 class Probe:
+    def __init__(self,destination=False):
+        self.destination = destination
+
     def act(self,g):
         state,edges = encode(g)
         dist,_ = s.policy([state])
         e = state[2]
         mask = e[:,0]==KINDS.index("move")
-        if mask.any() and torch.unique(e[mask,2]).numel()>1:
+        if mask.any() and (self.destination or torch.unique(e[mask,2]).numel()>1):
             ref,_ = s.lane.enemy([state])
             p = dist.probs[0].double()
             before = p[mask].sum()
-            p[mask] = swap_source(p[mask],ref.probs[0,mask].double(),e[mask,2])
+            x,y = p[mask],ref.probs[0,mask].double()
+            if self.destination:
+                y = y*(before/y.sum())
+                x,y = y,x
+            p[mask] = swap_source(x,y,e[mask,2])
             assert torch.isclose(p[mask].sum(),before,atol=1e-10,rtol=1e-8)
             dist = torch.distributions.Categorical(probs=p.float()[None,:])
         play(g,edges[dist.sample().item()])
 
 
-def job(seed,seat):
+def job(seed,seat,destination=False):
     s.init()
     return f"{seed}-{seat}.json",{tag:duel(net,s.lane.enemy,seed,seat)
-        for tag,net in (("base",s.policy),("source",Probe()))}
+        for tag,net in (("base",s.policy),("dest" if destination else "source",Probe(destination)))}
 
 
 if __name__=="__main__":
-    root = s.train.OUT/"test105801"
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--destination",action="store_true")
+    dest = parser.parse_args().destination
+    first = 105901 if dest else 105801
+    root = s.train.OUT/f"test{first}"
     root.mkdir(exist_ok=False)
-    jobs = [(seed,seat) for seed in range(105801,105865) for seat in (1,2)]
-    for name,rows in ordered(job,jobs,105801):
+    jobs = [(seed,seat,dest) for seed in range(first,first+64) for seat in (1,2)]
+    for name,rows in ordered(job,jobs,first):
         with (root/name).open("x") as f:
             json.dump(rows,f,allow_nan=False)
         print(name,flush=True)
