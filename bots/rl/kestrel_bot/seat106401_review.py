@@ -10,7 +10,7 @@ ROOT = Path("outputs/kestrel/ccnu")
 OLD = "step3241984.pt"
 
 
-def verify(rows, balanced):
+def verify(rows, balanced, offset=200000):
     budgets = [Counter() for _ in range(4)]
     carry = [None]*4
     exposure = Counter()
@@ -20,7 +20,7 @@ def verify(rows, balanced):
     for block, row in enumerate(rows):
         n = 512 if block < 80 else 1024
         steps += 4*n
-        assert (row["block"], row["steps"], row["horizon"], row["seed_offset"]) == (block, steps, n, 200000)
+        assert (row["block"], row["steps"], row["horizon"], row["seed_offset"]) == (block, steps, n, offset)
         assert row["device"] == "cuda:0" and math.isfinite(row["loss"])
         assert len(row["lanes"]) == 4
         for i, lane in enumerate(row["lanes"]):
@@ -52,12 +52,13 @@ def verify(rows, balanced):
     return exposure, results
 
 
-def audit(control, hq=False):
+def audit(control, hq=False, replicate=False):
     folder = ROOT/("credit78601" if control else "seat106401")/"span512"
     if hq:
-        folder = ROOT/'hq107701'/'span512'
+        folder = ROOT/('hq108101' if replicate else 'hq107701')/'span512'
     rows = list(map(json.loads, (folder/"metrics.jsonl").read_text().splitlines()))
-    print(verify(rows, not (control or hq)))
+    assert not replicate or hq
+    print(verify(rows, not (control or hq), 0 if replicate else 200000))
     if hq:
         assert not control
         assert all(math.isfinite(r["hq_norm"]) and r["hq_norm"]>0 for r in rows)
@@ -86,4 +87,4 @@ def audit(control, hq=False):
 
 
 if __name__ == "__main__":
-    audit("--control" in sys.argv, "--hq" in sys.argv)
+    audit("--control" in sys.argv, "--hq" in sys.argv, "--replicate" in sys.argv)

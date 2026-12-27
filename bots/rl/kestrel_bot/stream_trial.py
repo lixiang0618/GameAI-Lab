@@ -97,9 +97,9 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
             raise ValueError("Requires credit78601 span512 reference")
         dest = train.OUT/"seat106401"/"span512"
     if hq_context:
-        if balance_anchor or not independent_credit or credit != 512 or action_cap != 8192:
-            raise ValueError("Requires credit78601 span512 control")
-        dest = train.OUT/"hq107701"/"span512"
+        if balance_anchor or credit != 512 or action_cap != 8192:
+            raise ValueError("Requires matching span512 control")
+        dest = train.OUT/("hq107701" if independent_credit else "hq108101")/"span512"
     dest.mkdir(parents=True, exist_ok=False)
     archive = dest/"league"
     archive.mkdir()
@@ -211,7 +211,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                     row["learning_rates"] = [group["lr"] for group in opt.param_groups]
                 if late_entropy:
                     row["entropy_coef"] = entropy_coef
-                if reseed or independent_credit:
+                if reseed or independent_credit or hq_context:
                     row["seed_offset"] = offset
                 if weights_by_action is not None:
                     row["seat_weight"] = seat_log

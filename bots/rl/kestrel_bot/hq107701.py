@@ -46,6 +46,10 @@ def check():
 
 
 if __name__=="__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--replicate', action='store_true')
+    args = parser.parse_args()
     check()
     run(4,extended=True,tether=True,rotate=True,longer=True,late_k=True,
-        credit=512,independent_credit=True,hq_context=True)
+        credit=512,independent_credit=not args.replicate,hq_context=True)
