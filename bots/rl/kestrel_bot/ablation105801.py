@@ -46,8 +46,10 @@ if __name__=="__main__":
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--destination",action="store_true")
-    dest = parser.parse_args().destination
-    first = 105901 if dest else 105801
+    parser.add_argument("--replicate",action="store_true")
+    args = parser.parse_args()
+    dest = args.destination or args.replicate
+    first = 106001 if args.replicate else (105901 if dest else 105801)
     root = s.train.OUT/f"test{first}"
     root.mkdir(exist_ok=False)
     jobs = [(seed,seat,dest) for seed in range(first,first+64) for seat in (1,2)]
