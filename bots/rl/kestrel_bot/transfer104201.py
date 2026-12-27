@@ -4,11 +4,11 @@ from .eval_pool import ordered
 
 
 @torch.no_grad()
-def play(net,seed,seat):
+def play(net,seed,seat,opponent):
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
-    g,enemy = s.train.setup(seed,seat,"B")
+    g,enemy = s.train.setup(seed,seat,opponent)
     s.train.respond(g,seat,enemy)
     age = 0
     marks = {}
@@ -22,21 +22,26 @@ def play(net,seed,seat):
         net.act(g)
         s.train.respond(g,seat,enemy)
         age += 1
-    return dict(seed=seed,seat=seat,opponent="B",age=age,result=s.train.outcome(g,seat),
+    return dict(seed=seed,seat=seat,opponent=opponent,age=age,result=s.train.outcome(g,seat),
                 marks=marks,position=s.train.position_stats(g,seat),
                 reason=g.end_reason if g.game_over else "open")
 
 
-def job(seed,seat):
+def job(seed,seat,opponent):
     s.init()
-    return f"{seed}-{seat}.json",[play(net,seed,seat) for net in (s.lane.enemy,s.policy)]
+    return f"{seed}-{seat}.json",[play(net,seed,seat,opponent) for net in (s.lane.enemy,s.policy)]
 
 
 if __name__=="__main__":
-    root = s.train.OUT/"test104201"
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--first",type=int,default=104201)
+    parser.add_argument("--opponent",choices=["B","MasterBot","AdvancedBot","K"],default="B")
+    args = parser.parse_args()
+    root = s.train.OUT/f"test{args.first}"
     root.mkdir(exist_ok=False)
-    jobs = [(seed,seat) for seed in range(104201,104265) for seat in (1,2)]
-    for name,rows in ordered(job,jobs,104201):
+    jobs = [(seed,seat,args.opponent) for seed in range(args.first,args.first+64) for seat in (1,2)]
+    for name,rows in ordered(job,jobs,args.first):
         with (root/name).open("x") as f:
             json.dump(rows,f,allow_nan=False)
         print(name,flush=True)
