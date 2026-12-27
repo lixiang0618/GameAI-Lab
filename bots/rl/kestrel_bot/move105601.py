@@ -3,7 +3,7 @@ from .drift105501 import s, torch, json, random, np, ordered, KINDS
 
 
 @torch.no_grad()
-def job(seed,seat):
+def job(seed,seat,probe=None):
     s.init()
     name = f"{seed}-{seat}.json"
     saved = np.array(json.loads((s.train.OUT/"test105501"/name).read_text())["stats"])
@@ -31,6 +31,8 @@ def job(seed,seat):
         def group(v):
             return v.new_zeros(len(src)).scatter_add_(0,idx,v)
         u,v = group(x),group(y)
+        if probe is not None:
+            probe(j,i,state[0],src,u,v)
         q = v*(u.sum()/v.sum())
         source = u*(u.log()-q.log())-u+q
         dest = group(x*((x/u[idx]).log()-(y/v[idx]).log()))
