@@ -2585,3 +2585,8 @@ test106101 的 128 文件、日志及 PID 已核验 SHA256 dc3b45a6b6efab8b8ba17
 按种子重抽一万次，胜减负场数探索性 95% 区间 valley [−49,−8]、forward [−46,−2]，跨图差 +5 的区间 [−26,35]。前移工厂显著缩短本批对局，却没有消除劣势。两张图共享地形，不能推广到任意地图。
 华师 GPU 仍满载，仅四个低优先级 CPU 进程启动 test106201（PID 677062）。冻结中间断点 3282944，对相同 3241984、布局、种子和席位复核，区分前后两个 40960 步区间。运行 python bots/rl/kestrel_bot/maps106101_review.py 106201 valley forward，再与 test106101 逐种子比较。此为历史诊断，不用这些种子调参或晋级。未训练。
 监控命令 ssh ccnu-l40s "tail -5 /workspace/home/TempoForge/outputs/kestrel/test106201.log"
+
+### D347 · 2026-12-27 中间断点是否已落后
+test106201 已回收 128 个换手记录及日志、PID，压缩包 SHA256 d9fb3b355d23b1126b5539eb069b137181a1ea5be92d16418db82c8c091faa84。maps106101_review.py 106201 valley forward 复核，3282944 对 3241984 在 valley 45 胜 78 负 5 未决，先手仅 15 胜，后手 30 胜。forward 55 胜 73 负，净胜区间跨零。已决均为歼灭。谷地劣势在中间断点已出现，不能只归因于末段更新。
+按 test106101 同种子换手配对，胜负未决计 1/-1/0，64 个种子整组 bootstrap 一万次（347），3323904 减中间版净胜差分别 +4 [-26,36]、-6 [-36,24]。方向相反且区间均跨零，不据此回退。共同对手无法确定直接胜负。共享卡繁忙，已启动 maps106101 --direct，华师 PID 678919，四个 nice 10 CPU 工作者，106301–106364 换手，3323904 直接对 3282944。待验证，暂不晋级。
+监控用 ssh ccnu-l40s "tail -5 /workspace/home/TempoForge/outputs/kestrel/test106301.log"
