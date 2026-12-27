@@ -12,6 +12,8 @@ def play(candidate, reference, seed, seat):
     moves = [0,0]
     marks = {}
     while not g.game_over and max(moves)<8192:
+        if max(moves) in (256,512,1024,2048) and str(max(moves)) not in marks:
+            marks[str(max(moves))] = dict(moves=moves.copy(),**s.train.position_stats(g,seat))
         for key, due in (("4096",max(moves)>=4096),("round200",g.turn_number>=200)):
             if due and key not in marks:
                 marks[key] = dict(moves=moves.copy(),**s.train.position_stats(g,seat))
@@ -23,8 +25,10 @@ def play(candidate, reference, seed, seat):
                 reason=g.end_reason if g.game_over else "open")
 
 
-def job(seed,seat):
+def job(seed,seat,old_only=False):
     s.init()
+    if old_only:
+        return f"{seed}-{seat}.json",dict(old=play(s.policy,s.lane.enemy,seed,seat))
     champion,step = s.load(s.ROOT+"step1815552.pt")
     assert step==1815552
     rows = {tag:play(s.policy,net,seed,seat)
@@ -33,10 +37,15 @@ def job(seed,seat):
 
 
 if __name__=="__main__":
-    root = s.train.OUT/"test104601"
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--old-only",action="store_true")
+    old_only = parser.parse_args().old_only
+    first = 104701 if old_only else 104601
+    root = s.train.OUT/f"test{first}"
     root.mkdir(exist_ok=False)
-    jobs = [(seed,seat) for seed in range(104601,104665) for seat in (1,2)]
-    for name,rows in ordered(job,jobs,104601):
+    jobs = [(seed,seat,old_only) for seed in range(first,first+64) for seat in (1,2)]
+    for name,rows in ordered(job,jobs,first):
         with (root/name).open("x") as f:
             json.dump(rows,f,allow_nan=False)
         print(name,flush=True)
