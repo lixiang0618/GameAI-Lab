@@ -25,3 +25,5 @@ if __name__ == "__main__":
             rows.append(contrast(pair,same,mark))
         x = np.array(rows)
         print(mark, "self-new self-old cross residual", x.mean(0), np.quantile(draws@x/128,[.025,.975],axis=0))
+        for batch, block in zip((104701,106101),np.split(x,2)):
+            print(batch, mark, "mean", block.mean(0), "residual median", np.median(block[:,3]))
