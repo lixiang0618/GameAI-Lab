@@ -18,7 +18,7 @@ from .threat_trial import PIN
 START = 3323904
 
 
-def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False, longer=False, late_lambda=False, reseed=False, vary=False, late_seats=False, late_entropy=False, late_lr=False, late_clip=False, late_adv=False, shift=False, rare_shift=False, late_anchor=False, seat_weight=False, late_k=False, pair=False, credit=None, independent_credit=False, action_cap=8192, balance_anchor=False):
+def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False, longer=False, late_lambda=False, reseed=False, vary=False, late_seats=False, late_entropy=False, late_lr=False, late_clip=False, late_adv=False, shift=False, rare_shift=False, late_anchor=False, seat_weight=False, late_k=False, pair=False, credit=None, independent_credit=False, action_cap=8192, balance_anchor=False, hq_context=False):
     if action_cap != 8192 and (action_cap != 12288 or credit != 512):
         raise ValueError('Invalid cap trial')
     if independent_credit and not credit:
@@ -96,6 +96,10 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
         if not (independent_credit and credit == 512 and action_cap == 8192):
             raise ValueError("Requires credit78601 span512 reference")
         dest = train.OUT/"seat106401"/"span512"
+    if hq_context:
+        if balance_anchor or not independent_credit or credit != 512 or action_cap != 8192:
+            raise ValueError("Requires credit78601 span512 control")
+        dest = train.OUT/"hq107701"/"span512"
     dest.mkdir(parents=True, exist_ok=False)
     archive = dest/"league"
     archive.mkdir()
@@ -104,6 +108,9 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
     opt = torch.optim.Adam(net.parameters(), lr=1e-5)
     ck = torch.load(seed, map_location="cpu", weights_only=True)
     opt.load_state_dict(ck["optimizer"])
+    if hq_context:
+        net.enable_hq()
+        opt.param_groups[0]["params"].append(net.hq.weight)
     hashes = {}
     steps = START
     ages = [0]*4
@@ -182,6 +189,13 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                 row = dict(steps=steps, horizon=horizon, width=width, first=first, block=block, loss=loss,
                            device=str(next(net.parameters()).device), digest=digest, lanes=stats,
                            sample_s=mid-start, update_s=end-mid, save_s=perf_counter()-end)
+                if hq_context:
+                    from . import TERRAIN
+                    boards = torch.stack([state[0] for state in batch[0]])
+                    mask = (boards[:,TERRAIN.index("h")]>0) & (boards[:,9]>0)
+                    assert (mask.sum((1,2))==1).all()
+                    row["hq_occupied"] = int((mask & (boards[:,20]<0)).sum())
+                    row["hq_norm"] = float(net.hq.weight.detach().norm())
                 if span:
                     row["gae_span"] = span
                     row["trajectory"] = hashlib.sha256(b"".join(

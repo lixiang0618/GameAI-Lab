@@ -74,7 +74,10 @@ def sample(index, block, weights, fixed_seat=None, horizon=512, lam=.995, rotate
     random.seed(seed)
     train.np.random.seed(seed)
     torch.manual_seed(seed)
-    policy.load_state_dict(pickle.loads(weights))
+    params = pickle.loads(weights)
+    if "hq.weight" in params and not hasattr(policy,"hq"):
+        policy.enable_hq()
+    policy.load_state_dict(params)
     batch, stats = train.collect(policy, None, seed, horizon, carry, lam=lam,
         long_duels=True, league=lane, finish_reward_v1=True,
         shaper=Shaper("control_v1", None), fixed_seat=fixed_seat, opening=opening, gae_span=gae_span, action_cap=action_cap)

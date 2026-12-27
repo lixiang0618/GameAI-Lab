@@ -64,11 +64,23 @@ class KestrelBot(nn.Module):
         self.actor = nn.Sequential(nn.Linear(114,48),nn.Tanh(),nn.Linear(48,1))
         self.critic = nn.Linear(48,1)
 
+    def enable_hq(self):
+        if hasattr(self, "hq"):
+            raise ValueError("HQ projection already enabled")
+        with torch.random.fork_rng(devices=[]):
+            self.hq = nn.Linear(24,48,bias=False,device="cpu").to(self.kind.weight)
+        nn.init.zeros_(self.hq.weight)
+
     def forward(self,states):
         maps,info,edges = zip(*states)
         device = self.kind.weight.device
-        x = self.cnn(torch.stack(maps).to(device)).flatten(2).transpose(1,2)
+        boards = torch.stack(maps).to(device)
+        x = self.cnn(boards).flatten(2).transpose(1,2)
         ctx = self.context(torch.cat([x.mean(1),x.amax(1),torch.stack(info).to(device)],1))
+        if hasattr(self,"hq"):
+            mask = boards[:,TERRAIN.index("h")] * (boards[:,9]>0)
+            local = (x * mask.reshape(len(x),225,1)).sum(1)
+            ctx = ctx + self.hq(local)
         x = torch.cat([x,x.new_zeros(len(x),1,24)],1)
         padded = pad_sequence(edges,batch_first=True,padding_value=-1).to(device)
         mask = padded[:,:,0]<0

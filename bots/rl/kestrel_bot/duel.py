@@ -15,6 +15,8 @@ def load(path):
     if ck["rev"]!=REV:
         raise ValueError("Engine mismatch")
     net=KestrelBot(count_power=ck.get("count_power",0.))
+    if "hq.weight" in ck["model"]:
+        net.enable_hq()
     net.load_state_dict(ck["model"])
     return net.eval(),ck["steps"]
 
