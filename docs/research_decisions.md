@@ -2198,3 +2198,9 @@ test104301 已归档 128 文件、日志及 PID，SHA256 e8f3ef47342f4eb913f0ffb
 两批合计胜 222→229/256。直接按 age 和 reason 交叉检查，新版 27 负中 26 次丢总部，其中 25 次在 1024 步内，另有一次早期被歼灭。旧版 34 负均丢总部，32 次在 1024 步内。两批失守都减少四局，但合计仅新胜 30 局、仅旧胜 23 局，差距有限。保留早败诊断，不能推断整体战力稳定提高。
 华师 GPU 满载，仅用四个低优先级 CPU 进程启动固定 MasterBot 对照 test104401（PID 618494），同入口另 64 个种子换手，核查早期失守是否跨对手出现、延长窗口是否改变胜场。未训练或晋级。复核命令 python bots/rl/kestrel_bot/transfer104201_review.py 104401 MasterBot。
 监控命令 ssh ccnu-l40s "tail -5 /workspace/home/TempoForge/outputs/kestrel/test104401.log"
+
+### D328 · 2026-12-27 Master 无法区分两版终局胜率
+test104401 已归档 128 文件、日志、PID，SHA256 3cc7ddfeb1eb46a7f24b74c6d3346bdd27854ee426322d4a9f861c7d632ad94e。transfer104201_review.py 104401 MasterBot 核验 valley 64 种子换手。3241984 和 3323904 各 128 场全胜，均为歼灭，无总部失守。两版 1024 步时均全部兵力及 HP 双领先。4096 时旧版 95 胜 33 未决，新版 115 胜 13 未决，46 场未决全胜。旧版一局观测到 200 轮仍双领先并最终获胜。轮数中位 104.5→90。
+逐对计算己方决策数新减旧，先手仅 31/64 更快，中位 +19，后手 48/64 更快，中位 −959。4096 未决先手 5→7，后手 28→6。总体提速主要来自后手，不能将窗口内多出的 20 胜解读为终局战力提升。对 B 的早败在此没有复现，单图全胜仍不能保证其他地图或自博弈表现。
+华师 GPU 满载，仅四个低优先级 CPU 进程启动 test104501（PID 621829），另 64 种子换手对 AdvancedBot，核查是否也出现胜率饱和与后手提速。复核命令 python bots/rl/kestrel_bot/transfer104201_review.py 104501 AdvancedBot。未训练或晋级。
+监控命令 ssh ccnu-l40s "tail -5 /workspace/home/TempoForge/outputs/kestrel/test104501.log"
