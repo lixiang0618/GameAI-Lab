@@ -18,7 +18,7 @@ from .threat_trial import PIN
 START = 3323904
 
 
-def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False, longer=False, late_lambda=False, reseed=False, vary=False, late_seats=False, late_entropy=False, late_lr=False, late_clip=False, late_adv=False, shift=False, rare_shift=False, late_anchor=False, seat_weight=False, late_k=False, pair=False, credit=None, independent_credit=False, action_cap=8192):
+def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False, extended=False, tether=False, rotate=False, longer=False, late_lambda=False, reseed=False, vary=False, late_seats=False, late_entropy=False, late_lr=False, late_clip=False, late_adv=False, shift=False, rare_shift=False, late_anchor=False, seat_weight=False, late_k=False, pair=False, credit=None, independent_credit=False, action_cap=8192, balance_anchor=False):
     if action_cap != 8192 and (action_cap != 12288 or credit != 512):
         raise ValueError('Invalid cap trial')
     if independent_credit and not credit:
@@ -92,6 +92,10 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
         dest = train.OUT/("credit78601" if independent_credit else "credit78301")/f"span{credit}"
     if action_cap == 12288:
         dest = train.OUT/'cap79101'/('78601' if independent_credit else '78301')
+    if balance_anchor:
+        if not (independent_credit and credit == 512 and action_cap == 8192):
+            raise ValueError("Requires credit78601 span512 reference")
+        dest = train.OUT/"seat106401"/"span512"
     dest.mkdir(parents=True, exist_ok=False)
     archive = dest/"league"
     archive.mkdir()
@@ -124,7 +128,7 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                 train.check()
                 start = perf_counter()
                 weights = pickle.dumps({k:v.cpu() for k,v in net.state_dict().items()})
-                jobs = [workers[i].submit(sample, i, block, weights, 1+i%2 if balanced or (late_seats and block >= 80) else None, horizon, lam, rotate, offset, "pair" if pair else vary, late_k, span, action_cap) for i in range(first,first+width)]
+                jobs = [workers[i].submit(sample, i, block, weights, 1+i%2 if balanced or (late_seats and block >= 80) else None, horizon, lam, rotate, offset, "pair" if pair else vary, late_k, span, action_cap, balance_anchor) for i in range(first,first+width)]
                 payloads = [f.result() for f in jobs]
                 batch, digest = unpack(payloads)
                 stats = [pickle.loads(p)[1] for p in payloads]

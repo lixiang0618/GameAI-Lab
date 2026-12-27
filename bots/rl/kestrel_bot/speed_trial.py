@@ -50,7 +50,7 @@ def init(opponent="step3241984.pt"):
     carry = {}
 
 
-def sample(index, block, weights, fixed_seat=None, horizon=512, lam=.995, rotate=False, seed_offset=0, vary=False, late_k=False, gae_span=None, action_cap=8192):
+def sample(index, block, weights, fixed_seat=None, horizon=512, lam=.995, rotate=False, seed_offset=0, vary=False, late_k=False, gae_span=None, action_cap=8192, balance_anchor=False):
     opening = None
     if vary and block >= 80:
         if vary == "pair":
@@ -63,6 +63,9 @@ def sample(index, block, weights, fixed_seat=None, horizon=512, lam=.995, rotate
             from .training_openings import opening
     if block == 0:
         carry.clear()
+        if balance_anchor:
+            from .seat106401 import SeatBudget
+            lane.seat_budget = SeatBudget(index)
     if rotate and block == 20:
         lane.activate(index)
     if late_k and block == 80:

@@ -197,6 +197,9 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
                 name=rng.choice(pool)
             else:
                 name,snapshot,group=league.choose(rng)
+            budget = getattr(league, "seat_budget", None)
+            if budget is not None:
+                seat = budget.choose(getattr(snapshot, "version", name), seat)
             seed=rng.randrange(100000,900000)
             warm=due
             due=False
@@ -232,6 +235,8 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
         if done:
             completed.append(dict(reason=g.end_reason if g.game_over else "training_budget",
                 segment=action_stats(data[segment:]),position=position_stats(g,seat),group=group,version=getattr(snapshot,"version",name),board=board,opponent=name,seat=seat,age=age,finish=warm,result=status))
+            if getattr(league, "seat_budget", None) is not None:
+                league.seat_budget.finish(completed[-1])
             results[status]+=1
             split[("finish:" if warm else "full:")+status]+=1
     with torch.no_grad():
