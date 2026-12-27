@@ -52,10 +52,18 @@ def verify(rows, balanced):
     return exposure, results
 
 
-def audit(control):
+def audit(control, hq=False):
     folder = ROOT/("credit78601" if control else "seat106401")/"span512"
+    if hq:
+        folder = ROOT/'hq107701'/'span512'
     rows = list(map(json.loads, (folder/"metrics.jsonl").read_text().splitlines()))
-    print(verify(rows, not control))
+    print(verify(rows, not (control or hq)))
+    if hq:
+        assert not control
+        assert all(math.isfinite(r["hq_norm"]) and r["hq_norm"]>0 for r in rows)
+        print("occupied",sum(r["hq_occupied"] for r in rows), "blocks",
+              sum(r["hq_occupied"]>0 for r in rows), "norm", rows[-1]["hq_norm"])
+        print(Counter((g["reason"],g["result"]) for r in rows for lane in r["lanes"] for g in lane["completed"]))
     if control:
         try:
             verify(rows, True)
@@ -78,4 +86,4 @@ def audit(control):
 
 
 if __name__ == "__main__":
-    audit("--control" in sys.argv)
+    audit("--control" in sys.argv, "--hq" in sys.argv)

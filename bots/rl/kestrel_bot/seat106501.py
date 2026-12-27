@@ -30,9 +30,12 @@ def script(net, name, seed, seat):
                 reason=g.end_reason if g.game_over else "open")
 
 
-def main(candidate_pin=None, repeat=False):
+def main(candidate_pin=None, repeat=False, hq=False):
     torch.set_num_threads(1)
     path = "seat106401/span512/step3569664.pt" if candidate_pin else CONTROL
+    if hq:
+        assert candidate_pin
+        path = 'hq107701/span512/step3569664.pt'
     pin = sha256((s.train.OUT/path).read_bytes()).hexdigest()
     assert pin == (candidate_pin or PIN)
     net, step = s.load(path)
@@ -43,6 +46,9 @@ def main(candidate_pin=None, repeat=False):
     start = 106801 if repeat else 106501
     if repeat:
         first += 300
+    if hq:
+        assert hasattr(net,'hq')
+        first = 107901 if repeat else 107801
     root = s.train.OUT/f"test{first}"
     root.mkdir(exist_ok=False)
 
@@ -62,4 +68,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--candidate-pin")
     parser.add_argument('--repeat', action='store_true')
+    parser.add_argument('--hq', action='store_true')
     main(**vars(parser.parse_args()))

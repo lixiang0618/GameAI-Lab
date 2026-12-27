@@ -15,6 +15,9 @@ def review(candidate=False, repeat=False):
     folder = ROOT / ("test106601" if candidate else "test106501")
     if repeat:
         folder = ROOT/('test106901' if candidate else 'test106801')
+    if candidate and '--hq' in sys.argv:
+        tag = 'hq107701'
+        folder = ROOT/('test107901' if repeat else 'test107801')
     start = 106801 if repeat else 106501
     pin = sha256((ROOT/tag/"span512/step3569664.pt").read_bytes()).hexdigest()
     assert len(list(folder.glob("*.json"))) == 192
