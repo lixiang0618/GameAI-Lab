@@ -42,7 +42,8 @@ def review(candidate=False, repeat=False):
 
 
 def compare(base, trial):
-    draws = np.random.default_rng(351).multinomial(32, [1/32]*32, 10000)
+    n = len(base['old'])
+    draws = np.random.default_rng(351).multinomial(n, [1/n]*n, 10000)
     for name, values in base.items():
         diff = trial[name] - values
         print(name, "net by seat", diff.sum(0), "total", diff.sum(),
@@ -54,5 +55,18 @@ if __name__ == "__main__":
     base = review(repeat=repeat)
     if "--paired" in sys.argv:
         compare(base, review(True, repeat))
+        if repeat and "--combined" in sys.argv:
+            def pooled(candidate):
+                a, b = review(candidate), review(candidate, True)
+                return {k: np.concatenate((a[k], b[k])) for k in a}
+            control, candidate = pooled(False), pooled(True)
+            print("Pooled exploratory comparison")
+            for key in control:
+                a, b = control[key], candidate[key]
+                print(key, "wins", (a==1).sum(), (b==1).sum(),
+                      "losses", (a==-1).sum(), (b==-1).sum(),
+                      "new losses", ((a!=-1)&(b==-1)).sum(),
+                      "avoided losses", ((a==-1)&(b!=-1)).sum())
+            compare(control, candidate)
     elif "--self-test" in sys.argv:
         compare(base, base)
