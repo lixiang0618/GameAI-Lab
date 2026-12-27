@@ -30,7 +30,7 @@ def script(net, name, seed, seat):
                 reason=g.end_reason if g.game_over else "open")
 
 
-def main(candidate_pin=None):
+def main(candidate_pin=None, repeat=False):
     torch.set_num_threads(1)
     path = "seat106401/span512/step3569664.pt" if candidate_pin else CONTROL
     pin = sha256((s.train.OUT/path).read_bytes()).hexdigest()
@@ -40,6 +40,9 @@ def main(candidate_pin=None):
     old, step = s.load(s.ROOT+"step3241984.pt")
     assert step == 3241984
     first = 106601 if candidate_pin else 106501
+    start = 106801 if repeat else 106501
+    if repeat:
+        first += 300
     root = s.train.OUT/f"test{first}"
     root.mkdir(exist_ok=False)
 
@@ -47,7 +50,7 @@ def main(candidate_pin=None):
         game = play(net, old, seed, seat) if name == "old" else script(net, name, seed, seat)
         return f"{seed}-{name}-{seat}.json", dict(game=game, opponent=name, pin=pin)
 
-    jobs = product(("K", "B", "old"), range(106501, 106533), (1, 2))
+    jobs = product(("K", "B", "old"), range(start, start+32), (1, 2))
     for name, row in ordered(job, jobs, first):
         with (root/name).open("x") as file:
             json.dump(row, file, allow_nan=False)
@@ -58,4 +61,5 @@ def main(candidate_pin=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--candidate-pin")
+    parser.add_argument('--repeat', action='store_true')
     main(**vars(parser.parse_args()))

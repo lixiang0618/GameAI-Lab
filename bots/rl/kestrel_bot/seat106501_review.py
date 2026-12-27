@@ -10,16 +10,19 @@ ROOT = Path("outputs/kestrel/ccnu")
 SCORE = {"win": 1, "loss": -1, "open": 0, "draw": 0}
 
 
-def review(candidate=False):
+def review(candidate=False, repeat=False):
     tag = "seat106401" if candidate else "credit78601"
     folder = ROOT / ("test106601" if candidate else "test106501")
+    if repeat:
+        folder = ROOT/('test106901' if candidate else 'test106801')
+    start = 106801 if repeat else 106501
     pin = sha256((ROOT/tag/"span512/step3569664.pt").read_bytes()).hexdigest()
     assert len(list(folder.glob("*.json"))) == 192
     assert "TEST_COMPLETE" in folder.with_suffix(".log").read_text().splitlines()
     scores = {}
     for name in ("K", "B", "old"):
         games = []
-        for seed in range(106501, 106533):
+        for seed in range(start, start+32):
             for seat in (1, 2):
                 data = json.loads((folder/f"{seed}-{name}-{seat}.json").read_text())
                 g = data["game"]
@@ -47,8 +50,9 @@ def compare(base, trial):
 
 
 if __name__ == "__main__":
-    base = review()
+    repeat = '--repeat' in sys.argv
+    base = review(repeat=repeat)
     if "--paired" in sys.argv:
-        compare(base, review(True))
+        compare(base, review(True, repeat))
     elif "--self-test" in sys.argv:
         compare(base, base)
