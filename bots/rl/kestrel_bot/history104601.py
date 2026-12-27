@@ -4,11 +4,11 @@ from .eval_pool import ordered
 
 
 @torch.no_grad()
-def play(candidate, reference, seed, seat):
+def play(candidate, reference, seed, seat, board=None):
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
-    g,_ = s.train.setup(seed,seat,"self")
+    g,_ = s.train.setup(seed,seat,"self",s.train.VALLEY if board is None else board)
     moves = [0,0]
     marks = {}
     while not g.game_over and max(moves)<8192:
