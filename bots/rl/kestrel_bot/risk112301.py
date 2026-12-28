@@ -9,7 +9,7 @@ from . import encode, play
 from .pairs111801 import s, reseed, ordered
 
 
-def job(seed, observer=None):
+def job(seed, observer=None, on_win=None):
     reseed(seed)
     g, enemy = s.train.setup(seed, 1, "K")
     bots = {1: s.train.strategy(g, 1, random.Random(seed+2), "K"), 2: enemy}
@@ -45,6 +45,8 @@ def job(seed, observer=None):
                     assert c.end_reason == "elimination"
                     outcome = "win" if c.winner == p else "loss"
                     assert (foes == 1 and killed) if outcome == "win" else (own == 1 and lost)
+                if outcome == 'win' and on_win is not None:
+                    on_win(g, edge)
                 src, dst = edges[i, 2:].tolist()
                 def local(cell):
                     v = b.flatten(1)[:, cell]
