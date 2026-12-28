@@ -19,12 +19,23 @@ for name in ("B","old"):
                 for k in pins:
                     g=row["games"][k]
                     assert (g["seed"],g["seat"])==(seed,seat)
+                    n=max(g["moves"]) if name=="old" else g["steps"]
+                    assert n<=8192 and (g["result"]!="open" or n==8192)
+                    assert n<=4096 or "4096" in g["marks"]
                     games[k].append(g)
     values=[]
     for k,rows in games.items():
         print(name,k,Counter((g["result"],g["reason"]) for g in rows))
         print("open at 4096, 200 rounds",*[sum(mark in g["marks"] for g in rows) for mark in ("4096","round200")])
         values.append(np.array([SCORE[g["result"]] for g in rows]).reshape(64,2))
+    for mark in ("4096","round200"):
+        flags=[]
+        for k,rows in games.items():
+            flags.append(np.array([int(mark in g["marks"]) for g in rows]).reshape(64,2))
+            print(name,k,mark,Counter((g["result"],m["hp"][0]>m["hp"][1])
+                                      for g in rows if (m:=g["marks"].get(mark))))
+        delta=(flags[1]-flags[0]).sum(1)
+        print(mark,"open difference",delta.sum(),np.quantile(draws@delta,[.025,.975]))
     replication=values[1]-values[0]
     for label,diff in (("original",initial),("replication",replication),("difference",replication-initial)):
         print(label,diff.sum(0),diff.sum(),np.quantile(draws@diff.sum(1),[.025,.975]))
