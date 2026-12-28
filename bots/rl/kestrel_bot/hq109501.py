@@ -6,7 +6,8 @@ import sys
 
 TRACE = "--trace" in sys.argv
 BUILDINGS = "--buildings" in sys.argv
-AUDIT = "--audit" in sys.argv or BUILDINGS
+BOUNDARY = "--boundary" in sys.argv
+AUDIT = "--audit" in sys.argv or BUILDINGS or BOUNDARY
 PANEL = "--panel" in sys.argv or AUDIT
 
 def building_scores(g):
@@ -45,6 +46,28 @@ def audit(g):
         assert clone.game_over and clone.winner == player and clone.end_reason == "hq_capture"
         for seat, target in ((player, 2.), (3-player, -2.)):
             assert s.train.finish_reward(s.train.outcome(clone, seat), 1, 0., 0.) == (target, True)
+        if BOUNDARY:
+            moves = (indices[:, 0] == KINDS.index("move")) & (indices[:, 2] == pos)
+            scores = {}
+            for offset in (0, 1, 2):
+                variant = deepcopy(g)
+                target_tile = variant.grid.get_tile(x, y)
+                assert 0 < u.health + offset <= target_tile.max_health
+                target_tile.health = u.health + offset
+                obs, choices = encode(variant)
+                assert choices == options and torch.equal(obs[2], indices)
+                expected = board.clone()
+                expected.flatten(1)[10, pos] = target_tile.health / target_tile.max_health
+                assert torch.equal(expected, obs[0]) and torch.equal(state[1], obs[1])
+                play(variant, choices[i])
+                assert variant.game_over == (offset == 0)
+                scores[offset] = {}
+                for k, model in panel.items():
+                    dist, value = model([obs])
+                    logits = dist.logits[0]
+                    scores[offset][k] = [logits[i].item(), value.item(),
+                        (logits[i]-logits[moves].max()).item() if moves.any() else None]
+            return scores
         return dict(player=player, features=indices[i].tolist(), choices=len(options),
                     probs={k: m([state])[0].probs[0,i].item() for k,m in panel.items()})
     return None
@@ -156,7 +179,7 @@ if __name__ == "__main__":
             for step in (15360,25600,31744,236544,543744,927744):
                 panel[str(step)], actual = s.load(f"early109801/step{step}.pt")
                 assert step == actual
-            root = s.train.OUT / ("test109901" if BUILDINGS else "test109801")
+            root = s.train.OUT / ("test110501" if BOUNDARY else "test109901" if BUILDINGS else "test109801")
     else:
         root = s.train.OUT / ("test109601" if TRACE else "test109501")
     root.mkdir(exist_ok=False)
