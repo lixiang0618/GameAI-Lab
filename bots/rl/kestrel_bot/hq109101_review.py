@@ -1,15 +1,21 @@
 """Check the complete prospective denominator before estimating simultaneous bounds."""
 import json
+import sys
 from math import log, sqrt, isfinite
 from itertools import product
 from replay108501_review import ROOT
 
 
-def review():
+def review(control=False):
     root = ROOT / "test109101"
     keys = ("hq107701", "hq108101")
+    first = 109101
+    if control:
+        root = ROOT / "test109301"
+        keys = ("credit78601", "credit78301")
+        first = 109301
     rows = {}
-    for seed, seat, key in product(range(109101, 109229), (1, 2), keys):
+    for seed, seat, key in product(range(first, first + 128), (1, 2), keys):
         row = json.loads((root / f"{seed}-{seat}-{key}.json").read_text())
         rows[seed, seat, key] = row
         if row["eligible"]:
@@ -34,4 +40,4 @@ def review():
 
 
 if __name__ == "__main__":
-    review()
+    review("--control" in sys.argv)

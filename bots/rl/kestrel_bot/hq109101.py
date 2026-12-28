@@ -1,4 +1,5 @@
 """Prospective frozen K risk screen. Eligibility never depends on the outcome."""
+import sys
 from copy import deepcopy
 from itertools import product
 from . import encode
@@ -6,6 +7,9 @@ from .hq108901 import reseed, lost, s, torch, ordered, json
 
 KEYS = ("hq107701", "hq108101")
 FIRST = 109101
+if "--control" in sys.argv:
+    KEYS = ("credit78601", "credit78301")
+    FIRST = 109301
 
 
 @torch.no_grad()
@@ -41,7 +45,7 @@ def job(index, seed, seat, key):
             for j in range(128):
                 x, bot = deepcopy(base)
                 assert bot.game_state is x
-                r = 109101000 + 1000 * index + 3 * j
+                r = FIRST * 1000 + 1000 * index + 3 * j
                 reseed(r)
                 x.rng.seed(r + 1)
                 bot._rng.seed(r + 2)
@@ -58,7 +62,7 @@ def job(index, seed, seat, key):
 if __name__ == "__main__":
     torch.set_num_threads(1)
     models = {k: s.load(k + "/span512/step3569664.pt")[0] for k in KEYS}
-    root = s.train.OUT / "test109101"
+    root = s.train.OUT / f"test{FIRST}"
     root.mkdir(exist_ok=False)
     jobs = [(i, *args) for i, args in enumerate(product(range(FIRST, FIRST+128), (1, 2), KEYS))]
     for name, row in ordered(job, jobs, FIRST):
