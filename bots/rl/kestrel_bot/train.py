@@ -270,7 +270,7 @@ def collect(net,frozen,update,n,carry=None,lam=0.98,long_duels=False,mix_maps=Fa
         position=position_stats(g,seat),seat=seat,group=group,version=getattr(snapshot,"version",name),board_steps=dict(boards),continuation_limit=limit,practice_pending=due,completed=completed,gae_lambda=lam,outcomes=dict(results),split=dict(split),opponents=dict(encounters),cut=int(not ends[-1]),continued=continued,retained=retained,age=age)
 
 
-def optimize(net,opt,batch,*,anchor=None,kl_log=None,entropy_coef=.01,clip_eps=.2,clip_log=None,adv_cap=None,adv_stats=None,anchor_coef=.1,actor_weights=None):
+def optimize(net,opt,batch,*,anchor=None,kl_log=None,entropy_coef=.01,clip_eps=.2,clip_log=None,adv_cap=None,adv_stats=None,anchor_coef=.1,actor_weights=None,aux_backward=None):
     states,acts,old,adv,returns=batch
     device=next(net.parameters()).device
     acts,old,adv,returns=(x.to(device) for x in (acts,old,adv,returns))
@@ -305,6 +305,8 @@ def optimize(net,opt,batch,*,anchor=None,kl_log=None,entropy_coef=.01,clip_eps=.
                 kl_log.append(penalty.detach())
             opt.zero_grad()
             loss.backward()
+            if aux_backward is not None:
+                aux_backward(net)
             torch.nn.utils.clip_grad_norm_(net.parameters(),.5,error_if_nonfinite=True)
             opt.step()
     return loss.item()
