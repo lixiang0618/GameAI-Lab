@@ -9,7 +9,7 @@ from . import encode, play
 from .pairs111801 import s, reseed, ordered
 
 
-def job(seed):
+def job(seed, observer=None):
     reseed(seed)
     g, enemy = s.train.setup(seed, 1, "K")
     bots = {1: s.train.strategy(g, 1, random.Random(seed+2), "K"), 2: enemy}
@@ -31,6 +31,8 @@ def job(seed):
                 if key in seen:
                     continue
                 seen.add(key)
+                if observer is not None and own == 1:
+                    observer(g, edge)
                 py, rng = random.getstate(), np.random.get_state()
                 c = deepcopy(g)
                 play(c, edge)
