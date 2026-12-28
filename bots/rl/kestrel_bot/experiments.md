@@ -2726,3 +2726,7 @@ stream_trial.py 仅按四路合计记录 hq_occupied。以候选对局互不相�
 ### D377 · 2026-12-28 分局记录总部占用
 speed_trial.unpack 按 payload 顺序拼接，stream_trial 按提交顺序取结果。train 在块末恰好终局时 segment=None。新增 hq_segments.annotate，按各路 completed 和尾段切分决策前占用标记，记录 hq_frames 和片段首次命中的局内动作序号 hq_first_in_segment（从 1 开始）。跨块按 retained/continued 连接，首次取最小非空值。用 credit 参数覆盖全程，不能只看最后 20 块才启用的 span。仅写统计，不参与优化。
 两项合成单测通过，覆盖跨块、同块换局、跨路、整块终局和缺帧。两份历史 metrics 各 100 块用全真合成标记复核，各还原 245760 帧。这只验证切片，无法追回历史真实命中。尚未在新训练运行。下一步用冻结权重在华师做小规模采样，对照直接棋盘记录与分段计数，再决定是否扩大诊断。
+
+### D378 · 2026-12-28 尝试精确复原历史采样
+D377 的历史日志本身不足，但保留了每次更新的权重和原始批次摘要。replay108401.py 在华师禁用 CUDA，用四个低优先级 CPU 进程逐块装入当时的冻结权重，不更新参数。逐块要求原 digest 完全相同、引擎敌军坐标与棋盘编码逐帧一致、总数匹配，才输出分局统计。hq108101 前两块已匹配，尚不能推断后续轮换和不同采样长度也能复现。任一不符停止，禁止将近似轨迹当作原始数据。
+PID 730164。监控命令 ssh -o BatchMode=yes -o ConnectTimeout=15 ccnu-l40s "tail -2 /workspace/home/TempoForge/outputs/kestrel/replay108401.log | cut -c1-100"。待 REPLAY_COMPLETE 后核对两组各 100 块并按局汇总。
