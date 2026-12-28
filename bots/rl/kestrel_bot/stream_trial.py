@@ -189,12 +189,16 @@ def run(width, mixed=False, balanced=False, long_segment=False, slow_decay=False
                 row = dict(steps=steps, horizon=horizon, width=width, first=first, block=block, loss=loss,
                            device=str(next(net.parameters()).device), digest=digest, lanes=stats,
                            sample_s=mid-start, update_s=end-mid, save_s=perf_counter()-end)
-                if hq_context:
+                if hq_context or credit is not None:
                     from . import TERRAIN
+                    from .hq_segments import annotate
                     boards = torch.stack([state[0] for state in batch[0]])
                     mask = (boards[:,TERRAIN.index("h")]>0) & (boards[:,9]>0)
                     assert (mask.sum((1,2))==1).all()
-                    row["hq_occupied"] = int((mask & (boards[:,20]<0)).sum())
+                    flags = (mask & (boards[:,20]<0)).flatten(1).any(1).tolist()
+                    annotate(stats, flags, horizon)
+                    row["hq_occupied"] = sum(flags)
+                if hq_context:
                     row["hq_norm"] = float(net.hq.weight.detach().norm())
                 if span:
                     row["gae_span"] = span
