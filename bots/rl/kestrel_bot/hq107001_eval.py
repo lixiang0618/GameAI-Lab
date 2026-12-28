@@ -4,7 +4,7 @@ from .history104601 import s, torch, random, np, json, ordered
 
 
 @torch.no_grad()
-def prefix(net, seed, seat, name, detail=False):
+def prefix(net, seed, seat, name, detail=False, extend=False):
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -27,6 +27,11 @@ def prefix(net, seed, seat, name, detail=False):
         net.act(g)
         steps += 1
         s.train.respond(g,seat,enemy)
+    if extend:
+        while not g.game_over and steps < 8192:
+            net.act(g)
+            steps += 1
+            s.train.respond(g,seat,enemy)
     return dict(turns=turns, reason=g.end_reason if g.game_over else "cut",
                 result=s.train.outcome(g,seat), steps=steps)
 
