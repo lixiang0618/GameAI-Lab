@@ -2,7 +2,8 @@
 from itertools import product
 import sys
 
-FOLLOW = "--follow" in sys.argv
+DETAIL = "--detail" in sys.argv
+FOLLOW = "--follow" in sys.argv or DETAIL
 from . import KINDS, TERRAIN
 from .hq108901 import reseed, s, torch, ordered, json
 
@@ -13,6 +14,7 @@ def job(seed, seat):
     g, enemy = s.train.setup(seed, seat, "K")
     s.train.respond(g, seat, enemy)
     seen = {}
+    details = {}
     steps = 0
     while not g.game_over and ((g.turn_number <= 60 and len(seen) < 2) or
                                (FOLLOW and any("next" not in r for r in seen.values()))):
@@ -37,6 +39,25 @@ def job(seed, seat):
             steps += 1
             board, _, edges = state
             action = KINDS[edges[slot, 0].item()]
+            if DETAIL:
+                for kind, record in seen.items():
+                    if record not in pending or not record["next"]["present"]:
+                        continue
+                    pos = record["pos"]
+                    src = edges[:, 2] == pos
+                    seize = src & (edges[:, 0] == KINDS.index("seize"))
+                    moves = src & (edges[:, 0] == KINDS.index("move"))
+                    if not seize.any() or not (first or src[slot]):
+                        continue
+                    raw = pos if seat == 1 else 224-pos
+                    if units[raw % 15, raw // 15] != record["uid"]:
+                        continue
+                    hp = round(board[21].flatten()[pos].item()*20)
+                    logits = policy([state])[0].logits[0]
+                    details.setdefault(kind, []).append(dict(step=steps, hp=hp,
+                        finish=hp >= record["next"]["hp"], moves=int(moves.sum()),
+                        selected=action if src[slot] else None,
+                        gap=(logits[seize].max()-logits[moves].max()).item() if moves.any() else None))
             if first:
                 for r in pending:
                     r["next"]["options"] = sorted({KINDS[int(e[0])] for e in edges if e[2] == r["pos"]})
@@ -67,7 +88,11 @@ def job(seed, seat):
                     if record["turn"] == turn and src == record["pos"]:
                         record["events"].append([steps, actor, action])
         s.train.respond(g, seat, enemy)
-    return f"{seed}-{seat}.json", dict(seen=seen, steps=steps, ended=g.game_over)
+    result = dict(seen=seen, steps=steps, ended=g.game_over)
+    if DETAIL:
+        assert result == json.loads((s.train.OUT / "test110301" / f"{seed}-{seat}.json").read_text())
+        result["details"] = details
+    return f"{seed}-{seat}.json", result
 
 
 if __name__ == "__main__":
@@ -75,7 +100,7 @@ if __name__ == "__main__":
     policy, step = s.load(s.ROOT+"step3241984.pt")
     assert step == 3241984
     first = 110301 if FOLLOW else 110201
-    root = s.train.OUT / f"test{first}"
+    root = s.train.OUT / ("test110401" if DETAIL else f"test{first}")
     root.mkdir(exist_ok=False)
     for name, row in ordered(job, product(range(first,first+64), (1,2)), first):
         with (root/name).open("x") as f:
