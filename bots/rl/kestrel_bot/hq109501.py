@@ -5,8 +5,22 @@ from . import encode, KINDS, TERRAIN
 import sys
 
 TRACE = "--trace" in sys.argv
-AUDIT = "--audit" in sys.argv
+BUILDINGS = "--buildings" in sys.argv
+AUDIT = "--audit" in sys.argv or BUILDINGS
 PANEL = "--panel" in sys.argv or AUDIT
+
+def building_scores(g):
+    state, edges = encode(g)
+    candidates = []
+    for i, e in enumerate(edges):
+        if e.kind == "seize":
+            tile = g.grid.get_tile(*e.src)
+            hp = g.get_unit_at_position(*e.src).health
+            candidates.append((i, tile.type, hp >= tile.health))
+    scores = {k: m([state])[0].probs[0] for k, m in panel.items()} if candidates else {}
+    return [dict(kind=kind, finish=finish, choices=len(edges),
+                 p={k: a[i].item() for k, a in scores.items()}) for i, kind, finish in candidates]
+
 
 def audit(g):
     from . import play
@@ -96,7 +110,7 @@ def job(index, path):
         s.train.respond(x, seat, bot)
         reseed(r+2)
         if AUDIT:
-            records.append([lost(x, seat), None if y.game_over else audit(y)])
+            records.append([lost(x, seat), None if y.game_over else (building_scores(y) if BUILDINGS else audit(y))])
             continue
         if PANEL:
             responses = {}
@@ -142,7 +156,7 @@ if __name__ == "__main__":
             for step in (15360,25600,31744,236544,543744,927744):
                 panel[str(step)], actual = s.load(f"early109801/step{step}.pt")
                 assert step == actual
-            root = s.train.OUT / "test109801"
+            root = s.train.OUT / ("test109901" if BUILDINGS else "test109801")
     else:
         root = s.train.OUT / ("test109601" if TRACE else "test109501")
     root.mkdir(exist_ok=False)
