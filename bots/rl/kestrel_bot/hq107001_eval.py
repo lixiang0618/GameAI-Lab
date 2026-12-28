@@ -4,7 +4,7 @@ from .history104601 import s, torch, random, np, json, ordered
 
 
 @torch.no_grad()
-def prefix(net, seed, seat, name):
+def prefix(net, seed, seat, name, detail=False):
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -22,6 +22,8 @@ def prefix(net, seed, seat, name):
             turns.append(dict(enemy=min((dist(u) for u in g.units if u.player!=seat),default=99),
                               own=min((dist(u) for u in g.units if u.player==seat),default=99),
                               steps=steps, **s.train.position_stats(g,seat)))
+            if detail:
+                turns[-1]["durability"] = g.grid.get_tile(x,y).health
         net.act(g)
         steps += 1
         s.train.respond(g,seat,enemy)
