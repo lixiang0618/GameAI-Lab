@@ -5,7 +5,36 @@ from . import encode, KINDS, TERRAIN
 import sys
 
 TRACE = "--trace" in sys.argv
-PANEL = "--panel" in sys.argv
+AUDIT = "--audit" in sys.argv
+PANEL = "--panel" in sys.argv or AUDIT
+
+def audit(g):
+    from . import play
+    state, options = encode(g)
+    board, _, indices = state
+    player = g.current_player
+    for i, edge in enumerate(options):
+        if edge.kind != "seize":
+            continue
+        x, y = edge.src
+        tile = g.grid.get_tile(x, y)
+        u = g.get_unit_at_position(x, y)
+        if tile.type != "h" or tile.player != 3-player or u.health < tile.health:
+            continue
+        pos = y*15+x if player == 1 else 224-y*15-x
+        assert indices[i, 0] == KINDS.index("seize") and indices[i, 2] == pos
+        f = board.flatten(1)[:, pos]
+        assert f[TERRAIN.index("h")] == 1 and f[9] == -1 and f[20] == 1
+        assert round(f[10].item()*tile.max_health) == tile.health and round(f[21].item()*20) == u.health
+        clone = deepcopy(g)
+        play(clone, edge)
+        assert clone.game_over and clone.winner == player and clone.end_reason == "hq_capture"
+        for seat, target in ((player, 2.), (3-player, -2.)):
+            assert s.train.finish_reward(s.train.outcome(clone, seat), 1, 0., 0.) == (target, True)
+        return dict(player=player, features=indices[i].tolist(), choices=len(options),
+                    probs={k: m([state])[0].probs[0,i].item() for k,m in panel.items()})
+    return None
+
 
 
 class Trace:
@@ -66,6 +95,9 @@ def job(index, path):
         y = deepcopy(x)
         s.train.respond(x, seat, bot)
         reseed(r+2)
+        if AUDIT:
+            records.append([lost(x, seat), None if y.game_over else audit(y)])
+            continue
         if PANEL:
             responses = {}
             for label, policy in panel.items():
@@ -81,6 +113,8 @@ def job(index, path):
         if TRACE:
             records.append([lost(x, seat), actor.exit, len(actor.probs), max(actor.probs, default=0.)])
         pairs[f"{int(lost(x, seat))}{int(lost(y, seat))}"] += 1
+    if AUDIT:
+        return path.name, records
     if PANEL:
         prior = json.loads((s.train.OUT / "test109601" / path.name).read_text())
         assert all([k, *a["old"][1:]] == prior[i] and not a["old"][0]
@@ -104,6 +138,11 @@ if __name__ == "__main__":
     if PANEL:
         panel = dict(models, old=old, champion=s.load(s.ROOT + "step1815552.pt")[0])
         root = s.train.OUT / "test109701"
+        if AUDIT:
+            for step in (15360,25600,31744,236544,543744,927744):
+                panel[str(step)], actual = s.load(f"early109801/step{step}.pt")
+                assert step == actual
+            root = s.train.OUT / "test109801"
     else:
         root = s.train.OUT / ("test109601" if TRACE else "test109501")
     root.mkdir(exist_ok=False)
