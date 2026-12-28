@@ -18,6 +18,9 @@ def review():
         traces = [s[kind] for s in samples if kind in s]
         print(kind, len(traces), "selected", sum(any(r[2] for r in t) for t in traces),
               "median offers", median(map(len, traces)))
+        for alternative in (True, False):
+            subset = [t for t in traces if (t[0][3]["3241984"][2] is not None) == alternative]
+            print("same source alternative", alternative, len(subset), sum(any(r[2] for r in t) for t in subset))
         for key in ("236544", "543744", "1815552", "3241984"):
             first = [t[0][3][key] for t in traces]
             same = [v[2] for v in first if v[2] is not None]
