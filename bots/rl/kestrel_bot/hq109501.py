@@ -5,6 +5,7 @@ from . import encode, KINDS, TERRAIN
 import sys
 
 TRACE = "--trace" in sys.argv
+PANEL = "--panel" in sys.argv
 
 
 class Trace:
@@ -54,7 +55,7 @@ def job(index, path):
     assert len(edges) == ref["actions"] and abs(net([state])[1].item() - ref["value"]) < 1e-5
     pairs = Counter()
     records = []
-    for j in range(128):
+    for j in range(16 if PANEL else 128):
         x, bot = deepcopy((g, enemy))
         assert bot.game_state is x
         r = 109501000 + 1000 * index + 3*j
@@ -65,11 +66,26 @@ def job(index, path):
         y = deepcopy(x)
         s.train.respond(x, seat, bot)
         reseed(r+2)
+        if PANEL:
+            responses = {}
+            for label, policy in panel.items():
+                z = deepcopy(y)
+                reseed(r+2)
+                trace = Trace(policy)
+                s.train.respond(z, seat, None, trace)
+                responses[label] = [lost(z, seat), trace.exit, len(trace.probs), max(trace.probs, default=0.)]
+            records.append([lost(x, seat), responses])
+            continue
         actor = Trace(old) if TRACE else old
         s.train.respond(y, seat, None, actor)
         if TRACE:
             records.append([lost(x, seat), actor.exit, len(actor.probs), max(actor.probs, default=0.)])
         pairs[f"{int(lost(x, seat))}{int(lost(y, seat))}"] += 1
+    if PANEL:
+        prior = json.loads((s.train.OUT / "test109601" / path.name).read_text())
+        assert all([k, *a["old"][1:]] == prior[i] and not a["old"][0]
+                   for i, (k, a) in enumerate(records))
+        return path.name, records
     if TRACE:
         assert pairs == json.loads((s.train.OUT / "test109501" / path.name).read_text())["pairs"]
         return path.name, records
@@ -85,7 +101,11 @@ if __name__ == "__main__":
               for key in ("credit78601", "credit78301", "hq107701", "hq108101")}
     old, step = s.load(s.ROOT + "step3241984.pt")
     assert step == 3241984
-    root = s.train.OUT / ("test109601" if TRACE else "test109501")
+    if PANEL:
+        panel = dict(models, old=old, champion=s.load(s.ROOT + "step1815552.pt")[0])
+        root = s.train.OUT / "test109701"
+    else:
+        root = s.train.OUT / ("test109601" if TRACE else "test109501")
     root.mkdir(exist_ok=False)
     for name, row in ordered(job, list(enumerate(paths)), 109501):
         with (root / name).open("x") as f:
