@@ -39,7 +39,7 @@ def compare(a, b):
               (x > y).sum().item())
 
 
-def run():
+def run(probe=None, seed_offset=1500901, optimizer=None):
     assert torch.cuda.is_available()
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
@@ -51,7 +51,9 @@ def run():
         row = torch.load(p, weights_only=True, map_location="cpu")
         if "1" not in row:
             other.append(row["0"])
-    batch, digest = s.unpack([s.sample(0, 0, pickle.dumps(s.policy.state_dict()), seed_offset=1500901)])
+    if probe is not None:
+        wins = probe.split(wins, other)
+    batch, digest = s.unpack([s.sample(0, 0, pickle.dumps(s.policy.state_dict()), seed_offset=seed_offset)])
     print("batch", digest)
     path = s.ROOT+"step3323904.pt"
     ratios = []
@@ -75,8 +77,10 @@ def run():
             before = inspect(net, batch[0], (wins, other))
         torch.manual_seed(2310901)
         kwargs = {} if arm == "control" else {"aux_backward": auxiliary if arm == "aux" else None}
-        loss = s.train.optimize(net, opt, batch, **kwargs)
+        loss = (optimizer or s.train.optimize)(net, opt, batch, **kwargs)
         print(arm, loss)
+        if probe is not None:
+            probe.measure(arm, net)
         if arm == "control":
             ref = net.state_dict(), opt.state_dict(), loss
             after = inspect(net, batch[0], (wins, other))
