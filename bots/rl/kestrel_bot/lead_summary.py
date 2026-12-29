@@ -15,7 +15,7 @@ def classify(row):
 
 
 def report(path):
-    first = int(Path(path).stem.removeprefix("lead"))
+    first = int(Path(path).stem.removeprefix("lead").removeprefix("cross"))
     lines = Path(path).read_text().splitlines()
     assert "COMPLETE" in lines
     rows = [json.loads(l) for l in lines if l.startswith("{")]
