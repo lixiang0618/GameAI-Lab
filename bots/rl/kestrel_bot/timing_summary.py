@@ -1,5 +1,6 @@
 """Compare leader identity and conversion without discarding censored games."""
 from collections import Counter
+from statistics import median
 from pathlib import Path
 import sys
 from early_summary import read
@@ -9,6 +10,19 @@ from lead_summary import classify
 def report(path):
     rows = read(path)
     assert len(rows) == 128
+    # Each handoff advances time by one half-round, including seat two to one.
+    for mode in ("after", "round"):
+        gaps = []
+        for row in rows.values():
+            found = row["found"]
+            if mode not in found or found[mode][1] != found["before"][1]:
+                continue
+            t, p, *_ = found["before"]
+            u, q, *_ = found[mode]
+            gaps.append((2*t+p-1 - (2*u+(q if mode == "after" else 2)))/2)
+        if gaps:
+            print(mode, "same leader, median lag, min/max, >=10 rounds",
+                  len(gaps), median(gaps), min(gaps), max(gaps), sum(x >= 10 for x in gaps))
     for first in (114301, 114401):
         base = read(path.with_name(f"lead{first}.log"))
         assert set(base) == {(s,p) for s in range(first,first+32) for p in (1,2)}
