@@ -47,11 +47,16 @@ def game(seed, seat):
                 result=train.outcome(g, seat), reason=g.end_reason, end=g.turn_number)
 
 
-if __name__ == "__main__":
+def run(first):
+    global policy, reference
     torch.set_num_threads(1)
     policy = load(ROOT+"step3323904.pt")[0]
     reference = load(ROOT+"step3241984.pt")[0]
-    jobs = [(seed, seat) for seed in range(114301, 114333) for seat in (1, 2)]
-    for row in ordered(game, jobs, 114301):
+    jobs = [(seed, seat) for seed in range(first, first+32) for seat in (1, 2)]
+    for row in ordered(game, jobs, first):
         print(json.dumps(row), flush=True)
     print("COMPLETE")
+
+
+if __name__ == "__main__":
+    run(114301)

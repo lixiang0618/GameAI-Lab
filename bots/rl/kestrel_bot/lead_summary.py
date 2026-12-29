@@ -15,13 +15,17 @@ def classify(row):
 
 
 def report(path):
+    first = int(Path(path).stem.removeprefix("lead"))
     lines = Path(path).read_text().splitlines()
     assert "COMPLETE" in lines
     rows = [json.loads(l) for l in lines if l.startswith("{")]
     assert sorted((r["seed"], r["seat"]) for r in rows) == [
-        (s, p) for s in range(114301, 114333) for p in (1, 2)]
+        (s, p) for s in range(first, first+32) for p in (1, 2)]
     print(Counter((r["seat"], r["result"]) for r in rows))
     print(Counter(classify(r) for r in rows))
+    print("seat, leader", Counter((r["seat"], r["leader"]) for r in rows))
+    print("paired leaders", Counter(tuple(r["leader"] for r in sorted(rows, key=lambda x: x["seat"])
+                                          if r["seed"] == seed) for seed in range(first, first+32)))
     groups = defaultdict(Counter)
     for r in rows:
         tr, p = r["trace"], r["leader"]
